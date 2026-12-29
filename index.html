@@ -1272,6 +1272,10 @@
   }
 
   /* 승인된 일반 회원: 대진표 점수 입력·누적 저장은 가능, 설정·대진 생성·기록 삭제는 관리자 전용 */
+  /* 승인된 일반 회원에게는 '설정·인원' 탭과 패널 자체를 숨김 (관리자만 보임) */
+  body.tb-member .tabs { grid-template-columns: repeat(2, 1fr); }
+  body.tb-member .tabs button[onclick*="setup"] { display: none !important; }
+  body.tb-member #panel-setup { display: none !important; }
   body.tb-member #panel-setup .card,
   body.tb-member #panel-setup > .primary-btn { pointer-events: none; opacity: 0.62; }
   body.tb-member .p-chip { pointer-events: none; cursor: default; }
@@ -1630,6 +1634,8 @@ function syncPlayerCount() {
 }
 
 function switchTab(name) {
+  // 승인된 일반 회원은 '설정·인원' 탭이 없으므로 요청이 와도 대진표 탭으로 보냄
+  if (name === 'setup' && document.body.classList.contains('tb-member')) name = 'bracket';
   ['setup', 'bracket', 'standings'].forEach((t, i) => {
     document.getElementById('panel-' + t).style.display = t === name ? '' : 'none';
     const tabEls = document.querySelectorAll('.tab');
@@ -2606,11 +2612,14 @@ function renderBracket() {
   const bar = document.getElementById('swapBar');
   const saveCard = document.getElementById('saveDayCard');
   if (!bracket.length) {
-    meta.textContent = '설정 탭에서 생성해 주세요';
+    const isMember = document.body.classList.contains('tb-member');
+    meta.textContent = isMember ? '아직 대진표가 없어요' : '설정 탭에서 생성해 주세요';
     bar.style.display = 'none';
     saveCard.style.display = 'none';
     document.getElementById('constraintStatus').innerHTML = '';
-    body.innerHTML = `<div class="card empty-state">아직 대진표가 없어요.<br>설정·인원 탭에서 <strong>대진표 만들기</strong>를 눌러 주세요!</div>`;
+    body.innerHTML = isMember
+      ? `<div class="card empty-state">아직 대진표가 없어요.<br>관리자가 대진표를 만들면 여기에 바로 표시돼요!</div>`
+      : `<div class="card empty-state">아직 대진표가 없어요.<br>설정·인원 탭에서 <strong>대진표 만들기</strong>를 눌러 주세요!</div>`;
     return;
   }
   saveCard.style.display = 'block';
@@ -3857,6 +3866,8 @@ function applyAuthUI() {
 
   // 승인 회원은 점수 입력만 가능, 설정·대진 재생성·기록 삭제는 관리자 전용 (CSS + 안내문)
   document.body.classList.toggle('tb-member', !isAdmin);
+  // 승인 회원은 로그인·세션 복원 시 '설정·인원'이 아닌 '대진표' 탭으로 바로 들어감
+  if (!isAdmin) switchTab('bracket');
   const roSetup = document.getElementById('roNoteSetup');
   const roBracket = document.getElementById('roNoteBracket');
   const regenBtn = document.getElementById('btnRegenBracket');
