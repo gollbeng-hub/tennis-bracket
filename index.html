@@ -1257,6 +1257,34 @@
     color: var(--text-2);
   }
   .ro-note strong { color: var(--text); }
+  /* 대진 날짜 박스 (대진표 탭 상단) */
+  .match-date-card { text-align: center; padding: 12px 14px; }
+  .md-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .md-label { font-size: 12.5px; font-weight: 800; color: var(--court); letter-spacing: 0.2px; }
+  .md-date {
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px;
+    padding: 6px 0 2px;
+    font-size: clamp(20px, 5.6vw, 25px); font-weight: 800; line-height: 1.25;
+    color: var(--text); letter-spacing: -0.2px; font-variant-numeric: tabular-nums;
+  }
+  .md-weekday {
+    display: inline-block;
+    background: var(--ball); color: var(--ball-text);
+    font-size: 12px; font-weight: 800; line-height: 1.4;
+    padding: 2px 9px; border-radius: 999px; vertical-align: middle;
+  }
+  .md-weekday:empty { display: none; }
+  .md-edit { margin-top: 8px; }
+  .md-edit-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .md-edit-label { font-size: 12px; font-weight: 700; color: var(--text-2); }
+  .md-input {
+    padding: 7px 10px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface-2); color: var(--text);
+    font-family: inherit; font-size: 13.5px; font-weight: 700; min-height: 36px;
+  }
+  .md-hint { font-size: 11.5px; color: var(--text-3); margin-top: 5px; }
+  .md-meta { display: block; margin-top: 3px; }
+  body.tb-member #matchDateEdit { display: none !important; }
   .adm-role-tag {
     display: inline-block;
     font-size: 10.5px;
@@ -1614,12 +1642,22 @@
   <!-- TAB 2: BRACKET -->
   <div id="panel-bracket" style="display:none;">
     <div class="ro-note" id="roNoteBracket" style="display:none">✏️ 점수를 입력하면 자동으로 저장되어 모든 회원 화면에 반영돼요.<br>대진 <strong>다시 짜기</strong>와 <strong>설정</strong> 변경은 관리자만 할 수 있어요.</div>
-    <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-      <div>
-        <strong style="font-size:14px;">생성된 대진표</strong>
-        <div class="sec-sub" id="bracketMeta">설정 탭에서 생성해 주세요</div>
+    <div class="card match-date-card" id="matchDateCard">
+      <div class="md-top">
+        <span class="md-label">📅 대진 날짜</span>
+        <button class="secondary-btn" id="btnRegenBracket" onclick="generateBracket(false)">🔄 다시 짜기</button>
       </div>
-      <button class="secondary-btn" id="btnRegenBracket" onclick="generateBracket(false)">🔄 다시 짜기</button>
+      <div class="md-date" id="matchDateText" aria-live="polite">
+        <span id="matchDateMain">—</span><span class="md-weekday" id="matchWeekday"></span>
+      </div>
+      <div class="md-edit" id="matchDateEdit" style="display:none;">
+        <div class="md-edit-row">
+          <label class="md-edit-label" for="matchDateInput">날짜 변경</label>
+          <input type="date" id="matchDateInput" class="md-input" onchange="onMatchDateChange(this.value)">
+        </div>
+        <div class="md-hint">바꾸면 모든 회원 화면에 바로 반영돼요</div>
+      </div>
+      <div class="sec-sub md-meta" id="bracketMeta">설정 탭에서 생성해 주세요</div>
     </div>
     <div id="constraintStatus"></div>
     <div class="swap-bar" id="swapBar">선수 두 명을 차례로 누르면 페어·코트·대기를 서로 바꿀 수 있어요</div>
@@ -1702,7 +1740,7 @@ const MODE_DESC = {
   random: '등급 무관하게 겹치지 않도록 골고루 섞어서 배정해요'
 };
 
-let cfg = { courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', genderMode: 'any' };
+let cfg = { courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', genderMode: 'any', matchDate: '' };
 let players = [];
 let bracket = [];
 let history = [];
@@ -1720,6 +1758,28 @@ function todayStr() {
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
+}
+
+// 대진 날짜: 저장된 cfg.matchDate(YYYY-MM-DD)가 없으면 오늘 날짜(Asia/Seoul 기준)
+function kstTodayStr() {
+  const k = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  const y = k.getUTCFullYear();
+  const m = String(k.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(k.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+function parseYmd(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s == null ? '' : s).trim());
+  if (!m) return null;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  const dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+  return dt;
+}
+const WD_KO = ['일', '월', '화', '수', '목', '금', '토'];
+function currentMatchDate() {
+  const v = (cfg && typeof cfg.matchDate === 'string') ? cfg.matchDate.trim() : '';
+  return parseYmd(v) ? v : kstTodayStr();
 }
 
 function loadAll() {
@@ -2633,6 +2693,7 @@ function generateBracket(goTab) {
   }
 
   bracket = best.bracket;
+  if (!parseYmd(cfg.matchDate)) { cfg.matchDate = kstTodayStr(); saveCfg(); }
   saveBracket();
   renderBracket();
   if (goTab) switchTab('bracket');
@@ -2738,11 +2799,46 @@ function findDuplicates() {
   return { matchMap, pairMap };
 }
 
+let lastMatchDateShown = null;
+
+// 대진 날짜 박스 표시 (관리자: 날짜 선택 input, 승인 회원: 읽기 전용 표시)
+function renderMatchDate() {
+  const main = document.getElementById('matchDateMain');
+  if (!main) return;
+  const mDate = currentMatchDate();
+  const dt = parseYmd(mDate);
+  const wd = document.getElementById('matchWeekday');
+  if (dt) {
+    main.textContent = `${dt.getFullYear()}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일`;
+    if (wd) { wd.textContent = WD_KO[dt.getDay()] + '요일'; wd.style.display = ''; }
+  } else {
+    main.textContent = mDate;
+    if (wd) { wd.textContent = ''; wd.style.display = 'none'; }
+  }
+  const input = document.getElementById('matchDateInput');
+  if (input && input.value !== mDate) input.value = mDate;
+  const editRow = document.getElementById('matchDateEdit');
+  if (editRow) editRow.style.display = tbIsAdmin() ? '' : 'none';
+  // 누적 저장 날짜도 대진 날짜와 자동으로 맞춘다 (날짜가 새로 바뀐 경우에만 덮어씀)
+  const saveIn = document.getElementById('saveDate');
+  if (saveIn && lastMatchDateShown !== mDate) saveIn.value = mDate;
+  lastMatchDateShown = mDate;
+}
+
+function onMatchDateChange(val) {
+  if (!tbIsAdmin()) { renderMatchDate(); return; }   // 승인 회원은 읽기 전용
+  if (!parseYmd(val)) { renderMatchDate(); return; }
+  cfg.matchDate = val;
+  saveCfg();
+  renderMatchDate();
+}
+
 function renderBracket() {
   const body = document.getElementById('bracketBody');
   const meta = document.getElementById('bracketMeta');
   const bar = document.getElementById('swapBar');
   const saveCard = document.getElementById('saveDayCard');
+  renderMatchDate();
   if (!bracket.length) {
     const isMember = document.body.classList.contains('tb-member');
     meta.textContent = isMember ? '아직 대진표가 없어요' : '설정 탭에서 생성해 주세요';
@@ -2756,7 +2852,7 @@ function renderBracket() {
   }
   saveCard.style.display = 'block';
   const dateIn = document.getElementById('saveDate');
-  if (!dateIn.value) dateIn.value = todayStr();
+  if (!dateIn.value) dateIn.value = currentMatchDate();
   const { matchMap, pairMap } = findDuplicates();
   const dupMatchCount = Object.values(matchMap).filter(rs => rs.length > 1).length;
   const dupPairCount = Object.values(pairMap).filter(arr => arr.length > 1).length;
@@ -3981,6 +4077,7 @@ function applyAuthUI() {
     if (gate) gate.classList.remove('hidden');
     if (bar) bar.style.display = 'none';
     if (syncLine) syncLine.style.display = 'none';
+    renderMatchDate();
     renderDirectoryUI();
     return;
   }
@@ -4007,6 +4104,7 @@ function applyAuthUI() {
   if (roSetup) roSetup.style.display = isAdmin ? 'none' : '';
   if (roBracket) roBracket.style.display = isAdmin ? 'none' : '';
   if (regenBtn) regenBtn.style.display = isAdmin ? '' : 'none';
+  renderMatchDate();
   renderDirectoryUI();
 }
 
@@ -4289,7 +4387,7 @@ function applySharedState(remote) {
   try {
     const r = (remote && typeof remote === 'object') ? remote : {};
     const c = (r.cfg && typeof r.cfg === 'object') ? r.cfg : {};
-    cfg = Object.assign({ courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', genderMode: 'any' }, c);
+    cfg = Object.assign({ courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', genderMode: 'any', matchDate: '' }, c);
     players = Array.isArray(r.players) ? r.players.filter(p => p && typeof p === 'object').map(p => Object.assign({}, p)) : [];
     bracket = Array.isArray(r.bracket) ? r.bracket : [];
     history = Array.isArray(r.history) ? r.history : [];
