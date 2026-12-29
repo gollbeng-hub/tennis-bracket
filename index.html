@@ -1283,7 +1283,43 @@
     font-family: inherit; font-size: 13.5px; font-weight: 700; min-height: 36px;
   }
   .md-hint { font-size: 11.5px; color: var(--text-3); margin-top: 5px; }
-  .md-meta { display: block; margin-top: 3px; }
+  .md-meta {
+    display: inline-block; margin-top: 6px;
+    padding: 3px 11px; border-radius: 999px;
+    background: var(--surface-2);
+    font-size: 12px; font-weight: 800; color: var(--court);
+    letter-spacing: 0.2px;
+  }
+  /* 대진 날짜 박스 안 관리자 전용 공개 상태 배지 */
+  .md-admin-status {
+    display: block; width: fit-content; max-width: 100%;
+    margin: 8px auto 0;
+    padding: 4px 10px; border-radius: 999px;
+    background: var(--surface-2); border: 1px dashed var(--border);
+    font-size: 11.5px; font-weight: 700; color: var(--text-2);
+    font-variant-numeric: tabular-nums; line-height: 1.35;
+  }
+  .md-admin-status.open { border-style: solid; border-color: var(--court); color: var(--court); }
+  body.tb-member .md-admin-status { display: none !important; }
+  /* 대진 공개 잠금 카드 (승인 회원 · 전일 17시 이전) */
+  .reveal-lock-card {
+    text-align: center; padding: 28px 16px 24px;
+    background: linear-gradient(160deg, var(--surface) 0%, var(--surface-2) 100%);
+  }
+  .rl-title {
+    font-size: 21px; font-weight: 800; color: var(--text);
+    letter-spacing: -0.2px; line-height: 1.3;
+  }
+  .rl-sub { margin-top: 7px; font-size: 13.5px; font-weight: 600; color: var(--text-2); }
+  .rl-count {
+    display: inline-block; margin-top: 14px;
+    padding: 8px 16px; border-radius: 999px;
+    background: var(--ball); color: var(--ball-text);
+    font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums;
+    box-shadow: 0 2px 10px rgba(17, 28, 22, 0.10);
+  }
+  .rl-count:empty { display: none; }
+  .rl-hint { margin-top: 12px; font-size: 11.5px; color: var(--text-3); line-height: 1.45; }
   body.tb-member #matchDateEdit { display: none !important; }
   .adm-role-tag {
     display: inline-block;
@@ -1657,8 +1693,10 @@
         </div>
         <div class="md-hint">바꾸면 모든 회원 화면에 반영돼요</div>
       </div>
-      <div class="sec-sub md-meta" id="bracketMeta">설정 탭에서 생성해 주세요</div>
+      <div class="sec-sub md-meta" id="bracketMeta">전일 17시 발표</div>
+      <div class="md-admin-status" id="revealAdminStatus" style="display:none;"></div>
     </div>
+    <div id="revealLockCard"></div>
     <div id="constraintStatus"></div>
     <div class="swap-bar" id="swapBar">선수 두 명을 차례로 누르면 페어·코트·대기를 서로 바꿀 수 있어요</div>
     <div id="bracketBody"></div>
@@ -1780,6 +1818,88 @@ const WD_KO = ['일', '월', '화', '수', '목', '금', '토'];
 function currentMatchDate() {
   const v = (cfg && typeof cfg.matchDate === 'string') ? cfg.matchDate.trim() : '';
   return parseYmd(v) ? v : kstTodayStr();
+}
+
+// ===== 전일 17시 발표 · 자동 공개 게이트 (Asia/Seoul = UTC+9, 서머타임 없음) =====
+// 경기일 'YYYY-MM-DD' 의 '전일 17:00:00 KST' 를 epoch ms 로 돌려준다.
+// 날짜 계산은 전부 UTC 로 해서 기기 타임존과 무관하게 항상 같은 순간을 가리킨다.
+const REVEAL_KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const REVEAL_HOUR_KST = 17;
+function revealAtMs(ymd) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd == null ? '' : ymd).trim());
+  if (!m) return NaN;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  const probe = new Date(Date.UTC(y, mo - 1, d));
+  if (probe.getUTCFullYear() !== y || probe.getUTCMonth() !== mo - 1 || probe.getUTCDate() !== d) return NaN;
+  // 전일 17:00 KST = 전일 08:00 UTC (KST = UTC+9). Date.UTC 가 월·년 경계도 알아서 넘긴다.
+  return Date.UTC(y, mo - 1, d - 1, REVEAL_HOUR_KST - 9, 0, 0);
+}
+function formatRevealLabel(ymd) {
+  const at = revealAtMs(ymd);
+  if (!isFinite(at)) return '';
+  const k = new Date(at + REVEAL_KST_OFFSET_MS);   // KST 달력 기준으로 읽기
+  return `${k.getUTCMonth() + 1}월 ${k.getUTCDate()}일(${WD_KO[k.getUTCDay()]}) ${String(REVEAL_HOUR_KST).padStart(2, '0')}:00`;
+}
+function isBracketRevealed(nowMs) {
+  const at = revealAtMs(currentMatchDate());
+  if (!isFinite(at)) return true;   // 날짜를 읽을 수 없으면 잠그지 않는다
+  const now = (typeof nowMs === 'number' && isFinite(nowMs)) ? nowMs : Date.now();
+  return now >= at;
+}
+function formatRevealRemain(ms) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const d = Math.floor(total / 86400);
+  const h = Math.floor((total % 86400) / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (d > 0) return `${d}일 ${h}시간 ${m}분 ${s}초 남음`;
+  if (h > 0) return `${h}시간 ${m}분 ${s}초 남음`;
+  if (m > 0) return `${m}분 ${s}초 남음`;
+  return `${s}초 남음`;
+}
+// 관리자 전용 상태 배지 (대진 날짜 카드 안)
+function adminRevealStatusText(ymd, nowMs) {
+  const at = revealAtMs(ymd);
+  if (!isFinite(at)) return '';
+  const now = (typeof nowMs === 'number' && isFinite(nowMs)) ? nowMs : Date.now();
+  if (now >= at) return '🟢 회원 공개됨';
+  return `🔒 회원 비공개 · ${formatRevealLabel(ymd)} 자동 공개 · ${formatRevealRemain(at - now)}`;
+}
+
+// 카운트다운·자동 공개용 단일 타이머 (다시 그릴 때·로그아웃 때 정리)
+let revealIntervalId = null;
+let revealAlignTimeoutId = null;
+function stopRevealTimer() {
+  if (revealIntervalId !== null) { clearInterval(revealIntervalId); revealIntervalId = null; }
+  if (revealAlignTimeoutId !== null) { clearTimeout(revealAlignTimeoutId); revealAlignTimeoutId = null; }
+}
+// 매초 호출: 남은 시간 표시를 갱신하고, 공개 시각이 되면 대진표를 다시 그려 잠금을 푼다.
+// 반환값: 계속 매초 갱신이 필요하면 true.
+function tickReveal() {
+  const ymd = currentMatchDate();
+  const at = revealAtMs(ymd);
+  if (!isFinite(at)) { stopRevealTimer(); return false; }
+  const now = Date.now();
+  const remain = at - now;
+  if (remain <= 0) {
+    renderBracket();   // 회원: 잠금 카드 → 대진표 / 관리자: 배지 🟢 로 갱신 + 타이머 정리
+    const stPanel = document.getElementById('panel-standings');
+    if (stPanel && stPanel.style.display !== 'none') renderStandings();
+    return false;
+  }
+  const cd = document.getElementById('revealCountdown');
+  if (cd) cd.textContent = formatRevealRemain(remain);
+  const adm = document.getElementById('revealAdminStatus');
+  if (adm && adm.style.display !== 'none') adm.textContent = adminRevealStatusText(ymd, now);
+  return true;
+}
+function startRevealTimer() {
+  stopRevealTimer();
+  // 다음 초 경계에 맞춰 시작 → 공개 시각(17:00:00 정각)에 바로 열린다
+  revealAlignTimeoutId = setTimeout(function () {
+    revealAlignTimeoutId = null;
+    if (tickReveal()) revealIntervalId = setInterval(tickReveal, 1000);
+  }, 1000 - (Date.now() % 1000) + 5);
 }
 
 function loadAll() {
@@ -2832,7 +2952,10 @@ function onMatchDateChange(val) {
   if (!parseYmd(val)) { renderMatchDate(); return; }
   cfg.matchDate = val;
   saveCfg();
-  renderMatchDate();
+  // 공개 시각·카운트다운·관리자 상태 배지·잠금 상태를 날짜 변경과 동시에 갱신
+  renderBracket();
+  const stPanel = document.getElementById('panel-standings');
+  if (stPanel && stPanel.style.display !== 'none') renderStandings();
 }
 
 function renderBracket() {
@@ -2840,16 +2963,63 @@ function renderBracket() {
   const meta = document.getElementById('bracketMeta');
   const bar = document.getElementById('swapBar');
   const saveCard = document.getElementById('saveDayCard');
+  const lockCard = document.getElementById('revealLockCard');
+  const admStatus = document.getElementById('revealAdminStatus');
+  stopRevealTimer();   // 다시 그릴 때마다 타이머를 새로 건다 (중복·누수 방지)
   renderMatchDate();
+  const isMember = document.body.classList.contains('tb-member');
+  const revealed = isBracketRevealed();
+  const ymd = currentMatchDate();
+  const authLocked = document.body.classList.contains('auth-locked');
+
+  // 대진 날짜 카드 아래 문구: 항상 '전일 17시 발표' (라운드·복식 같은 형식 설명은 노출하지 않는다)
+  if (meta) meta.textContent = '전일 17시 발표';
+
+  // 관리자 전용 공개 상태 배지 (회원에게는 CSS·JS 모두에서 숨김)
+  if (admStatus) {
+    if (isMember) {
+      admStatus.style.display = 'none';
+      admStatus.textContent = '';
+    } else {
+      admStatus.style.display = '';
+      admStatus.classList.toggle('open', revealed);
+      admStatus.textContent = adminRevealStatusText(ymd);
+    }
+  }
+
+  // 승인 회원 + 공개 전 → 대진(라운드·대진 카드·점수·누적 저장)을 그리지 않고 잠금 카드만 보여 준다
+  const locked = isMember && !revealed && bracket.length > 0;
+  if (lockCard) {
+    lockCard.innerHTML = locked
+      ? `<div class="card reveal-lock-card" id="revealLockInner">
+          <div class="rl-title">🔒 대진 공개 대기 중</div>
+          <div class="rl-sub">${esc(formatRevealLabel(ymd))}에 대진이 자동으로 열려요</div>
+          <div class="rl-count" id="revealCountdown" aria-live="polite"></div>
+          <div class="rl-hint">이 화면을 열어 두면 공개 시각에 대진이 저절로 열려요</div>
+        </div>`
+      : '';
+  }
+  if (locked) {
+    bar.style.display = 'none';
+    bar.innerHTML = '';
+    saveCard.style.display = 'none';
+    document.getElementById('constraintStatus').innerHTML = '';
+    body.innerHTML = '';
+    const cd = document.getElementById('revealCountdown');
+    if (cd) cd.textContent = formatRevealRemain(revealAtMs(ymd) - Date.now());
+    if (!authLocked) startRevealTimer();
+    return;
+  }
+
   if (!bracket.length) {
-    const isMember = document.body.classList.contains('tb-member');
-    meta.textContent = isMember ? '아직 대진표가 없어요' : '설정 탭에서 생성해 주세요';
     bar.style.display = 'none';
     saveCard.style.display = 'none';
     document.getElementById('constraintStatus').innerHTML = '';
     body.innerHTML = isMember
       ? `<div class="card empty-state">아직 대진표가 없어요.<br>관리자가 대진표를 만들면 여기에 바로 표시돼요!</div>`
       : `<div class="card empty-state">아직 대진표가 없어요.<br>설정·인원 탭에서 <strong>대진표 만들기</strong>를 눌러 주세요!</div>`;
+    // 관리자는 공개 시각에 배지가 🟢 로 바뀌도록 타이머를 유지
+    if (!authLocked && !revealed && !isMember) startRevealTimer();
     return;
   }
   saveCard.style.display = 'block';
@@ -2875,9 +3045,7 @@ function renderBracket() {
     bar.innerHTML = `<span>${dupText}</span>`;
   }
 
-  const modeName = cfg.mode === 'balance' ? '밸런스' : cfg.mode === 'tier' ? '비슷끼리' : '랜덤';
-  const gName = cfg.genderMode === 'mixed' ? '혼복우선' : cfg.genderMode === 'same' ? '남복·여복' : '성별무관';
-  meta.textContent = `${cfg.rounds}라운드 · ${cfg.type === 'doubles' ? '복식' : '단식'} · ${modeName} · ${gName}`;
+  // 대진 형식(라운드·복식·밸런스·남복·여복) 설명은 더 이상 대진 날짜 카드에 적지 않는다 — 항상 '전일 17시 발표'
   renderConstraintStatus();
 
   body.innerHTML = bracket.map((rnd, rIdx) => `
@@ -2951,6 +3119,8 @@ function renderBracket() {
       }).join('')}
     </div>
   `).join('');
+  // 관리자 전용 상태 배지의 남은 시간·자동 공개를 매초 갱신 (회원은 공개 후이므로 여기 오지 않는다)
+  if (!authLocked && !revealed) startRevealTimer();
 }
 
 function saveDayRecord() {
@@ -3067,6 +3237,13 @@ function renderStandings() {
   stTitle.textContent = '선수별 경기수 · 성적';
   stSub.textContent = '승 +3 · 무 +1 · 패 0';
   histCard.style.display = 'none';
+
+  // 승인 회원 + 공개 전: 현재 대진표의 오늘 순위(배정 경기·함께 뛴 페어·기록)는 대진을 미리 알려 주므로 숨긴다
+  // (통산 누적 승점은 저장된 지난 기록만 보므로 그대로 볼 수 있다)
+  if (document.body.classList.contains('tb-member') && !isBracketRevealed() && bracket.length) {
+    el.innerHTML = `<div class="empty-state">🔒 대진 공개 전이에요.<br>${esc(formatRevealLabel(currentMatchDate()))}에 대진이 열리면 오늘 순위도 함께 볼 수 있어요.<br><span style="color:var(--text-3);font-size:12px;">지난 기록은 <strong>🏆 통산 누적 승점</strong>에서 볼 수 있어요.</span></div>`;
+    return;
+  }
 
   if (!bracket.length) {
     el.innerHTML = `<div class="empty-state">대진표를 먼저 만들어 주세요.</div>`;
@@ -3492,6 +3669,7 @@ function openTodayDetailRow(rowEl) {
 
 function openTodayDetail(pid, returnEl) {
   if (pid == null) return;
+  if (document.body.classList.contains('tb-member') && !isBracketRevealed()) return;   // 공개 전 오늘 대진 상세는 열지 않는다
   const data = buildTodayPlayerDetail(String(pid));
   renderTodayPlayerDetail(data);
   pdShowSheet(returnEl);
@@ -4086,6 +4264,7 @@ function applyAuthUI() {
     if (gate) gate.classList.remove('hidden');
     if (bar) bar.style.display = 'none';
     if (syncLine) syncLine.style.display = 'none';
+    stopRevealTimer();
     renderMatchDate();
     renderDirectoryUI();
     return;
@@ -4114,6 +4293,10 @@ function applyAuthUI() {
   if (roBracket) roBracket.style.display = isAdmin ? 'none' : '';
   if (regenBtn) regenBtn.style.display = isAdmin ? '' : 'none';
   renderMatchDate();
+  // 로그인한 역할(관리자/회원)에 맞춰 공개 상태 배지·잠금 카드·카운트다운 타이머를 다시 건다
+  renderBracket();
+  const stPanel = document.getElementById('panel-standings');
+  if (stPanel && stPanel.style.display !== 'none') renderStandings();
   renderDirectoryUI();
 }
 
@@ -4131,6 +4314,7 @@ function clearSessionState() {
   directoryLoaded = false;
   directoryError = '';
   document.body.classList.remove('tb-member');
+  stopRevealTimer();
   updatePendingBadge(0);
 }
 
