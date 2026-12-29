@@ -970,6 +970,12 @@
     border-color: var(--court);
     background: var(--surface);
   }
+  .auth-hint {
+    margin-top: 5px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--text-3);
+  }
   .auth-btn {
     width: 100%;
     min-height: 46px;
@@ -1361,6 +1367,14 @@
     flex-wrap: wrap;
     min-width: 0;
   }
+  .dir-item-main { min-width: 0; flex: 1; }
+  .dir-item-exp {
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-2);
+    line-height: 1.35;
+  }
   .dir-item-date {
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
@@ -1502,6 +1516,11 @@
         <div class="auth-field">
           <label class="auth-label" for="signupBirth">생년월일</label>
           <input class="auth-input" id="signupBirth" type="date" required>
+        </div>
+        <div class="auth-field">
+          <label class="auth-label" for="signupTennisStart">테니스 시작 (연·월)</label>
+          <input class="auth-input" id="signupTennisStart" type="month" max="" required>
+          <div class="auth-hint">테니스 구력 계산에 쓰여요 · 이번 달에 처음 시작했다면 이번 달을 골라 주세요</div>
         </div>
         <button class="auth-btn" type="submit">가입 신청</button>
         <div class="auth-note">가입 신청 후 관리자 승인이 끝나면 로그인할 수 있어요.<br>승인 전에는 로그인할 수 없어요.</div>
@@ -4223,6 +4242,7 @@ function switchAuthTab(tab) {
   const sf = document.getElementById('authSignupForm');
   if (lf) lf.style.display = isLogin ? '' : 'none';
   if (sf) sf.style.display = isLogin ? 'none' : '';
+  if (!isLogin) syncTennisStartMonthLimit();
   showAuthMsg('', '');
 }
 
@@ -4482,6 +4502,7 @@ async function handleSignup(e) {
   const pw2 = document.getElementById('signupPw2').value;
   const name = document.getElementById('signupName').value.trim();
   const birth = document.getElementById('signupBirth').value.trim();
+  const tennisStart = document.getElementById('signupTennisStart').value.trim();
 
   if (!/^[a-z0-9_-]{3,20}$/.test(id)) {
     showAuthMsg('아이디는 영문 소문자·숫자·밑줄(_)·하이픈(-) 3~20자로 입력해 주세요.', 'err');
@@ -4503,13 +4524,23 @@ async function handleSignup(e) {
     showAuthMsg('생년월일을 선택해 주세요.', 'err');
     return false;
   }
+  const tsParts = parseYearMonth(tennisStart);
+  if (!/^\d{4}-\d{2}$/.test(tennisStart) || !tsParts) {
+    showAuthMsg('테니스 시작 연·월을 선택해 주세요.', 'err');
+    return false;
+  }
+  const nowYM = kstNowParts();
+  if (tsParts.y > nowYM.y || (tsParts.y === nowYM.y && tsParts.m > nowYM.m)) {
+    showAuthMsg('테니스 시작 연·월은 이번 달 이후로 고를 수 없어요.', 'err');
+    return false;
+  }
 
   showAuthMsg('가입 신청 보내는 중…', 'ok');
   try {
     const res = await supabaseClient.auth.signUp({
       email: tbSyntheticEmail(id),
       password: pw,
-      options: { data: { username: id, name: name, birth: birth } }
+      options: { data: { username: id, name: name, birth: birth, tennis_start: tennisStart } }
     });
     if (res.error) { showAuthMsg(translateAuthError(res.error, 'signup'), 'err'); return false; }
     // Confirm email이 꺼져 있으면 가입 직후 세션이 바로 생겨요 → 승인 전에는 못 들어오게 즉시 로그아웃
@@ -4866,6 +4897,66 @@ function fmtKstDate(iso) {
   return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
 }
 
+/* ---------- 테니스 구력 계산 · 표시 도우미 ---------- */
+
+// 지금 시각의 한국(KST) 연·월 — 기기 시간대와 상관없이 항상 KST 기준
+function kstNowParts() {
+  const d = new Date(Date.now() + 9 * 3600 * 1000);
+  return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1 };
+}
+
+// 'YYYY-MM' (또는 'YYYY-MM-DD') → { y, m } · 형식이 이상하면 null
+function parseYearMonth(val) {
+  if (val == null) return null;
+  const mt = String(val).trim().match(/^(\d{4})-(\d{2})(?:-\d{2})?$/);
+  if (!mt) return null;
+  const y = parseInt(mt[1], 10);
+  const m = parseInt(mt[2], 10);
+  if (!(y >= 1900 && y <= 2100) || !(m >= 1 && m <= 12)) return null;
+  return { y: y, m: m };
+}
+
+// '2024-09' → '2024.09' (비었거나 이상하면 '')
+function fmtTennisStartShort(val) {
+  const p = parseYearMonth(val);
+  return p ? p.y + '.' + String(p.m).padStart(2, '0') : '';
+}
+
+// 'YYYY-MM' → '구력 2년 3개월' / '구력 2년' / '구력 6개월' / '입문' (비었으면 '')
+function formatTennisExp(val, nowParts) {
+  const p = parseYearMonth(val);
+  if (!p) return '';
+  const now = nowParts || kstNowParts();
+  const months = (now.y - p.y) * 12 + (now.m - p.m);
+  if (months < 1) return '입문';
+  const yy = Math.floor(months / 12);
+  const mm = months % 12;
+  if (yy > 0 && mm > 0) return '구력 ' + yy + '년 ' + mm + '개월';
+  if (yy > 0) return '구력 ' + yy + '년';
+  return '구력 ' + mm + '개월';
+}
+
+// '테니스 시작 2024.09 (구력 2년 3개월)' · 없으면 ''
+function fmtTennisStartLabel(val) {
+  const short = fmtTennisStartShort(val);
+  if (!short) return '';
+  const exp = formatTennisExp(val);
+  return '테니스 시작 ' + short + (exp ? ' (' + exp + ')' : '');
+}
+
+// 가입 폼의 '테니스 시작' 달력이 이번 달(KST) 이후를 고를 수 없게 max 설정
+function syncTennisStartMonthLimit() {
+  const el = document.getElementById('signupTennisStart');
+  if (!el) return;
+  const n = kstNowParts();
+  el.max = n.y + '-' + String(n.m).padStart(2, '0');
+}
+
+function isMissingColumnError(err, col) {
+  const msg = String((err && (err.message || err.details || err.hint)) || '') + ' ' + String((err && err.code) || '');
+  return msg.indexOf(col) >= 0 && /42703|PGRST204|does not exist|could not find|schema cache/i.test(msg);
+}
+
 function directoryIsMissingError(err) {
   const msg = String((err && (err.message || err.msg || err.details || err.hint)) || '') + ' ' + String((err && err.code) || '');
   return /PGRST202|PGRST205|PGRST204|42883|could not find the function|does not exist|schema cache/i.test(msg);
@@ -4889,7 +4980,8 @@ async function loadMemberDirectory(opts) {
         return {
           display_name: normalizeNameKey(r.display_name),
           role: r.role === 'admin' ? 'admin' : 'member',
-          joined_at: r.joined_at || null
+          joined_at: r.joined_at || null,
+          tennis_start: (typeof r.tennis_start === 'string' && r.tennis_start.trim()) ? r.tennis_start.trim() : ''
         };
       })
       .filter(function (r) { return !!r.display_name; });
@@ -5093,10 +5185,16 @@ function renderDirectoryModal() {
     html += memberDirectory.length
       ? memberDirectory.map(function (m) {
           const isMe = normalizeNameKey(m.display_name) === myName;
+          const tsExp = formatTennisExp(m.tennis_start);
+          const tsShort = fmtTennisStartShort(m.tennis_start);
+          const tsLine = tsShort ? (tsExp + (tsShort ? ' · ' + tsShort + '~' : '')) : '';
           return '<div class="dir-item">'
-            + '<div class="dir-item-name">' + esc(m.display_name)
-            + (m.role === 'admin' ? ' <span class="adm-role-tag">관리자</span>' : '')
-            + (isMe ? ' <span class="dir-me-tag">나</span>' : '')
+            + '<div class="dir-item-main">'
+            +   '<div class="dir-item-name">' + esc(m.display_name)
+            +   (m.role === 'admin' ? ' <span class="adm-role-tag">관리자</span>' : '')
+            +   (isMe ? ' <span class="dir-me-tag">나</span>' : '')
+            +   '</div>'
+            +   (tsLine ? '<div class="dir-item-exp">🎾 ' + esc(tsLine) + '</div>' : '')
             + '</div>'
             + '<div class="dir-item-date">' + esc(fmtKstDate(m.joined_at)) + (m.joined_at ? ' 가입' : '') + '</div>'
             + '</div>';
@@ -5112,7 +5210,7 @@ function renderDirectoryModal() {
   }
   html += '<div class="adm-sec">'
     + '<button type="button" class="auth-btn" style="min-height:40px;font-size:13px;background:var(--surface-2);color:var(--text);border:1px solid var(--border);margin-top:0" onclick="loadMemberDirectory()">🔄 새로고침</button>'
-    + '<div class="adm-note">승인된 회원의 <b>실명 · 권한 · 가입일</b>만 보여 줘요. 생년월일 · 아이디 · 승인 대기/거절 회원은 공개되지 않아요.</div>'
+    + '<div class="adm-note">승인된 회원의 <b>실명 · 권한 · 테니스 구력 · 가입일</b>만 보여 줘요. 생년월일 · 아이디 · 승인 대기/거절 회원은 공개되지 않아요.</div>'
     + '</div>';
   body.innerHTML = html;
 }
@@ -5168,10 +5266,18 @@ async function renderAdminModal() {
 
   let users = [];
   try {
-    const res = await supabaseClient
+    const baseCols = 'user_id, username, name, birth, role, status, created_at, approved_at';
+    let res = await supabaseClient
       .from('profiles')
-      .select('user_id, username, name, birth, role, status, created_at, approved_at')
+      .select(baseCols + ', tennis_start')
       .order('created_at', { ascending: false });
+    // tennis_start 패치(supabase-tennis-start-patch.sql)를 아직 실행하지 않았어도 목록은 그대로 보이게
+    if (res.error && isMissingColumnError(res.error, 'tennis_start')) {
+      res = await supabaseClient
+        .from('profiles')
+        .select(baseCols)
+        .order('created_at', { ascending: false });
+    }
     if (res.error) throw res.error;
     users = res.data || [];
   } catch (err) {
@@ -5186,11 +5292,13 @@ async function renderAdminModal() {
 
   const rowHtml = function (u, btns) {
     const isMe = currentProfile && u.user_id === currentProfile.user_id;
+    const tsLabel = fmtTennisStartLabel(u.tennis_start);
     return `
     <div class="adm-item">
       <div class="adm-item-info">
         <div class="adm-item-name">${esc(u.name || u.username)} (${esc(u.username)})${u.role === 'admin' ? ' <span class="adm-role-tag">관리자</span>' : ''}${isMe ? ' <span class="adm-role-tag me">나</span>' : ''}</div>
         <div class="adm-item-meta">${u.birth ? '생년월일 ' + esc(u.birth) : '생년월일 미입력'}${u.created_at ? ' · 신청 ' + esc(fmtKstDateTime(u.created_at)) : ''}</div>
+        <div class="adm-item-meta">${tsLabel ? '🎾 ' + esc(tsLabel) : '🎾 테니스 시작 미입력'}</div>
       </div>
       <div class="adm-item-btns">${btns}</div>
     </div>`;
@@ -5284,6 +5392,7 @@ setInterval(function () {
   loadMemberDirectory();
 }, 45000);
 
+syncTennisStartMonthLimit();
 directoryBooted = true;
 initAuth();
 </script>

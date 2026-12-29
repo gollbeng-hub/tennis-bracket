@@ -10,7 +10,7 @@
 -- 다시 실행해도 기존 회원·대진표 데이터는 지워지지 않습니다.
 --
 -- 구조
---   · public.profiles      : 회원 정보(아이디·이름·생년월일·권한·승인 상태)
+--   · public.profiles      : 회원 정보(아이디·이름·생년월일·테니스 시작 연·월·권한·승인 상태)
 --   · public.bracket_state : 모두가 함께 보는 공유 대진표/누적기록 (id = 1 한 줄)
 --   · auth.users 에 새 계정이 생기면 트리거가 profiles 행을 자동으로 만든다.
 --   · 권한
@@ -30,15 +30,22 @@ create extension if not exists pgcrypto with schema extensions;
 -- 1) 회원 프로필 : public.profiles
 -- ============================================================================
 create table if not exists public.profiles (
-  user_id     uuid primary key references auth.users(id) on delete cascade,
-  username    text unique not null,
-  name        text not null,
-  birth       date,
-  role        text not null default 'member'  check (role  in ('admin', 'member')),
-  status      text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
-  created_at  timestamptz not null default now(),
-  approved_at timestamptz
+  user_id      uuid primary key references auth.users(id) on delete cascade,
+  username     text unique not null,
+  name         text not null,
+  birth        date,
+  tennis_start text,
+  role         text not null default 'member'  check (role  in ('admin', 'member')),
+  status       text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  created_at   timestamptz not null default now(),
+  approved_at  timestamptz
 );
+
+-- 이미 만들어 둔 표에도 '테니스 시작(연·월)' 컴럼을 더한다 (YYYY-MM)
+alter table public.profiles add column if not exists tennis_start text;
+
+comment on column public.profiles.tennis_start is
+  '테니스 시작 연·월 (YYYY-MM). 가입 시 입력. 구력 계산에 사용.';
 
 comment on table public.profiles is
   '앱 회원 정보. auth.users 가입 시 트리거가 자동 생성. role/status 는 관리자만 변경할 수 있다.';
@@ -168,16 +175,20 @@ grant execute on function public.is_approved() to authenticated;
 
 -- ============================================================================
 -- 3-1) 회원목록(실명) 공개 RPC : public.get_member_directory()
---   · 승인된 회원끼리 서로의 '실명 · 권한 · 가입일'만 볼 수 있게 한다.
+--   · 승인된 회원끼리 서로의 '실명 · 권한 · 가입일 · 테니스 시작(연·월)'만 볼 수 있게 한다.
 --   · profiles 의 SELECT RLS 는 그대로(본인 + 관리자만) 두고,
 --     이 함수(SECURITY DEFINER)가 승인된 회원의 공개 필드만 돌려준다.
 --   · 생년월일 · 아이디(username) · user_id · 대기/거절 회원은 내보내지 않는다.
+--   · 반환 컴럼이 바뀌었을 수 있으니 drop 후 재생성한다.
 -- ============================================================================
-create or replace function public.get_member_directory()
+drop function if exists public.get_member_directory();
+
+create function public.get_member_directory()
 returns table (
   display_name text,
   role text,
-  joined_at timestamptz
+  joined_at timestamptz,
+  tennis_start text
 )
 language sql
 stable
@@ -187,7 +198,8 @@ as $$
   select
     coalesce(nullif(trim(p.name), ''), p.username) as display_name,
     p.role,
-    p.created_at as joined_at
+    p.created_at as joined_at,
+    nullif(trim(coalesce(p.tennis_start, '')), '') as tennis_start
   from public.profiles p
   where (public.is_approved() or public.is_admin())
     and p.status = 'approved'
@@ -202,7 +214,7 @@ grant execute on function public.get_member_directory() to authenticated;
 
 -- ============================================================================
 -- 4) 가입 트리거 : auth.users 에 새 계정 → public.profiles 자동 생성
---    · raw_user_meta_data 의 username / name / birth 만 읽는다.
+--    · raw_user_meta_data 의 username / name / birth / tennis_start 만 읽는다.
 --    · 클라이언트가 role / status 를 보내도 절대 읽지 않는다!
 --      → 항상 role='member', status='pending' 으로 시작 (스스로 관리자가 될 수 없음)
 -- ============================================================================
@@ -216,6 +228,7 @@ declare
   v_username text;
   v_name     text;
   v_birth    date;
+  v_ts       text;
 begin
   -- 아이디: signUp(options.data.username). 없으면 이메일 앞부분(아이디@도메인) 사용
   v_username := lower(trim(coalesce(new.raw_user_meta_data ->> 'username', '')));
@@ -237,9 +250,19 @@ begin
     v_birth := null;
   end;
 
+  -- 테니스 시작 연·월: 'YYYY-MM' (혹시 'YYYY-MM-DD' 로 오면 연·월만 자른다) · 아니면 null
+  v_ts := nullif(trim(coalesce(new.raw_user_meta_data ->> 'tennis_start', '')), '');
+  if v_ts is not null and v_ts !~ '^\d{4}-(0[1-9]|1[0-2])$' then
+    if v_ts ~ '^\d{4}-(0[1-9]|1[0-2])-\d{2}$' then
+      v_ts := left(v_ts, 7);
+    else
+      v_ts := null;
+    end if;
+  end if;
+
   -- role / status 는 클라이언트 입력을 무시하고 항상 member / pending
-  insert into public.profiles (user_id, username, name, birth, role, status)
-  values (new.id, v_username, v_name, v_birth, 'member', 'pending')
+  insert into public.profiles (user_id, username, name, birth, tennis_start, role, status)
+  values (new.id, v_username, v_name, v_birth, v_ts, 'member', 'pending')
   on conflict (user_id) do nothing;
 
   return new;
