@@ -167,6 +167,40 @@ grant execute on function public.is_approved() to authenticated;
 
 
 -- ============================================================================
+-- 3-1) 회원목록(실명) 공개 RPC : public.get_member_directory()
+--   · 승인된 회원끼리 서로의 '실명 · 권한 · 가입일'만 볼 수 있게 한다.
+--   · profiles 의 SELECT RLS 는 그대로(본인 + 관리자만) 두고,
+--     이 함수(SECURITY DEFINER)가 승인된 회원의 공개 필드만 돌려준다.
+--   · 생년월일 · 아이디(username) · user_id · 대기/거절 회원은 내보내지 않는다.
+-- ============================================================================
+create or replace function public.get_member_directory()
+returns table (
+  display_name text,
+  role text,
+  joined_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    coalesce(nullif(trim(p.name), ''), p.username) as display_name,
+    p.role,
+    p.created_at as joined_at
+  from public.profiles p
+  where (public.is_approved() or public.is_admin())
+    and p.status = 'approved'
+  order by
+    case when p.role = 'admin' then 0 else 1 end,
+    coalesce(nullif(trim(p.name), ''), p.username) asc;
+$$;
+
+revoke all on function public.get_member_directory() from public, anon;
+grant execute on function public.get_member_directory() to authenticated;
+
+
+-- ============================================================================
 -- 4) 가입 트리거 : auth.users 에 새 계정 → public.profiles 자동 생성
 --    · raw_user_meta_data 의 username / name / birth 만 읽는다.
 --    · 클라이언트가 role / status 를 보내도 절대 읽지 않는다!

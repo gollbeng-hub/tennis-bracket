@@ -1009,6 +1009,7 @@
   }
   .auth-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
@@ -1033,9 +1034,12 @@
   }
   .auth-bar-actions {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
     gap: 6px;
     flex-shrink: 0;
+    margin-left: auto;
   }
   .auth-chip-btn {
     border: 1px solid var(--border);
@@ -1069,7 +1073,7 @@
     margin-left: 4px;
     padding: 0 5px;
   }
-  #adminModal {
+  #adminModal, #directoryModal {
     position: fixed;
     inset: 0;
     z-index: 9500;
@@ -1079,9 +1083,9 @@
     justify-content: center;
     padding: 16px 12px calc(16px + env(safe-area-inset-bottom));
   }
-  #adminModal.open { display: flex; }
+  #adminModal.open, #directoryModal.open { display: flex; }
   @media (min-width: 560px) {
-    #adminModal { align-items: center; }
+    #adminModal, #directoryModal { align-items: center; }
   }
   .adm-sheet {
     width: 100%;
@@ -1271,6 +1275,109 @@
     color: var(--text-3);
   }
 
+  /* ===== 회원목록(승인 회원 실명) 모달 · 승인 회원 불러오기 칩 ===== */
+  .dir-item {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 9px 12px;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .dir-item-name {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .dir-item-date {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-3);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .dir-me-tag {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-2);
+    border: 1px solid var(--border);
+    vertical-align: 1px;
+  }
+  .dir-pick {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 11px;
+    margin: 0 0 10px;
+  }
+  .dir-pick-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .dir-pick-title { font-size: 12px; font-weight: 800; color: var(--text-2); }
+  .dir-apply-btn {
+    border: 1px solid transparent;
+    background: var(--court);
+    color: #fff;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 5px 9px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .dir-apply-btn:disabled { opacity: 0.45; cursor: default; }
+  .dir-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .dir-chip {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    min-height: 34px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .dir-chip .dir-chip-mark { font-size: 10.5px; font-weight: 800; color: var(--court); }
+  .dir-chip.on {
+    background: var(--court);
+    border-color: transparent;
+    color: #fff;
+  }
+  .dir-chip.on .dir-chip-mark { color: var(--ball); }
+  .dir-pick-msg { font-size: 11.5px; line-height: 1.45; color: var(--text-3); margin-top: 7px; }
+  .dir-pick-msg:empty { display: none; }
+  .dir-pick-msg.ok { color: #047857; }
+  .dir-pick-msg.err { color: #dc2626; }
+  .dir-pick .dir-hint { font-size: 11.5px; line-height: 1.5; color: var(--text-3); }
+  .dir-pick .dir-hint b { color: var(--text-2); }
+  @media (prefers-color-scheme: dark) {
+    .dir-pick-msg.ok { color: #6ee7b7; }
+    .dir-pick-msg.err { color: #fca5a5; }
+  }
+
   /* 승인된 일반 회원: 대진표 점수 입력·누적 저장은 가능, 설정·대진 생성·기록 삭제는 관리자 전용 */
   /* 승인된 일반 회원에게는 '설정·인원' 탭과 패널 자체를 숨김 (관리자만 보임) */
   body.tb-member .tabs { grid-template-columns: repeat(2, 1fr); }
@@ -1353,10 +1460,22 @@
   </div>
 </div>
 
+<!-- ===== 회원목록(승인 회원 실명) Modal ===== -->
+<div id="directoryModal" onclick="if (event.target === this) closeDirectoryModal()">
+  <div class="adm-sheet">
+    <div class="adm-head">
+      <h3>👥 회원목록</h3>
+      <button type="button" class="adm-close" onclick="closeDirectoryModal()" aria-label="닫기">✕</button>
+    </div>
+    <div class="adm-body" id="directoryModalBody"></div>
+  </div>
+</div>
+
 <div class="wrap">
   <div class="auth-bar" id="authBar" style="display:none">
     <div class="auth-bar-user" id="authBarUser"></div>
     <div class="auth-bar-actions">
+      <button type="button" class="auth-chip-btn" id="btnOpenDirectory" onclick="openDirectoryModal()">회원목록<span class="auth-chip-badge" id="directoryBadge" style="display:none">0</span></button>
       <button type="button" class="auth-chip-btn admin" id="btnOpenAdmin" style="display:none" onclick="openAdminModal()">회원관리<span class="auth-chip-badge" id="pendingBadge" style="display:none">0</span></button>
       <button type="button" class="auth-chip-btn" id="btnRefreshData" onclick="manualRefreshState()">🔄 새로고침</button>
       <button type="button" class="auth-chip-btn" onclick="handleLogout()">로그아웃</button>
@@ -1454,6 +1573,14 @@
         <span class="lv-tag"><span class="grade-dot grade-new"></span>신규 = 기록 없음(기본 B)</span>
       </div>
       <div class="grade-hint">등급은 <strong>통산 누적 저장 기록</strong>으로 자동 계산한 Elo 레이팅 순으로 매겨져요 · 직접 고를 필요 없어요</div>
+      <div class="dir-pick" id="dirPick">
+        <div class="dir-pick-head">
+          <span class="dir-pick-title">👥 승인 회원 불러오기</span>
+          <button type="button" class="dir-apply-btn" id="btnApplyAllMembers" onclick="applyAllDirectoryMembers()">회원 전체 적용</button>
+        </div>
+        <div class="dir-chips" id="dirChips"></div>
+        <div class="dir-pick-msg" id="dirPickMsg"></div>
+      </div>
       <div class="player-list" id="playerList"></div>
     </div>
 
@@ -1582,6 +1709,10 @@ let history = [];
 let stTab = 'today';
 let constraints = { personal: [], pairs: [] };
 let gradeBook = null;
+let memberDirectory = [];     // 승인 회원 실명 목록 — public.get_member_directory() RPC
+let directoryLoaded = false;  // RPC 성공 여부
+let directoryError = '';      // '' 없음 · 'missing' = SQL 패치 전 · 그 외 오류 메시지
+let directoryBooted = false;  // Supabase 인증 코드가 준비된 뒤에만 UI를 건드린다
 
 function todayStr() {
   const d = new Date();
@@ -1641,7 +1772,7 @@ function switchTab(name) {
     const tabEls = document.querySelectorAll('.tab');
     if (tabEls && tabEls[i]) tabEls[i].classList.toggle('active', t === name);
   });
-  if (name === 'setup') renderPlayers();
+  if (name === 'setup') { renderPlayers(); renderDirectoryChips(); }
   if (name === 'bracket') renderBracket();
   if (name === 'standings') renderStandings();
 }
@@ -1723,6 +1854,7 @@ function renderSetup() {
 
   renderPlayers();
   renderConstraints();
+  renderDirectoryChips();
 }
 
 function renderPlayers() {
@@ -3849,6 +3981,7 @@ function applyAuthUI() {
     if (gate) gate.classList.remove('hidden');
     if (bar) bar.style.display = 'none';
     if (syncLine) syncLine.style.display = 'none';
+    renderDirectoryUI();
     return;
   }
 
@@ -3874,6 +4007,7 @@ function applyAuthUI() {
   if (roSetup) roSetup.style.display = isAdmin ? 'none' : '';
   if (roBracket) roBracket.style.display = isAdmin ? 'none' : '';
   if (regenBtn) regenBtn.style.display = isAdmin ? '' : 'none';
+  renderDirectoryUI();
 }
 
 function clearSessionState() {
@@ -3886,6 +4020,9 @@ function clearSessionState() {
   lastRemoteUpdatedAt = null;
   lastLoadAt = 0;
   tbBase = null;
+  memberDirectory = [];
+  directoryLoaded = false;
+  directoryError = '';
   document.body.classList.remove('tb-member');
   updatePendingBadge(0);
 }
@@ -4022,6 +4159,7 @@ async function onSignedIn(user) {
 
   if (prof.role === 'admin') refreshPendingCount();
   await loadSharedState(true);
+  await loadMemberDirectory();
   return true;
 }
 
@@ -4101,6 +4239,7 @@ async function handleSignup(e) {
 async function handleLogout() {
   try { if (supabaseClient) await supabaseClient.auth.signOut(); } catch (e) {}
   closeAdminModal();
+  closeDirectoryModal();
   clearSessionState();
   applySharedState({});   // 이 기기에 남아 있던 공유 데이터 표시를 기본값으로 되돌림 (원본은 Supabase에 있음)
   applyAuthUI();
@@ -4241,6 +4380,7 @@ async function manualRefreshState() {
   }
   await loadSharedState(false);
   if (tbIsAdmin()) refreshPendingCount();
+  await loadMemberDirectory();
 }
 
 /* ---------- 공유 상태 저장 (관리자 + 승인 회원 모두 가능) ---------- */
@@ -4410,6 +4550,282 @@ function mergeHistory(remoteH, localH, baseH) {
     .sort(function (x, y) { return String(y.date).localeCompare(String(x.date)); });
 }
 
+/* ---------- 승인 회원 실명 목록 (get_member_directory RPC) · 선수 자동 채우기 ---------- */
+
+function normalizeNameKey(s) {
+  return String(s == null ? '' : s).trim().replace(/\s+/g, ' ');
+}
+
+function isPlaceholderPlayerName(name) {
+  const s = normalizeNameKey(name);
+  return /^선수\s*\d+$/.test(s) || /^Player\s*\d+$/i.test(s);
+}
+
+function playerNameSet() {
+  const set = {};
+  players.forEach(function (p) { const k = normalizeNameKey(p && p.name); if (k) set[k] = true; });
+  return set;
+}
+
+function fmtKstDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso).slice(0, 10);
+  const p2 = function (n) { return String(n).padStart(2, '0'); };
+  return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+}
+
+function directoryIsMissingError(err) {
+  const msg = String((err && (err.message || err.msg || err.details || err.hint)) || '') + ' ' + String((err && err.code) || '');
+  return /PGRST202|PGRST205|PGRST204|42883|could not find the function|does not exist|schema cache/i.test(msg);
+}
+
+async function loadMemberDirectory(opts) {
+  if (!supabaseClient || !currentUser || !currentProfile) {
+    memberDirectory = [];
+    directoryLoaded = false;
+    directoryError = '';
+    renderDirectoryUI();
+    return;
+  }
+  try {
+    const res = await supabaseClient.rpc('get_member_directory');
+    if (res.error) throw res.error;
+    const rows = Array.isArray(res.data) ? res.data : [];
+    memberDirectory = rows
+      .filter(function (r) { return r && typeof r === 'object'; })
+      .map(function (r) {
+        return {
+          display_name: normalizeNameKey(r.display_name),
+          role: r.role === 'admin' ? 'admin' : 'member',
+          joined_at: r.joined_at || null
+        };
+      })
+      .filter(function (r) { return !!r.display_name; });
+    directoryLoaded = true;
+    directoryError = '';
+  } catch (err) {
+    const missing = directoryIsMissingError(err);
+    if (missing || !directoryLoaded) {
+      memberDirectory = [];
+      directoryLoaded = false;
+    }
+    directoryError = missing ? 'missing' : ((err && err.message) ? String(err.message) : '알 수 없는 오류');
+  }
+  renderDirectoryUI();
+  if (directoryLoaded && tbIsAdmin()) {
+    autoFillPlayersFromDirectory(opts && opts.silent === false ? false : true);
+  }
+}
+
+function renderDirectoryUI() {
+  if (!directoryBooted) return;
+  const badge = document.getElementById('directoryBadge');
+  if (badge) {
+    if (currentUser && currentProfile && directoryLoaded) {
+      badge.textContent = String(memberDirectory.length);
+      badge.style.display = 'inline-block';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+  renderDirectoryChips();
+  const dm = document.getElementById('directoryModal');
+  if (dm && dm.classList.contains('open')) renderDirectoryModal();
+}
+
+function renderDirectoryChips() {
+  if (!directoryBooted) return;
+  const box = document.getElementById('dirChips');
+  const btnAll = document.getElementById('btnApplyAllMembers');
+  if (!box) return;
+  if (!currentUser || !currentProfile || !tbIsAdmin()) { box.innerHTML = ''; if (btnAll) btnAll.disabled = true; return; }
+  if (btnAll) btnAll.disabled = !(directoryLoaded && memberDirectory.length);
+  if (!directoryLoaded) {
+    box.innerHTML = '<div class="dir-hint">' + (directoryError === 'missing'
+      ? '승인 회원 목록을 쓰려면 Supabase SQL Editor에서 <b>supabase-member-directory-patch.sql</b> 을 한 번 실행해 주세요.'
+      : (directoryError ? '회원 목록을 불러오지 못했어요. (' + esc(directoryError) + ')' : '회원 목록을 불러오는 중…')) + '</div>';
+    return;
+  }
+  if (!memberDirectory.length) {
+    box.innerHTML = '<div class="dir-hint">아직 승인된 회원이 없어요.</div>';
+    return;
+  }
+  const have = playerNameSet();
+  box.innerHTML = memberDirectory.map(function (m, i) {
+    const on = !!have[normalizeNameKey(m.display_name)];
+    return '<button type="button" class="dir-chip' + (on ? ' on' : '') + '" onclick="tapDirectoryMember(' + i + ')"'
+      + ' aria-pressed="' + (on ? 'true' : 'false') + '"'
+      + ' title="' + (on ? '이미 오늘 선수 목록에 있어요' : '눌러서 선수 목록에 추가') + '">'
+      + esc(m.display_name)
+      + (m.role === 'admin' ? ' <span class="dir-chip-mark">관리자</span>' : '')
+      + (on ? ' <span class="dir-chip-mark">✓</span>' : '')
+      + '</button>';
+  }).join('');
+}
+
+function setDirPickMsg(text, kind) {
+  const msg = document.getElementById('dirPickMsg');
+  if (!msg) return;
+  msg.className = 'dir-pick-msg' + (kind ? ' ' + kind : '');
+  msg.textContent = text || '';
+}
+
+function tapDirectoryMember(idx) {
+  if (!directoryBooted || !tbIsAdmin()) return;
+  const m = memberDirectory[idx];
+  if (!m) return;
+  const key = normalizeNameKey(m.display_name);
+  if (playerNameSet()[key]) { setDirPickMsg(m.display_name + ' 님은 이미 선수 목록에 있어요.'); return; }
+  const slot = players.findIndex(function (p) { return isPlaceholderPlayerName(p && p.name); });
+  if (slot >= 0) {
+    players[slot].name = m.display_name;
+  } else {
+    if (players.length >= 24) { setDirPickMsg('선수는 최대 24명까지 넣을 수 있어요.', 'err'); return; }
+    const n = players.length + 1;
+    players.push({
+      id: 'p' + n + '_' + Math.random().toString(36).slice(2, 6),
+      name: m.display_name,
+      lv: 3,
+      gender: n % 2 === 1 ? 'M' : 'F'
+    });
+    cfg.players = players.length;
+  }
+  savePlayers();
+  saveCfg();
+  sanitizeConstraints();
+  saveConstraints();
+  renderSetup();
+  setDirPickMsg(m.display_name + ' 님을 선수 목록에 넣었어요.', 'ok');
+}
+
+function autoFillPlayersFromDirectory(silent) {
+  if (!directoryBooted || !tbIsAdmin() || !directoryLoaded || !memberDirectory.length) return 0;
+  const have = playerNameSet();
+  let filled = 0;
+  for (let i = 0; i < memberDirectory.length; i++) {
+    const m = memberDirectory[i];
+    const key = normalizeNameKey(m.display_name);
+    if (!key || have[key]) continue;
+    const slot = players.findIndex(function (p) { return isPlaceholderPlayerName(p && p.name); });
+    if (slot < 0) break;   // 기본 자리(플레이스홀더)만 채운다 — 직접 입력한 이름은 덮어쓰지 않음
+    players[slot].name = m.display_name;
+    have[key] = true;
+    filled++;
+  }
+  if (!filled) return 0;
+  savePlayers();
+  renderSetup();
+  if (silent !== false) setDirPickMsg('승인 회원 ' + filled + '명을 선수 목록 기본 자리에 자동으로 채웠어요.', 'ok');
+  return filled;
+}
+
+function applyAllDirectoryMembers() {
+  if (!directoryBooted || !tbIsAdmin()) return;
+  if (!directoryLoaded || !memberDirectory.length) { setDirPickMsg('승인 회원 목록을 먼저 불러와 주세요.', 'err'); return; }
+
+  const existingByName = {};
+  players.forEach(function (p) {
+    const k = normalizeNameKey(p && p.name);
+    if (k && !isPlaceholderPlayerName(k) && !existingByName[k]) existingByName[k] = p;
+  });
+
+  const used = {};
+  const next = [];
+  let added = 0;
+  memberDirectory.forEach(function (m) {
+    const k = normalizeNameKey(m.display_name);
+    if (!k || used[k] || next.length >= 24) return;
+    used[k] = true;
+    if (existingByName[k]) {
+      existingByName[k].name = m.display_name;   // 성별·id·기록 유지, 이름 표기만 통일
+      next.push(existingByName[k]);
+    } else {
+      const n = next.length + 1;
+      next.push({ id: 'p' + n + '_' + Math.random().toString(36).slice(2, 6), name: m.display_name, lv: 3, gender: n % 2 === 1 ? 'M' : 'F' });
+      added++;
+    }
+  });
+
+  // 승인 회원이 아닌 직접 입력한 게스트 선수는 뒤에 그대로 유지
+  let guests = 0;
+  players.forEach(function (p) {
+    const k = normalizeNameKey(p && p.name);
+    if (!k || used[k] || isPlaceholderPlayerName(k) || next.length >= 24) return;
+    used[k] = true;
+    next.push(p);
+    guests++;
+  });
+
+  const minP = cfg.type === 'doubles' ? 4 : 2;
+  players = next;
+  cfg.players = Math.max(minP, Math.min(24, players.length));
+  syncPlayerCount();
+  sanitizeConstraints();
+  savePlayers();
+  saveCfg();
+  saveConstraints();
+  renderSetup();
+  setDirPickMsg('승인 회원 ' + memberDirectory.length + '명 기준으로 선수 목록을 맞췄어요'
+    + (added ? ' · 새로 추가 ' + added + '명' : '')
+    + (guests ? ' · 게스트 ' + guests + '명 유지' : '') + '.', 'ok');
+}
+
+function openDirectoryModal() {
+  if (!currentUser || !currentProfile) return;
+  const m = document.getElementById('directoryModal');
+  if (m) m.classList.add('open');
+  renderDirectoryModal();
+  loadMemberDirectory();
+}
+
+function closeDirectoryModal() {
+  const m = document.getElementById('directoryModal');
+  if (m) m.classList.remove('open');
+}
+
+function renderDirectoryModal() {
+  const body = document.getElementById('directoryModalBody');
+  if (!body) return;
+  if (!currentUser || !currentProfile) {
+    body.innerHTML = '<div class="adm-empty">로그인 후 볼 수 있어요.</div>';
+    return;
+  }
+  const myName = normalizeNameKey(currentProfile.name || currentProfile.username);
+  let html = '';
+  if (directoryLoaded) {
+    html += '<div class="adm-sec">'
+      + '<div class="adm-sec-title"><span>승인된 회원</span><span>' + memberDirectory.length + '명</span></div>';
+    if (directoryError) {
+      html += '<div class="dir-pick-msg err" style="margin:0 0 8px">최신 목록을 다시 불러오지 못했어요. 새로고침을 눌러 주세요.</div>';
+    }
+    html += memberDirectory.length
+      ? memberDirectory.map(function (m) {
+          const isMe = normalizeNameKey(m.display_name) === myName;
+          return '<div class="dir-item">'
+            + '<div class="dir-item-name">' + esc(m.display_name)
+            + (m.role === 'admin' ? ' <span class="adm-role-tag">관리자</span>' : '')
+            + (isMe ? ' <span class="dir-me-tag">나</span>' : '')
+            + '</div>'
+            + '<div class="dir-item-date">' + esc(fmtKstDate(m.joined_at)) + (m.joined_at ? ' 가입' : '') + '</div>'
+            + '</div>';
+        }).join('')
+      : '<div class="adm-empty">아직 승인된 회원이 없어요.</div>';
+    html += '</div>';
+  } else if (directoryError === 'missing') {
+    html += '<div class="adm-empty" style="text-align:left;line-height:1.6">회원목록을 쓰려면 Supabase SQL Editor에서 <b>supabase-member-directory-patch.sql</b> 을 한 번 실행한 뒤 아래 <b>🔄 새로고침</b>을 눌러 주세요.</div>';
+  } else if (directoryError) {
+    html += '<div class="adm-empty">회원목록을 불러오지 못했어요. ' + esc(directoryError) + '</div>';
+  } else {
+    html += '<div class="adm-empty">회원 목록을 불러오는 중…</div>';
+  }
+  html += '<div class="adm-sec">'
+    + '<button type="button" class="auth-btn" style="min-height:40px;font-size:13px;background:var(--surface-2);color:var(--text);border:1px solid var(--border);margin-top:0" onclick="loadMemberDirectory()">🔄 새로고침</button>'
+    + '<div class="adm-note">승인된 회원의 <b>실명 · 권한 · 가입일</b>만 보여 줘요. 생년월일 · 아이디 · 승인 대기/거절 회원은 공개되지 않아요.</div>'
+    + '</div>';
+  body.innerHTML = html;
+}
+
 /* ---------- 관리자: 회원 승인 · 관리 모달 ---------- */
 
 function fmtKstDateTime(iso) {
@@ -4564,6 +4980,7 @@ document.addEventListener('visibilitychange', function () {
   if (Date.now() - lastLoadAt < 5000) return;
   loadSharedState(false);
   if (tbIsAdmin()) refreshPendingCount();
+  loadMemberDirectory();
 });
 
 setInterval(function () {
@@ -4573,8 +4990,10 @@ setInterval(function () {
   if (Date.now() - lastLoadAt < 30000) return;
   loadSharedState(false);
   if (tbIsAdmin()) refreshPendingCount();
+  loadMemberDirectory();
 }, 45000);
 
+directoryBooted = true;
 initAuth();
 </script>
 </body>

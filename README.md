@@ -6,7 +6,7 @@
 - 승인된 회원은 대진표를 보고, **경기 점수를 입력**할 수 있음 → 점수는 모든 회원 화면에 자동 반영
 - 관리자만 설정 변경·대진 새로 짜기·기록 삭제·회원 관리 가능
 
-> 백엔드는 **Supabase 무료 플랜 (Auth + Postgres + RLS)** 이고, 사이트는 **정적 파일 5개**라서
+> 백엔드는 **Supabase 무료 플랜 (Auth + Postgres + RLS)** 이고, 사이트는 **정적 파일 6개**라서
 > Netlify Drop / Vercel / GitHub Pages 같은 무료 호스팅에 그대로 올리면 끝납니다.
 
 ---
@@ -17,7 +17,8 @@
 |---|---|
 | `index.html` | 앱 전체 (화면 + Supabase 로그인/동기화 코드 포함) |
 | `config.js` | **Supabase 주소와 anon 키** — 4단계에서 직접 채웁니다 |
-| `supabase-schema.sql` | Supabase SQL Editor에 붙여넣어 실행할 표·트리거·보안 정책 |
+| `supabase-schema.sql` | Supabase SQL Editor에 붙여넣어 실행할 표·트리거·보안 정책 (+ 회원목록 RPC) |
+| `supabase-member-directory-patch.sql` | 이미 만든 Supabase에 **회원목록(실명) 공개 RPC**만 따로 켜는 패치 (SQL Editor에서 한 번 실행) |
 | `vercel.json` | Vercel 배포용 설정 (정적 사이트 + 캐시 헤더) |
 | `netlify.toml` | Netlify 배포용 설정 (정적 사이트) |
 | `README.md` | 이 안내문 |
@@ -32,6 +33,7 @@
 | 대진표 보기 · 순위 보기 | ✅ | ✅ | ❌ |
 | **점수 입력 · 누적 저장** (대진표 탭) | ✅ | ✅ | ❌ |
 | 설정·인원 변경, 대진 생성/다시 짜기, 선수 자리 바꾸기, 기록 삭제 | ✅ | ❌ (버튼이 잠기고 안내문 표시) | ❌ |
+| 회원목록 보기 (승인 회원 실명 · 관리자 여부 · 가입일) | ✅ | ✅ | ❌ |
 | 회원관리 (승인·거절·차단·삭제) | ✅ | ❌ | ❌ |
 
 - 설정·회원 관리는 **관리자만**, 점수 입력은 **승인된 회원 누구나** 가능합니다.
@@ -63,6 +65,7 @@
    `bracket_state` 에 `id = 1` 행이 하나 있어야 합니다.
 
 > 스크립트는 여러 번 실행해도 안전하며, 기존 데이터는 지워지지 않습니다.
+> 이미 사이트를 쓰고 있다면, **회원목록(실명) 공개 RPC 만** 따로 켜는 `supabase-member-directory-patch.sql` 을 SQL Editor에서 한 번 실행해도 됩니다.
 
 ### 3단계. 이메일 확인 끄기 (Confirm email OFF)
 
@@ -221,6 +224,6 @@ update auth.users
 
 1. **`service_role` / `secret` 키는 절대 `config.js` 나 저장소에 넣지 마세요.** 그 키는 RLS를 무시하고 모든 데이터를 읽고 쓸 수 있습니다.
 2. `index.html` · `config.js` 는 누구나 볼 수 있는 파일입니다. 그 안에는 공개돼도 되는 anon(publishable) 키만 있어야 합니다.
-3. `supabase-schema.sql` 의 **RLS를 끄지 마세요.** 회원은 본인 프로필만 볼 수 있고 role/status 는 관리자만 바꿀 수 있는 보호가 RLS에 들어 있습니다.
+3. `supabase-schema.sql` 의 **RLS를 끄지 마세요.** 회원은 본인 프로필만 볼 수 있고 role/status 는 관리자만 바꿀 수 있는 보호가 RLS에 들어 있습니다. 회원목록 공개는 RLS를 열지 않고 `get_member_directory()` 함수가 승인 회원의 **실명 · 권한 · 가입일**만 돌려주는 방식입니다 (생년월일 · 아이디 · user_id · 대기/거절 회원은 나오지 않음).
 4. Supabase 대시보드 계정(프로젝트 소유자)은 2단계 인증(2FA)을 켜 두는 걸 권장합니다.
 5. 회원에게는 **꼭 필요한 이름·생년월일 정도만** 받으세요. (생년월일은 입력 필수이지만, 정확한 값을 원치 않으면 회원이 대략적인 값으로 넣어도 동작에 문제없습니다)
