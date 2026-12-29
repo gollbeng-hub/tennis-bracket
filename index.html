@@ -1655,7 +1655,7 @@
           <label class="md-edit-label" for="matchDateInput">날짜 변경</label>
           <input type="date" id="matchDateInput" class="md-input" onchange="onMatchDateChange(this.value)">
         </div>
-        <div class="md-hint">바꾸면 모든 회원 화면에 바로 반영돼요</div>
+        <div class="md-hint">바꾸면 모든 회원 화면에 반영돼요</div>
       </div>
       <div class="sec-sub md-meta" id="bracketMeta">설정 탭에서 생성해 주세요</div>
     </div>
@@ -2818,7 +2818,9 @@ function renderMatchDate() {
   const input = document.getElementById('matchDateInput');
   if (input && input.value !== mDate) input.value = mDate;
   const editRow = document.getElementById('matchDateEdit');
-  if (editRow) editRow.style.display = tbIsAdmin() ? '' : 'none';
+  // 맨 처음 renderBracket()은 Supabase 인증 변수(currentProfile 등) 초기화보다 먼저 실행되므로
+  // tbIsAdmin() 대신 body.tb-member 클래스로 판단한다 (applyAuthUI가 로그인 후 다시 호출함)
+  if (editRow) editRow.style.display = document.body.classList.contains('tb-member') ? 'none' : '';
   // 누적 저장 날짜도 대진 날짜와 자동으로 맞춘다 (날짜가 새로 바뀐 경우에만 덮어씀)
   const saveIn = document.getElementById('saveDate');
   if (saveIn && lastMatchDateShown !== mDate) saveIn.value = mDate;
