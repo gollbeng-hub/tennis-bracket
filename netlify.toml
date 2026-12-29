@@ -1,0 +1,16 @@
+# Netlify 정적 배포 설정 (빌드 없이 이 폴더를 그대로 올립니다)
+
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# config.js 는 주소/키를 바꿔 다시 올릴 수 있으니 캐시하지 않습니다
+[[headers]]
+  for = "/config.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"

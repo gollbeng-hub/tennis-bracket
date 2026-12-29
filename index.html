@@ -1,0 +1,4570 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>테니스 대진표</title>
+<style>
+  :root {
+    --bg: #f4f7f5;
+    --surface: #ffffff;
+    --surface-2: #edf2ee;
+    --border: #dce5df;
+    --text: #111c16;
+    --text-2: #4a5c52;
+    --text-3: #76887e;
+    --court: #11653c;
+    --court-dark: #0a4227;
+    --ball: #d9f94b;
+    --ball-text: #142608;
+    --male: #2563eb;
+    --male-bg: rgba(37, 99, 235, 0.12);
+    --female: #db2777;
+    --female-bg: rgba(219, 39, 119, 0.12);
+    --lv1: #64748b;
+    --lv2: #0ea5e9;
+    --lv3: #10b981;
+    --lv4: #f59e0b;
+    --lv5: #ef4444;
+    --shadow: 0 2px 10px rgba(17, 28, 22, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0c1410;
+      --surface: #14201a;
+      --surface-2: #1c2c24;
+      --border: #283c31;
+      --text: #eef5f0;
+      --text-2: #b4c7bc;
+      --text-3: #7e9688;
+      --court: #187a4a;
+      --court-dark: #0c4d2d;
+      --ball: #d9f94b;
+      --ball-text: #142608;
+      --male: #60a5fa;
+      --male-bg: rgba(96, 165, 250, 0.18);
+      --female: #f472b6;
+      --female-bg: rgba(244, 114, 182, 0.18);
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.45;
+  }
+  .wrap {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 14px 14px calc(32px + env(safe-area-inset-bottom));
+  }
+  .hero {
+    background: linear-gradient(135deg, var(--court) 0%, var(--court-dark) 100%);
+    color: #fff;
+    border-radius: 18px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .hero-title {
+    font-family: 'Do Hyeon', Pretendard, sans-serif;
+    font-size: 22px;
+    letter-spacing: 0.2px;
+    margin: 0 0 2px;
+  }
+  .hero-sub {
+    font-size: 12.5px;
+    opacity: 0.88;
+  }
+  .hero-badge {
+    background: var(--ball);
+    color: var(--ball-text);
+    font-weight: 800;
+    font-size: 12px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    background: var(--surface-2);
+    padding: 4px;
+    border-radius: 13px;
+    margin-bottom: 12px;
+  }
+  .tab {
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 9px 6px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .tab.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow);
+  }
+  .sec-title {
+    font-size: 14px;
+    font-weight: 800;
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .sec-sub {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-3);
+  }
+
+  .setup-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  @media (min-width: 680px) {
+    .setup-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  .ctrl-box {
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .ctrl-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-3);
+    margin-bottom: 6px;
+  }
+  .stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .step-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .step-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  .seg {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .seg-btn {
+    flex: 1;
+    min-width: 86px;
+    padding: 8px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-2);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .seg-btn.active {
+    background: var(--court);
+    color: #fff;
+    border-color: var(--court);
+  }
+
+  .mode-desc {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--text-2);
+    background: var(--surface-2);
+    padding: 8px 10px;
+    border-radius: 9px;
+  }
+
+  .player-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  @media (min-width: 680px) {
+    .player-list { grid-template-columns: 1fr 1fr; }
+  }
+  .player-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface-2);
+    padding: 8px 9px;
+    border-radius: 12px;
+  }
+  .p-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-3);
+    width: 18px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .p-name {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .g-btn {
+    width: 30px;
+    height: 28px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 0;
+  }
+  .g-btn.M { background: var(--male-bg); color: var(--male); border-color: rgba(37, 99, 235, 0.25); }
+  .g-btn.F { background: var(--female-bg); color: var(--female); border-color: rgba(219, 39, 119, 0.25); }
+
+  /* ---- 자동 등급 배지 (S / A / B / C / 신규) ---- */
+  .grade-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    padding: 2px 5px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    font-family: 'JetBrains Mono', Pretendard, monospace;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: 0.2px;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .grade-badge.sm { min-width: 17px; padding: 2px 4px; border-radius: 4px; font-size: 10px; }
+  .grade-badge.lg { min-width: 28px; padding: 4px 8px; border-radius: 8px; font-size: 14px; }
+  .grade-badge.grade-S, .grade-dot.grade-S { background: #6d28d9; color: #ffffff; }
+  .grade-badge.grade-A, .grade-dot.grade-A { background: #1d4ed8; color: #ffffff; }
+  .grade-badge.grade-B, .grade-dot.grade-B { background: #166534; color: #ffffff; }
+  .grade-badge.grade-C, .grade-dot.grade-C { background: #475569; color: #ffffff; }
+  .grade-badge.grade-new { background: #e2e8f0; color: #1e293b; border: 1px dashed #64748b; }
+  .grade-dot.grade-new { background: #cbd5e1; border: 1px dashed #64748b; }
+  @media (prefers-color-scheme: dark) {
+    .grade-badge.grade-new { background: #334155; color: #e2e8f0; border-color: #94a3b8; }
+    .grade-dot.grade-new { background: #334155; border-color: #94a3b8; }
+  }
+  .grade-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .p-grade {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .p-grade-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-3);
+    white-space: nowrap;
+  }
+  .grade-hint {
+    font-size: 11.5px;
+    color: var(--text-3);
+    margin: -4px 0 10px;
+    line-height: 1.5;
+  }
+  .grade-guide {
+    margin: 0 0 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--text-2);
+  }
+  .grade-guide strong { color: var(--text); }
+  .grade-guide-sub { margin-top: 2px; font-size: 11px; color: var(--text-3); }
+
+  .lv-legend { 
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-2);
+    margin-bottom: 10px;
+  }
+  .lv-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--surface-2);
+    padding: 3px 7px;
+    border-radius: 6px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  .primary-btn {
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: 13px;
+    border: 0;
+    background: var(--court);
+    color: #fff;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(17, 101, 60, 0.25);
+  }
+  .secondary-btn {
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .round-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .round-title {
+    font-family: 'Barlow Condensed', 'Do Hyeon', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--court);
+  }
+  .bye-chip {
+    font-size: 11.5px;
+    background: var(--surface-2);
+    color: var(--text-2);
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .court-box {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 13px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .court-box.dup-match {
+    border: 1.5px solid #ef4444;
+    background: rgba(239, 68, 68, 0.06);
+  }
+  .court-box.dup-pair {
+    border: 1.5px solid #f59e0b;
+  }
+  .dup-alert {
+    margin-top: 7px;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 7px;
+    display: inline-block;
+  }
+  .dup-alert.match {
+    background: rgba(239, 68, 68, 0.14);
+    color: #dc2626;
+  }
+  .dup-alert.pair {
+    background: rgba(245, 158, 11, 0.16);
+    color: #b45309;
+  }
+  @media (prefers-color-scheme: dark) {
+    .dup-alert.match { color: #fca5a5; }
+    .dup-alert.pair { color: #fcd34d; }
+  }
+  .court-box:last-child { margin-bottom: 0; }
+  .court-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-2);
+  }
+  .court-badge {
+    background: var(--court);
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11.5px;
+  }
+  .match-vs {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+  }
+  .team-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .team-players {
+    font-size: 13px;
+    font-weight: 700;
+    word-break: keep-all;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+  }
+  .p-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 6px;
+    border-radius: 7px;
+    border: 1.5px solid transparent;
+    cursor: pointer;
+    background: var(--surface-2);
+    transition: transform 0.08s;
+  }
+  .p-chip.selected {
+    border-color: var(--court);
+    background: var(--ball);
+    color: var(--ball-text);
+    box-shadow: 0 0 0 2px rgba(17, 101, 60, 0.25);
+  }
+  .bye-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+  .swap-bar {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+    color: var(--text-2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .swap-bar.picking {
+    background: var(--ball);
+    color: var(--ball-text);
+    border-color: var(--court);
+    font-weight: 700;
+  }
+  .g-dot {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .g-dot.M { background: var(--male-bg); color: var(--male); }
+  .g-dot.F { background: var(--female-bg); color: var(--female); }
+  .team-lv {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-3);
+    margin-top: 3px;
+  }
+  .vs-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .vs-txt {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text-3);
+  }
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .score-in {
+    width: 32px;
+    height: 28px;
+    text-align: center;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 0;
+  }
+
+  .stat-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .stat-table th {
+    text-align: left;
+    font-size: 11.5px;
+    color: var(--text-3);
+    padding: 6px 6px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .stat-table td {
+    padding: 8px 6px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+  }
+  .stat-table td.num, .stat-table th.num {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .empty-state {
+    text-align: center;
+    padding: 28px 14px;
+    color: var(--text-3);
+    font-size: 13.5px;
+  }
+
+  /* ---- 대진 조건 설정 ---- */
+  .c-group { margin-top: 12px; }
+  .c-group-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 13px; font-weight: 800; margin-bottom: 6px;
+  }
+  .c-add-btn {
+    border: 1px solid var(--court); background: var(--surface-2); color: var(--court);
+    font-family: inherit; font-size: 12.5px; font-weight: 800;
+    padding: 8px 12px; border-radius: 10px; cursor: pointer; white-space: nowrap;
+    min-height: 40px;
+  }
+  .c-add-btn:active { transform: scale(0.97); }
+  .c-add-btn:disabled { opacity: 0.35; cursor: default; }
+  @media (prefers-color-scheme: dark) { .c-add-btn { color: #7ee2ac; border-color: #2f8f5e; } }
+  #personalCondList, #pairCondList { display: flex; flex-direction: column; gap: 6px; }
+  .c-empty {
+    font-size: 12px; color: var(--text-3); background: var(--surface-2);
+    padding: 8px 10px; border-radius: 10px;
+  }
+  .c-empty-dim { opacity: 0.85; }
+  .c-row {
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    background: var(--surface-2); padding: 6px 7px; border-radius: 11px;
+  }
+  .c-sel {
+    flex: 1 1 64px; min-width: 0; max-width: 140px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface); color: var(--text);
+    font-family: inherit; font-size: 13px; font-weight: 700;
+    padding: 7px 6px; min-height: 38px;
+  }
+  .c-plus { color: var(--text-3); font-weight: 800; font-size: 13px; }
+  .c-num {
+    width: 44px; min-height: 38px; text-align: center;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface); color: var(--text);
+    font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 800;
+    padding: 0 2px;
+  }
+  .c-unit { font-size: 12px; font-weight: 700; color: var(--text-2); }
+  .c-del {
+    margin-left: auto; width: 36px; height: 36px; flex-shrink: 0;
+    border-radius: 9px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text-2);
+    font-size: 17px; font-weight: 800; line-height: 1; cursor: pointer;
+  }
+  .c-del:active { background: rgba(239, 68, 68, 0.12); }
+  .c-hint { font-size: 11.5px; color: var(--text-3); margin-top: 6px; }
+  .c-msg-err {
+    margin-top: 10px; padding: 9px 11px; border-radius: 10px;
+    background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #b91c1c; font-size: 12px; font-weight: 700; line-height: 1.5;
+  }
+  .c-msg-warn {
+    margin-top: 8px; padding: 8px 10px; border-radius: 10px;
+    background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #92400e; font-size: 12px; font-weight: 600; line-height: 1.5;
+  }
+  @media (prefers-color-scheme: dark) {
+    .c-msg-err { color: #fca5a5; }
+    .c-msg-warn { color: #fcd34d; }
+  }
+
+  /* ---- 대진 조건 반영 결과 배지 ---- */
+  .c-status-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 11px 13px; margin-bottom: 10px; box-shadow: var(--shadow);
+  }
+  .c-status-card.ok { border-color: rgba(16, 185, 129, 0.45); }
+  .c-status-card.warn { border-color: rgba(245, 158, 11, 0.55); }
+  .c-status-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 13px; font-weight: 800; margin-bottom: 8px;
+  }
+  .c-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .c-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 700;
+    padding: 5px 9px; border-radius: 8px;
+  }
+  .c-badge.ok { background: rgba(16, 185, 129, 0.14); color: #047857; }
+  .c-badge.miss { background: rgba(239, 68, 68, 0.14); color: #b91c1c; border: 1px solid rgba(239, 68, 68, 0.35); }
+  @media (prefers-color-scheme: dark) {
+    .c-badge.ok { color: #6ee7b7; }
+    .c-badge.miss { color: #fca5a5; }
+  }
+  .c-status-note { margin-top: 7px; font-size: 11.5px; color: var(--text-3); line-height: 1.45; }
+
+  /* ---- 통산 누적 승점 : 선수 이름 눌러 상세 보기 ---- */
+  .pd-open-hint {
+    margin: 0 0 4px;
+    font-size: 11.5px;
+    color: var(--text-3);
+    line-height: 1.45;
+  }
+  .pd-row { cursor: pointer; transition: background 0.08s; }
+  .pd-row td { padding-top: 13px; padding-bottom: 13px; height: 44px; }
+  .pd-rank-num { text-align: left; color: var(--text-3); }
+  .pd-row:hover td { background: var(--surface-2); }
+  .pd-row:active td { background: var(--ball); color: var(--ball-text); }
+  .pd-row:active .pd-rank-num { color: var(--ball-text); }
+  .pd-row:focus-visible { outline: 2px solid var(--court); outline-offset: -2px; }
+  .pd-name-link { display: inline-flex; align-items: center; gap: 4px; }
+  .pd-chev { color: var(--text-3); font-weight: 800; font-size: 16px; line-height: 1; }
+  .pd-row:active .pd-chev { color: var(--ball-text); }
+
+  .pd-backdrop {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(5, 14, 9, 0.55);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pd-backdrop.open { display: flex; animation: pdFade 0.18s ease-out; }
+  .pd-sheet {
+    width: 100%; max-width: 680px;
+    max-height: 88vh; max-height: 88dvh;
+    background: var(--bg); color: var(--text);
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.28);
+    display: flex; flex-direction: column; overflow: hidden;
+    animation: pdUp 0.22s ease-out;
+  }
+  .pd-sheet:focus { outline: none; }
+  @media (min-width: 700px) {
+    .pd-backdrop { align-items: center; padding: 20px; }
+    .pd-sheet { border-radius: 20px; max-height: 86vh; }
+  }
+  @keyframes pdFade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pdUp { from { transform: translateY(24px); opacity: 0.4; } to { transform: translateY(0); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .pd-backdrop.open, .pd-sheet { animation: none; }
+  }
+  .pd-grab {
+    flex-shrink: 0; width: 42px; height: 4px; border-radius: 999px;
+    background: var(--border); margin: 8px auto 0;
+  }
+  .pd-head {
+    flex-shrink: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    padding: 8px 14px 10px;
+  }
+  .pd-title-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pd-name {
+    margin: 0; font-family: 'Do Hyeon', Pretendard, sans-serif;
+    font-size: 22px; font-weight: 400; letter-spacing: 0.2px; line-height: 1.2;
+  }
+  .pd-rank-chip {
+    font-size: 11.5px; font-weight: 800; color: var(--court);
+    background: var(--surface-2); border: 1px solid var(--border);
+    padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+  }
+  @media (prefers-color-scheme: dark) { .pd-rank-chip { color: #7ee2ac; } }
+  .pd-head-sub { margin-top: 3px; font-size: 11.5px; color: var(--text-3); }
+  .pd-close {
+    flex-shrink: 0; width: 44px; height: 44px; margin: -6px -6px 0 0;
+    border: 0; background: transparent; color: var(--text-2);
+    font-size: 19px; font-weight: 800; line-height: 1; border-radius: 12px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-family: inherit;
+  }
+  .pd-close:active { background: var(--surface-2); }
+  .pd-body {
+    overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    padding: 0 14px calc(22px + env(safe-area-inset-bottom));
+  }
+
+  .pd-hero {
+    background: linear-gradient(135deg, var(--court) 0%, var(--court-dark) 100%);
+    color: #fff; border-radius: 16px; padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .pd-hero-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+  .pd-hero-label { font-size: 11.5px; font-weight: 700; opacity: 0.85; letter-spacing: 0.2px; }
+  .pd-hero-pts { display: flex; align-items: baseline; gap: 3px; margin-top: 1px; }
+  .pd-pts-num { font-family: 'JetBrains Mono', monospace; font-size: 34px; font-weight: 800; line-height: 1; color: var(--ball); }
+  .pd-pts-unit { font-size: 13px; font-weight: 800; opacity: 0.9; }
+  .pd-hero-rank {
+    background: var(--ball); color: var(--ball-text); font-size: 12px; font-weight: 800;
+    padding: 5px 10px; border-radius: 999px; white-space: nowrap; margin-bottom: 2px;
+  }
+  .pd-hero-rank small { font-size: 10.5px; font-weight: 700; opacity: 0.75; }
+  .pd-hero-grade { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 7px; font-size: 12px; font-weight: 700; color: #ffffff; }
+  .pd-hero-grade strong { color: var(--ball); font-family: 'JetBrains Mono', monospace; font-weight: 800; }
+  .pd-hero-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 12px; }
+  @media (max-width: 359px) { .pd-hero-grid { grid-template-columns: repeat(3, 1fr); } }
+  .pd-stat { background: rgba(255, 255, 255, 0.12); border-radius: 10px; padding: 7px 2px 6px; text-align: center; }
+  .pd-stat-val { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 800; line-height: 1.2; }
+  .pd-stat-lab { font-size: 10.5px; opacity: 0.82; margin-top: 1px; }
+  .pd-note { margin: 9px 2px 0; font-size: 11.5px; line-height: 1.55; color: var(--text-3); }
+  .pd-note strong { color: var(--text-2); }
+
+  .pd-sec { margin-top: 16px; }
+  .pd-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 7px; }
+  .pd-sec-title { margin: 0; font-size: 14px; font-weight: 800; }
+  .pd-sec-count { font-size: 11.5px; font-weight: 600; color: var(--text-3); white-space: nowrap; }
+
+  .pd-pair-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+  .pd-pair-row {
+    display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 8px;
+    padding: 9px 11px; border-bottom: 1px solid var(--border); min-height: 44px;
+  }
+  .pd-pair-row:last-child { border-bottom: 0; }
+  .pd-pair-who { display: flex; align-items: center; gap: 5px; font-size: 13.5px; font-weight: 700; min-width: 0; }
+  .pd-pair-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pd-pair-num { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 700; color: var(--text-2); text-align: right; white-space: nowrap; }
+  .pd-pair-rate {
+    font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 800;
+    padding: 3px 7px; border-radius: 7px; background: var(--surface-2); color: var(--text-2);
+    text-align: center; white-space: nowrap; min-width: 44px;
+  }
+  .pd-pair-rate.hot { background: rgba(16, 185, 129, 0.15); color: #047857; }
+  .pd-pair-rate.cold { background: rgba(239, 68, 68, 0.12); color: #b91c1c; }
+  @media (prefers-color-scheme: dark) {
+    .pd-pair-rate.hot { color: #6ee7b7; }
+    .pd-pair-rate.cold { color: #fca5a5; }
+  }
+  .pd-pair-hint { margin: 6px 2px 0; font-size: 11px; color: var(--text-3); }
+
+  .pd-match {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 10px 12px; margin-bottom: 8px;
+    box-shadow: var(--shadow);
+  }
+  .pd-match:last-child { margin-bottom: 0; }
+  .pd-match-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+  .pd-date { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 800; color: var(--text); }
+  .pd-chip { font-size: 10.5px; font-weight: 700; color: var(--text-2); background: var(--surface-2); padding: 2px 6px; border-radius: 6px; }
+  .pd-res { margin-left: auto; font-size: 11.5px; font-weight: 800; padding: 3px 8px; border-radius: 7px; white-space: nowrap; }
+  .pd-res.win { background: rgba(16, 185, 129, 0.15); color: #047857; }
+  .pd-res.draw { background: rgba(245, 158, 11, 0.16); color: #92400e; }
+  .pd-res.loss { background: rgba(239, 68, 68, 0.12); color: #b91c1c; }
+  @media (prefers-color-scheme: dark) {
+    .pd-res.win { color: #6ee7b7; }
+    .pd-res.draw { color: #fcd34d; }
+    .pd-res.loss { color: #fca5a5; }
+  }
+  .pd-team {
+    display: flex; align-items: center; gap: 7px;
+    padding: 5px 7px; border-radius: 9px; font-size: 13px; font-weight: 600;
+  }
+  .pd-team + .pd-team { margin-top: 3px; }
+  .pd-team.mine { background: var(--surface-2); }
+  .pd-side { flex-shrink: 0; width: 34px; font-size: 10.5px; font-weight: 800; color: var(--text-3); }
+  .pd-team.mine .pd-side { color: #11653c; }
+  @media (prefers-color-scheme: dark) { .pd-team.mine .pd-side { color: #7ee2ac; } }
+  .pd-names { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 3px; color: var(--text-2); }
+  .pd-team.mine .pd-names { color: var(--text); }
+  .pd-names .pd-me { font-weight: 800; }
+  .pd-plus { color: var(--text-3); font-size: 11px; font-weight: 700; }
+  .pd-score {
+    flex-shrink: 0; font-family: 'JetBrains Mono', monospace;
+    font-size: 17px; font-weight: 800; min-width: 22px; text-align: right; color: var(--text-2);
+  }
+  .pd-team.mine .pd-score { color: var(--text); }
+  .pd-team.winner .pd-score { color: #11653c; }
+  .pd-team.loser .pd-score { color: var(--text-3); }
+  @media (prefers-color-scheme: dark) { .pd-team.winner .pd-score { color: #7ee2ac; } }
+  .pd-empty {
+    background: var(--surface); border: 1px dashed var(--border); border-radius: 14px;
+    padding: 18px 12px; text-align: center; font-size: 12.5px; color: var(--text-3); line-height: 1.55;
+  }
+
+  /* ---- 오늘 순위 상세 : 승점 셀 · 점수 미입력 대기 경기 ---- */
+  .pd-pts { color: var(--court); font-weight: 800; }
+  @media (prefers-color-scheme: dark) { .pd-pts { color: #7ee2ac; } }
+  /* 오늘 순위 '경기' 열: 미입력 경기가 남았을 때 완료/배정 (예: 0/3) */
+  .pd-games-sep, .pd-games-sched { color: var(--text-2); }
+  .pd-row:active .pd-games-sep, .pd-row:active .pd-games-sched { color: var(--ball-text); }
+  .pd-open-hint strong { color: var(--text-2); }
+  .pd-res.pending {
+    background: var(--surface-2); color: var(--text-2);
+    border: 1px dashed var(--text-3);
+  }
+  .pd-match.pending { border-style: dashed; background: var(--surface-2); }
+  .pd-team.pending .pd-score { color: var(--text-3); }
+  .pd-bye-note { margin: 7px 2px 0; font-size: 11px; color: var(--text-3); line-height: 1.45; }
+
+  /* ===== Auth Gate & Member Admin ===== */
+  body.auth-locked { overflow: hidden; }
+  body.auth-locked .wrap { visibility: hidden; }
+  #authGate {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: var(--bg);
+    overflow-y: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 16px calc(24px + env(safe-area-inset-bottom));
+  }
+  #authGate.hidden { display: none; }
+  .auth-card {
+    width: 100%;
+    max-width: 400px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(17, 28, 22, 0.14);
+  }
+  .auth-head {
+    background: linear-gradient(135deg, var(--court) 0%, var(--court-dark) 100%);
+    color: #fff;
+    padding: 22px 20px 18px;
+    text-align: center;
+  }
+  .auth-title {
+    font-family: 'Do Hyeon', Pretendard, sans-serif;
+    font-size: 24px;
+    margin: 0 0 4px;
+    letter-spacing: 0.2px;
+  }
+  .auth-sub {
+    font-size: 12.5px;
+    opacity: 0.9;
+  }
+  .auth-body {
+    padding: 18px 18px 20px;
+  }
+  .auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: var(--surface-2);
+    padding: 4px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+  }
+  .auth-tab {
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 10px 8px;
+    min-height: 44px;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .auth-tab.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .auth-field { margin-bottom: 12px; }
+  .auth-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-2);
+    margin-bottom: 5px;
+  }
+  .auth-input {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14.5px;
+    padding: 10px 12px;
+    outline: none;
+  }
+  .auth-input:focus {
+    border-color: var(--court);
+    background: var(--surface);
+  }
+  .auth-btn {
+    width: 100%;
+    min-height: 46px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--court);
+    color: #fff;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .auth-btn:active { transform: scale(0.99); opacity: 0.92; }
+  .auth-msg {
+    margin-top: 11px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.45;
+    display: none;
+  }
+  .auth-msg.show { display: block; }
+  .auth-msg.err { background: rgba(239, 68, 68, 0.12); color: #dc2626; }
+  .auth-msg.ok { background: rgba(16, 185, 129, 0.14); color: #047857; }
+  @media (prefers-color-scheme: dark) {
+    .auth-msg.err { color: #fca5a5; }
+    .auth-msg.ok { color: #6ee7b7; }
+  }
+  .auth-note {
+    margin: 12px 2px 0;
+    font-size: 11.5px;
+    color: var(--text-3);
+    text-align: center;
+    line-height: 1.45;
+  }
+  .auth-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+  }
+  .auth-bar-user {
+    font-weight: 700;
+    color: var(--text);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .auth-bar-user span {
+    font-weight: 500;
+    color: var(--text-3);
+  }
+  .auth-bar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .auth-chip-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    min-height: 36px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .auth-chip-btn.admin {
+    background: var(--court);
+    color: #fff;
+    border-color: transparent;
+  }
+  .auth-chip-badge {
+    display: inline-block;
+    min-width: 17px;
+    height: 17px;
+    line-height: 17px;
+    text-align: center;
+    font-size: 10.5px;
+    font-weight: 800;
+    background: var(--ball);
+    color: var(--ball-text);
+    border-radius: 999px;
+    margin-left: 4px;
+    padding: 0 5px;
+  }
+  #adminModal {
+    position: fixed;
+    inset: 0;
+    z-index: 9500;
+    background: rgba(10, 18, 14, 0.55);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 16px 12px calc(16px + env(safe-area-inset-bottom));
+  }
+  #adminModal.open { display: flex; }
+  @media (min-width: 560px) {
+    #adminModal { align-items: center; }
+  }
+  .adm-sheet {
+    width: 100%;
+    max-width: 520px;
+    max-height: 86vh;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.28);
+  }
+  .adm-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .adm-head h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .adm-close {
+    border: 0;
+    background: var(--surface-2);
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .adm-body {
+    overflow-y: auto;
+    padding: 14px 16px 18px;
+  }
+  .adm-sec { margin-bottom: 16px; }
+  .adm-sec:last-child { margin-bottom: 0; }
+  .adm-sec-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--text-2);
+    margin: 0 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .adm-item {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .adm-item-info { min-width: 0; flex: 1; }
+  .adm-item-name { font-size: 13.5px; font-weight: 800; color: var(--text); }
+  .adm-item-meta { font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+  .adm-item-btns { display: flex; gap: 6px; flex-shrink: 0; }
+  .adm-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    min-height: 36px;
+    padding: 6px 11px;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .adm-btn.approve {
+    background: var(--court);
+    color: #fff;
+    border-color: transparent;
+  }
+  .adm-btn.danger {
+    color: #dc2626;
+    border-color: rgba(220, 38, 38, 0.35);
+    background: rgba(220, 38, 38, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    .adm-btn.danger { color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); }
+  }
+  .adm-empty {
+    font-size: 12.5px;
+    color: var(--text-3);
+    padding: 10px 12px;
+    background: var(--surface-2);
+    border-radius: 10px;
+    text-align: center;
+  }
+  .adm-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .adm-form-grid .auth-field { margin-bottom: 0; }
+  .adm-form-full { grid-column: 1 / -1; }
+  .adm-mini-msg {
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    min-height: 16px;
+  }
+  .adm-mini-msg.ok { color: #047857; }
+  .adm-mini-msg.err { color: #dc2626; }
+  @media (prefers-color-scheme: dark) {
+    .adm-mini-msg.ok { color: #6ee7b7; }
+    .adm-mini-msg.err { color: #fca5a5; }
+  }
+
+  /* ===== 독립 웹사이트(Supabase) 추가 UI : 설정 배너 · 동기화 상태 · 회원 권한 안내 ===== */
+  .setup-banner {
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    border-radius: 12px;
+    padding: 12px 13px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--text);
+    margin-bottom: 4px;
+    word-break: break-word;
+  }
+  .setup-banner strong { display: block; font-size: 13.5px; margin-bottom: 4px; }
+  .setup-banner code, .adm-note code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    background: var(--surface-2);
+    padding: 1px 5px;
+    border-radius: 5px;
+  }
+  .setup-banner-small { margin-top: 5px; color: var(--text-2); font-size: 11.5px; }
+  .sync-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--text-2);
+    margin: -4px 2px 10px;
+    line-height: 1.4;
+  }
+  .sync-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--text-3);
+    flex-shrink: 0;
+  }
+  .sync-dot.ok, .sync-dot.saved { background: #10b981; }
+  .sync-dot.saving, .sync-dot.loading { background: #f59e0b; }
+  .sync-dot.error { background: #ef4444; }
+  .sync-dot.edit { background: #0ea5e9; }
+  .ro-note {
+    background: var(--surface-2);
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    padding: 9px 12px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+  .ro-note strong { color: var(--text); }
+  .adm-role-tag {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--court);
+    color: #fff;
+    vertical-align: 1px;
+  }
+  .adm-role-tag.me { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+  .adm-note {
+    margin-top: 10px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--text-3);
+  }
+
+  /* 승인된 일반 회원: 대진표 점수 입력·누적 저장은 가능, 설정·대진 생성·기록 삭제는 관리자 전용 */
+  body.tb-member #panel-setup .card,
+  body.tb-member #panel-setup > .primary-btn { pointer-events: none; opacity: 0.62; }
+  body.tb-member .p-chip { pointer-events: none; cursor: default; }
+  body.tb-member #swapBar { display: none !important; }
+  body.tb-member #historyList button { display: none; }
+</style>
+</head>
+<body class="auth-locked">
+<!-- ===== Auth Gate ===== -->
+<div id="authGate">
+  <div class="auth-card">
+    <div class="auth-head">
+      <div class="auth-title">🎾 테니스 대진표</div>
+      <div class="auth-sub">승인된 회원만 로그인해서 들어올 수 있어요</div>
+    </div>
+    <div class="auth-body">
+      <div id="setupBanner" class="setup-banner" style="display:none"></div>
+      <div id="authMain">
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="authTabLogin" onclick="switchAuthTab('login')">로그인</button>
+        <button type="button" class="auth-tab" id="authTabSignup" onclick="switchAuthTab('signup')">회원가입</button>
+      </div>
+
+      <form id="authLoginForm" onsubmit="return handleLogin(event)">
+        <div class="auth-field">
+          <label class="auth-label" for="loginId">아이디</label>
+          <input class="auth-input" id="loginId" type="text" autocomplete="username" placeholder="아이디 입력" required>
+        </div>
+        <div class="auth-field">
+          <label class="auth-label" for="loginPw">비밀번호</label>
+          <input class="auth-input" id="loginPw" type="password" autocomplete="current-password" placeholder="비밀번호 입력" required>
+        </div>
+        <button class="auth-btn" type="submit">로그인</button>
+      </form>
+
+      <form id="authSignupForm" style="display:none" onsubmit="return handleSignup(event)">
+        <div class="auth-field">
+          <label class="auth-label" for="signupId">아이디</label>
+          <input class="auth-input" id="signupId" type="text" autocomplete="username" placeholder="영문·숫자 3~20자" required>
+        </div>
+        <div class="auth-field">
+          <label class="auth-label" for="signupPw">비밀번호</label>
+          <input class="auth-input" id="signupPw" type="password" autocomplete="new-password" placeholder="6자 이상" required>
+        </div>
+        <div class="auth-field">
+          <label class="auth-label" for="signupPw2">비밀번호 확인</label>
+          <input class="auth-input" id="signupPw2" type="password" autocomplete="new-password" placeholder="비밀번호 한 번 더 입력" required>
+        </div>
+        <div class="auth-field">
+          <label class="auth-label" for="signupName">이름</label>
+          <input class="auth-input" id="signupName" type="text" placeholder="실명 입력" required>
+        </div>
+        <div class="auth-field">
+          <label class="auth-label" for="signupBirth">생년월일</label>
+          <input class="auth-input" id="signupBirth" type="date" required>
+        </div>
+        <button class="auth-btn" type="submit">가입 신청</button>
+        <div class="auth-note">가입 신청 후 관리자 승인이 끝나면 로그인할 수 있어요.<br>승인 전에는 로그인할 수 없어요.</div>
+      </form>
+
+      <div id="authMsg" class="auth-msg"></div>
+      </div><!-- /authMain -->
+    </div>
+  </div>
+</div>
+
+<!-- ===== Admin Modal ===== -->
+<div id="adminModal" onclick="if (event.target === this) closeAdminModal()">
+  <div class="adm-sheet">
+    <div class="adm-head">
+      <h3>회원 승인 · 관리</h3>
+      <button type="button" class="adm-close" onclick="closeAdminModal()" aria-label="닫기">✕</button>
+    </div>
+    <div class="adm-body" id="adminModalBody"></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="auth-bar" id="authBar" style="display:none">
+    <div class="auth-bar-user" id="authBarUser"></div>
+    <div class="auth-bar-actions">
+      <button type="button" class="auth-chip-btn admin" id="btnOpenAdmin" style="display:none" onclick="openAdminModal()">회원관리<span class="auth-chip-badge" id="pendingBadge" style="display:none">0</span></button>
+      <button type="button" class="auth-chip-btn" id="btnRefreshData" onclick="manualRefreshState()">🔄 새로고침</button>
+      <button type="button" class="auth-chip-btn" onclick="handleLogout()">로그아웃</button>
+    </div>
+  </div>
+  <div class="sync-line" id="syncLine" style="display:none"><span class="sync-dot" id="syncDot"></span><span id="syncText"></span></div>
+  <div class="hero">
+    <div>
+      <div class="hero-title">🎾 테니스 대진표</div>
+      <div class="hero-sub">코트 · 인원 · 남녀 · 자동 등급으로 생성</div>
+    </div>
+    <div class="hero-badge" id="heroSummary">2코트 · 8명</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('setup')">⚙️ 설정·인원</button>
+    <button class="tab" onclick="switchTab('bracket')">📋 대진표</button>
+    <button class="tab" onclick="switchTab('standings')">🏆 순위·경기수</button>
+  </div>
+
+  <!-- TAB 1: SETUP -->
+  <div id="panel-setup">
+    <div class="ro-note" id="roNoteSetup" style="display:none">👀 <strong>설정 변경은 관리자만</strong> 할 수 있어요.<br>승인된 회원은 <strong>📋 대진표</strong> 탭에서 점수를 입력하고, <strong>🏆 순위·경기수</strong> 탭에서 결과를 볼 수 있어요.</div>
+    <div class="card">
+      <div class="sec-title">
+        <span>코트 · 인원 · 라운드</span>
+        <span class="sec-sub" id="capHint">코트당 4명(복식)</span>
+      </div>
+      <div class="setup-grid">
+        <div class="ctrl-box">
+          <div class="ctrl-label">코트 수</div>
+          <div class="stepper">
+            <button class="step-btn" onclick="adj('courts', -1)">−</button>
+            <span class="step-val" id="valCourts">2</span>
+            <button class="step-btn" onclick="adj('courts', 1)">+</button>
+          </div>
+        </div>
+        <div class="ctrl-box">
+          <div class="ctrl-label">인원 수</div>
+          <div class="stepper">
+            <button class="step-btn" onclick="adj('players', -1)">−</button>
+            <span class="step-val" id="valPlayers">8</span>
+            <button class="step-btn" onclick="adj('players', 1)">+</button>
+          </div>
+        </div>
+        <div class="ctrl-box">
+          <div class="ctrl-label">라운드 수</div>
+          <div class="stepper">
+            <button class="step-btn" onclick="adj('rounds', -1)">−</button>
+            <span class="step-val" id="valRounds">4</span>
+            <button class="step-btn" onclick="adj('rounds', 1)">+</button>
+          </div>
+        </div>
+        <div class="ctrl-box">
+          <div class="ctrl-label">경기 방식</div>
+          <div class="seg" style="margin-top:0;">
+            <button class="seg-btn active" id="typeDoubles" onclick="setType('doubles')" style="min-width:0;padding:6px 4px;">복식</button>
+            <button class="seg-btn" id="typeSingles" onclick="setType('singles')" style="min-width:0;padding:6px 4px;">단식</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-title" style="margin-top:14px;">
+        <span>등급 매칭 방식</span>
+      </div>
+      <div class="seg" style="margin-top:0;">
+        <button class="seg-btn active" id="modeBalance" onclick="setMode('balance')">⚖️ 밸런스</button>
+        <button class="seg-btn" id="modeTier" onclick="setMode('tier')">🎯 비슷끼리</button>
+        <button class="seg-btn" id="modeRandom" onclick="setMode('random')">🎲 랜덤 믹스</button>
+      </div>
+      <div class="mode-desc" id="modeDesc">
+        자동 등급(S=4·A=3·B=2·C=1, 신규=2) 합을 맞춰 박빙 경기를 만들어요 (예: S+B vs A+A)
+      </div>
+
+      <div class="sec-title" style="margin-top:14px;">
+        <span>남녀 성별 매칭</span>
+      </div>
+      <div class="seg" style="margin-top:0;">
+        <button class="seg-btn active" id="gAny" onclick="setGenderMode('any')">성별 무관</button>
+        <button class="seg-btn" id="gMixed" onclick="setGenderMode('mixed')">🤝 혼복 우선</button>
+        <button class="seg-btn" id="gSame" onclick="setGenderMode('same')">👫 남복·여복</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">
+        <span>참가자 &amp; 성별 · 자동 등급</span>
+        <span class="sec-sub" id="genderCount">남 4 · 여 4</span>
+      </div>
+      <div class="lv-legend">
+        <span class="lv-tag"><span class="grade-dot grade-S"></span>S 상위 20%</span>
+        <span class="lv-tag"><span class="grade-dot grade-A"></span>A 다음 30%</span>
+        <span class="lv-tag"><span class="grade-dot grade-B"></span>B 다음 30%</span>
+        <span class="lv-tag"><span class="grade-dot grade-C"></span>C 하위 20%</span>
+        <span class="lv-tag"><span class="grade-dot grade-new"></span>신규 = 기록 없음(기본 B)</span>
+      </div>
+      <div class="grade-hint">등급은 <strong>통산 누적 저장 기록</strong>으로 자동 계산한 Elo 레이팅 순으로 매겨져요 · 직접 고를 필요 없어요</div>
+      <div class="player-list" id="playerList"></div>
+    </div>
+
+    <div class="card" id="constraintCard">
+      <div class="sec-title">
+        <span>🎯 대진 조건 설정</span>
+        <span class="sec-sub" id="constraintSummary">조건 없음</span>
+      </div>
+      <div class="c-group">
+        <div class="c-group-head">
+          <span>개인별 경기 수</span>
+          <button class="c-add-btn" type="button" onclick="addPersonalCond()">＋ 조건 추가</button>
+        </div>
+        <div id="personalCondList"></div>
+      </div>
+      <div class="c-group">
+        <div class="c-group-head">
+          <span>지정 페어 (같은 팀)</span>
+          <button class="c-add-btn" type="button" id="addPairBtn" onclick="addPairCond()">＋ 페어 추가</button>
+        </div>
+        <div id="pairCondList"></div>
+        <div class="c-hint" id="pairHint">예: 병수 + 근혜 2게임</div>
+      </div>
+      <div id="constraintMsg"></div>
+      <div class="c-hint">지정하지 않은 선수는 남은 자리를 기존 밸런스·균등 규칙대로 자동 배정해요.</div>
+    </div>
+
+    <button class="primary-btn" onclick="generateBracket(true)">⚡ 자동 등급·성별 맞춤 대진표 만들기</button>
+  </div>
+
+  <!-- TAB 2: BRACKET -->
+  <div id="panel-bracket" style="display:none;">
+    <div class="ro-note" id="roNoteBracket" style="display:none">✏️ 점수를 입력하면 자동으로 저장되어 모든 회원 화면에 반영돼요.<br>대진 <strong>다시 짜기</strong>와 <strong>설정</strong> 변경은 관리자만 할 수 있어요.</div>
+    <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <div>
+        <strong style="font-size:14px;">생성된 대진표</strong>
+        <div class="sec-sub" id="bracketMeta">설정 탭에서 생성해 주세요</div>
+      </div>
+      <button class="secondary-btn" id="btnRegenBracket" onclick="generateBracket(false)">🔄 다시 짜기</button>
+    </div>
+    <div id="constraintStatus"></div>
+    <div class="swap-bar" id="swapBar">선수 두 명을 차례로 누르면 페어·코트·대기를 서로 바꿀 수 있어요</div>
+    <div id="bracketBody"></div>
+    <div class="card" id="saveDayCard" style="display:none;margin-top:10px;">
+      <div class="sec-title">
+        <span>날짜별 승점 누적 저장</span>
+        <span class="sec-sub">승 3점 · 무 1점 · 패 0점</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="date" id="saveDate" style="flex:1;min-width:0;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text);font-family:inherit;font-size:13.5px;font-weight:600;">
+        <button class="primary-btn" onclick="saveDayRecord()" style="width:auto;padding:9px 14px;font-size:13.5px;margin:0;white-space:nowrap;">💾 누적 저장</button>
+      </div>
+      <div class="sec-sub" id="saveDayMsg" style="margin-top:7px;"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: STANDINGS -->
+  <div id="panel-standings" style="display:none;">
+    <div class="card">
+      <div class="seg" style="margin-top:0;margin-bottom:12px;">
+        <button class="seg-btn active" id="stTabToday" onclick="setStandingsTab('today')">📅 오늘 순위</button>
+        <button class="seg-btn" id="stTabTotal" onclick="setStandingsTab('total')">🏆 통산 누적 승점</button>
+      </div>
+      <div class="sec-title">
+        <span id="stTitle">선수별 경기수 · 성적</span>
+        <span class="sec-sub" id="stSub">스코어 입력 시 자동 집계</span>
+      </div>
+      <div id="standingsBody"></div>
+    </div>
+    <div class="card" id="historyCard" style="display:none;">
+      <div class="sec-title">
+        <span>저장된 날짜별 기록</span>
+        <span class="sec-sub" id="histCount">0일</span>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 통산 누적 승점 : 선수 상세 바텀시트 -->
+<div class="pd-backdrop" id="pdBackdrop" aria-hidden="true" onclick="onPdBackdropClick(event)">
+  <div class="pd-sheet" id="pdSheet" role="dialog" aria-modal="true" aria-labelledby="pdName" tabindex="-1">
+    <div class="pd-grab" aria-hidden="true"></div>
+    <div class="pd-head">
+      <div>
+        <div class="pd-title-line">
+          <span class="g-dot" id="pdGender" style="display:none;"></span>
+          <h2 class="pd-name" id="pdName"></h2>
+          <span class="grade-badge" id="pdGrade" style="display:none;"></span>
+          <span class="pd-rank-chip" id="pdRank"></span>
+        </div>
+        <div class="pd-head-sub" id="pdHeadSub"></div>
+      </div>
+      <button class="pd-close" id="pdCloseBtn" type="button" aria-label="상세 닫기" onclick="closePlayerDetail()">✕</button>
+    </div>
+    <div class="pd-body" id="pdBody"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+<script>
+const K_CFG = 'tb_cfg_v1';
+const K_PLAYERS = 'tb_players_v1';
+const K_BRACKET = 'tb_bracket_v1';
+const K_HISTORY = 'tb_history_v1';
+const K_CONSTRAINTS = 'tb1_constraints_v1';
+
+const GRADE_KEYS = ['S', 'A', 'B', 'C'];
+const GRADE_STRENGTH = { S: 4, A: 3, B: 2, C: 1, NEW: 2 };
+const GRADE_K = 32;          // 한 경기 최대 변동 계수
+const GRADE_INIT = 1000;     // 시작 레이팅
+const GRADE_SCALE = 400;     // Elo 기대 승률 스케일
+const GRADE_MARGIN = 0.1;    // 득실 차 1점당 가중치 (1 + 0.1 × |점수 차|)
+const GRADE_MARGIN_CAP = 8;  // 득실 차 가중 상한
+const MODE_DESC = {
+  balance: '자동 등급(S=4·A=3·B=2·C=1, 신규=2) 합을 맞춰 박빙 경기를 만들어요 (예: S+B vs A+A)',
+  tier: '비슷한 등급끼리 같은 코트에 배정해 수준별 경기를 해요',
+  random: '등급 무관하게 겹치지 않도록 골고루 섞어서 배정해요'
+};
+
+let cfg = { courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', genderMode: 'any' };
+let players = [];
+let bracket = [];
+let history = [];
+let stTab = 'today';
+let constraints = { personal: [], pairs: [] };
+let gradeBook = null;
+
+function todayStr() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function loadAll() {
+  try {
+    const c = localStorage.getItem(K_CFG);
+    if (c) cfg = { ...cfg, ...JSON.parse(c) };
+    const p = localStorage.getItem(K_PLAYERS);
+    if (p) players = JSON.parse(p);
+    const b = localStorage.getItem(K_BRACKET);
+    if (b) bracket = JSON.parse(b);
+    const h = localStorage.getItem(K_HISTORY);
+    if (h) history = JSON.parse(h);
+  } catch (e) {}
+  players.forEach((p, i) => { if (!p.gender) p.gender = i % 2 === 0 ? 'M' : 'F'; });
+  syncPlayerCount();
+  loadConstraints();
+  refreshGrades();
+}
+
+function mirrorCfg() { try { localStorage.setItem(K_CFG, JSON.stringify(cfg)); } catch (e) {} }
+function mirrorPlayers() { try { localStorage.setItem(K_PLAYERS, JSON.stringify(players)); } catch (e) {} }
+function mirrorBracket() { try { localStorage.setItem(K_BRACKET, JSON.stringify(bracket)); } catch (e) {} }
+function mirrorHistory() { try { localStorage.setItem(K_HISTORY, JSON.stringify(history)); } catch (e) {} }
+// 로컬에 바로 저장(미러)하고, 로그인 상태면 Supabase 공유 대진표(bracket_state id=1)로도 동기화한다.
+function saveCfg() { mirrorCfg(); queueSync(); }
+function savePlayers() { mirrorPlayers(); queueSync(); }
+function saveBracket() { mirrorBracket(); queueSync(); }
+function saveHistory() { mirrorHistory(); queueSync(); }
+
+function syncPlayerCount() {
+  while (players.length < cfg.players) {
+    const idx = players.length + 1;
+    players.push({
+      id: 'p' + idx + '_' + Math.random().toString(36).slice(2, 6),
+      name: '선수 ' + idx,
+      lv: 3,
+      gender: idx % 2 === 1 ? 'M' : 'F'
+    });
+  }
+  if (players.length > cfg.players) {
+    players = players.slice(0, cfg.players);
+  }
+}
+
+function switchTab(name) {
+  ['setup', 'bracket', 'standings'].forEach((t, i) => {
+    document.getElementById('panel-' + t).style.display = t === name ? '' : 'none';
+    const tabEls = document.querySelectorAll('.tab');
+    if (tabEls && tabEls[i]) tabEls[i].classList.toggle('active', t === name);
+  });
+  if (name === 'setup') renderPlayers();
+  if (name === 'bracket') renderBracket();
+  if (name === 'standings') renderStandings();
+}
+
+function adj(key, delta) {
+  if (key === 'courts') cfg.courts = Math.max(1, Math.min(6, cfg.courts + delta));
+  if (key === 'players') {
+    const minP = cfg.type === 'doubles' ? 4 : 2;
+    cfg.players = Math.max(minP, Math.min(24, cfg.players + delta));
+    syncPlayerCount();
+    savePlayers();
+    sanitizeConstraints();
+    saveConstraints();
+  }
+  if (key === 'rounds') cfg.rounds = Math.max(1, Math.min(8, cfg.rounds + delta));
+  saveCfg();
+  renderSetup();
+}
+
+function setType(t) {
+  cfg.type = t;
+  if (t === 'doubles' && cfg.players < 4) { cfg.players = 4; syncPlayerCount(); savePlayers(); }
+  saveCfg();
+  renderSetup();
+}
+
+function setMode(m) {
+  cfg.mode = m;
+  saveCfg();
+  renderSetup();
+}
+
+function setGenderMode(gm) {
+  cfg.genderMode = gm;
+  saveCfg();
+  renderSetup();
+}
+
+function updatePlayerName(idx, val) {
+  players[idx].name = val || ('선수 ' + (idx + 1));
+  savePlayers();
+  renderConstraints();
+  renderPlayers();
+}
+
+function toggleGender(idx) {
+  players[idx].gender = players[idx].gender === 'M' ? 'F' : 'M';
+  savePlayers();
+  renderSetup();
+}
+
+function renderSetup() {
+  document.getElementById('valCourts').textContent = cfg.courts;
+  document.getElementById('valPlayers').textContent = cfg.players;
+  document.getElementById('valRounds').textContent = cfg.rounds;
+  document.getElementById('typeDoubles').classList.toggle('active', cfg.type === 'doubles');
+  document.getElementById('typeSingles').classList.toggle('active', cfg.type === 'singles');
+  document.getElementById('modeBalance').classList.toggle('active', cfg.mode === 'balance');
+  document.getElementById('modeTier').classList.toggle('active', cfg.mode === 'tier');
+  document.getElementById('modeRandom').classList.toggle('active', cfg.mode === 'random');
+  document.getElementById('modeDesc').textContent = MODE_DESC[cfg.mode];
+
+  document.getElementById('gAny').classList.toggle('active', cfg.genderMode === 'any');
+  document.getElementById('gMixed').classList.toggle('active', cfg.genderMode === 'mixed');
+  document.getElementById('gSame').classList.toggle('active', cfg.genderMode === 'same');
+
+  const mCnt = players.filter(p => p.gender === 'M').length;
+  const fCnt = players.length - mCnt;
+  document.getElementById('genderCount').textContent = `남 ${mCnt} · 여 ${fCnt}`;
+  document.getElementById('heroSummary').textContent = `${cfg.courts}코트 · ${cfg.players}명 · 남${mCnt}/여${fCnt}`;
+
+  const perCourt = cfg.type === 'doubles' ? 4 : 2;
+  const maxActive = Math.min(cfg.players, cfg.courts * perCourt);
+  const activeCourts = Math.floor(maxActive / perCourt);
+  const byeCnt = cfg.players - activeCourts * perCourt;
+  document.getElementById('capHint').textContent = byeCnt > 0
+    ? `라운드당 ${activeCourts}코트 가동 · ${byeCnt}명 대기`
+    : `라운드당 ${activeCourts}코트 풀가동`;
+
+  renderPlayers();
+  renderConstraints();
+}
+
+function renderPlayers() {
+  const el = document.getElementById('playerList');
+  ensureGrades();
+  el.innerHTML = players.map((p, i) => {
+    const rec = gradeRecordOf(p.name);
+    const key = (rec && rec.grade) ? rec.grade : 'NEW';
+    const meta = rec ? (Math.round(rec.rating) + '점 · ' + rec.games + '경기') : '기록 없음';
+    const tip = rec
+      ? ('자동 등급 ' + key + ' · Elo 레이팅 ' + Math.round(rec.rating) + ' · ' + rec.games + '경기 ' + rec.w + '승 ' + rec.d + '무 ' + rec.l + '패')
+      : '신규 · 누적 기록 없음 (대진에는 기본 B로 반영)';
+    return `
+    <div class="player-row">
+      <span class="p-num">${i + 1}</span>
+      <input class="p-name" type="text" value="${esc(p.name)}" onchange="updatePlayerName(${i}, this.value)" aria-label="선수 ${i + 1} 이름">
+      <button class="g-btn ${p.gender}" onclick="toggleGender(${i})" aria-label="성별 바꾸기">${p.gender === 'M' ? '남' : '여'}</button>
+      <span class="p-grade" title="${esc(tip)}" aria-label="${esc(tip)}">
+        ${gradeBadgeHtml(key)}
+        <span class="p-grade-meta">${esc(meta)}</span>
+      </span>
+    </div>
+  `;
+  }).join('');
+}
+
+// ===== 대진 조건 (개인 경기 수 · 지정 페어) =====
+function loadConstraints() {
+  constraints = { personal: [], pairs: [] };
+  try {
+    const raw = localStorage.getItem(K_CONSTRAINTS);
+    if (raw) {
+      const o = JSON.parse(raw);
+      if (o && Array.isArray(o.personal)) constraints.personal = o.personal.filter(c => c && c.pid);
+      if (o && Array.isArray(o.pairs)) constraints.pairs = o.pairs.filter(c => c && c.a && c.b);
+      constraints.personal.forEach(c => { c.games = Math.max(1, parseInt(c.games, 10) || 1); });
+      constraints.pairs.forEach(c => { c.games = Math.max(1, parseInt(c.games, 10) || 1); });
+    }
+  } catch (e) { constraints = { personal: [], pairs: [] }; }
+  sanitizeConstraints();
+}
+
+function sanitizeConstraints() {
+  const ids = {};
+  players.forEach(p => { ids[p.id] = true; });
+  constraints.personal = constraints.personal.filter(c => ids[c.pid]);
+  constraints.pairs = constraints.pairs.filter(c => ids[c.a] && ids[c.b]);
+}
+
+function saveConstraints() {
+  try { localStorage.setItem(K_CONSTRAINTS, JSON.stringify(constraints)); } catch (e) {}
+  queueSync();
+}
+
+function defaultPersonalGames() {
+  const perCourt = cfg.type === 'doubles' ? 4 : 2;
+  const activeCourts = Math.min(cfg.courts, Math.floor(players.length / perCourt));
+  const need = activeCourts * perCourt;
+  if (!players.length || !need) return 1;
+  return Math.max(1, Math.min(cfg.rounds, Math.round((need * cfg.rounds) / players.length)));
+}
+
+function playerOptionsHtml(sel) {
+  return players.map(p => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+}
+
+function renderConstraints() {
+  const pList = document.getElementById('personalCondList');
+  const pairList = document.getElementById('pairCondList');
+  const addPairBtn = document.getElementById('addPairBtn');
+  const pairHint = document.getElementById('pairHint');
+  const summary = document.getElementById('constraintSummary');
+  if (!pList || !pairList) return;
+
+  if (!constraints.personal.length) {
+    pList.innerHTML = `<div class="c-empty">조건 없음 · 지정하지 않은 선수는 남은 자리를 균등하게 자동 배정해요</div>`;
+  } else {
+    pList.innerHTML = constraints.personal.map((c, i) => `
+      <div class="c-row">
+        <select class="c-sel" onchange="updatePersonalCond(${i},'pid',this.value)" aria-label="개인 조건 선수">${playerOptionsHtml(c.pid)}</select>
+        <input class="c-num" type="number" inputmode="numeric" min="1" max="${cfg.rounds}" value="${c.games}" onchange="updatePersonalCond(${i},'games',this.value)" aria-label="목표 경기 수">
+        <span class="c-unit">게임</span>
+        <button class="c-del" type="button" onclick="removePersonalCond(${i})" aria-label="개인 조건 삭제">×</button>
+      </div>`).join('');
+  }
+
+  const singles = cfg.type !== 'doubles';
+  if (addPairBtn) addPairBtn.disabled = singles;
+  if (pairHint) pairHint.textContent = singles
+    ? '단식에서는 페어 조건을 쓸 수 없어요 (복식에서 사용할 수 있어요)'
+    : '예: 병수 + 근혜 2게임 · 같은 팀으로 지정한 횟수만큼 파트너로 배정해요';
+
+  if (singles && constraints.pairs.length) {
+    pairList.innerHTML = `<div class="c-empty c-empty-dim">단식에서는 페어 조건이 적용되지 않아요 (저장된 페어 조건 ${constraints.pairs.length}개는 복식으로 바꾸면 다시 적용)</div>`;
+  } else if (!constraints.pairs.length) {
+    pairList.innerHTML = `<div class="c-empty">페어 조건 없음 · ＋ 페어 추가로 같은 팀 조건을 넣을 수 있어요</div>`;
+  } else {
+    pairList.innerHTML = constraints.pairs.map((c, i) => `
+      <div class="c-row c-pair-row">
+        <select class="c-sel" onchange="updatePairCond(${i},'a',this.value)" aria-label="페어 선수 A">${playerOptionsHtml(c.a)}</select>
+        <span class="c-plus">＋</span>
+        <select class="c-sel" onchange="updatePairCond(${i},'b',this.value)" aria-label="페어 선수 B">${playerOptionsHtml(c.b)}</select>
+        <input class="c-num" type="number" inputmode="numeric" min="1" max="${cfg.rounds}" value="${c.games}" onchange="updatePairCond(${i},'games',this.value)" aria-label="페어 경기 수">
+        <span class="c-unit">게임</span>
+        <button class="c-del" type="button" onclick="removePairCond(${i})" aria-label="페어 조건 삭제">×</button>
+      </div>`).join('');
+  }
+
+  const nP = constraints.personal.length;
+  const nPair = singles ? 0 : constraints.pairs.length;
+  if (summary) summary.textContent = (nP + nPair) ? `개인 ${nP} · 페어 ${nPair}` : '조건 없음';
+
+  refreshConstraintMsg();
+}
+
+function refreshConstraintMsg(analysis) {
+  const el = document.getElementById('constraintMsg');
+  if (!el) return;
+  const a = analysis || analyzeConstraints();
+  let html = '';
+  if (a.errors.length) {
+    html += `<div class="c-msg-err"><strong>⚠️ 조건을 확인해 주세요</strong>${a.errors.map(e => `<div>· ${esc(e)}</div>`).join('')}</div>`;
+  }
+  if (a.warnings && a.warnings.length) {
+    html += `<div class="c-msg-warn">${a.warnings.map(e => `<div>· ${esc(e)}</div>`).join('')}</div>`;
+  }
+  el.innerHTML = html;
+}
+
+function addPersonalCond() {
+  const used = {};
+  constraints.personal.forEach(c => { used[c.pid] = true; });
+  const avail = players.find(p => !used[p.id]);
+  if (!avail) {
+    const el = document.getElementById('constraintMsg');
+    if (el) el.innerHTML = `<div class="c-msg-err">· 모든 선수에 이미 개인 조건이 있어요.</div>`;
+    return;
+  }
+  constraints.personal.push({ pid: avail.id, games: defaultPersonalGames() });
+  saveConstraints();
+  renderConstraints();
+}
+
+function updatePersonalCond(idx, field, val) {
+  const c = constraints.personal[idx];
+  if (!c) return;
+  if (field === 'pid') c.pid = val;
+  else if (field === 'games') {
+    const n = parseInt(val, 10);
+    c.games = isNaN(n) ? c.games : Math.max(1, Math.min(99, n));
+  }
+  saveConstraints();
+  renderConstraints();
+}
+
+function removePersonalCond(idx) {
+  constraints.personal.splice(idx, 1);
+  saveConstraints();
+  renderConstraints();
+}
+
+function addPairCond() {
+  if (cfg.type !== 'doubles') return;
+  const existing = {};
+  constraints.pairs.forEach(c => { existing[[c.a, c.b].sort().join('|')] = true; });
+  let a = null, b = null;
+  outer:
+  for (let i = 0; i < players.length; i++) {
+    for (let j = 0; j < players.length; j++) {
+      if (i === j) continue;
+      const key = [players[i].id, players[j].id].sort().join('|');
+      if (!existing[key]) { a = players[i].id; b = players[j].id; break outer; }
+    }
+  }
+  if (!b) {
+    const el = document.getElementById('constraintMsg');
+    if (el) el.innerHTML = `<div class="c-msg-err">· 추가할 수 있는 페어 조합이 없어요.</div>`;
+    return;
+  }
+  constraints.pairs.push({ a: a, b: b, games: 1 });
+  saveConstraints();
+  renderConstraints();
+}
+
+function updatePairCond(idx, field, val) {
+  const c = constraints.pairs[idx];
+  if (!c) return;
+  if (field === 'a') c.a = val;
+  else if (field === 'b') c.b = val;
+  else if (field === 'games') {
+    const n = parseInt(val, 10);
+    c.games = isNaN(n) ? c.games : Math.max(1, Math.min(99, n));
+  }
+  saveConstraints();
+  renderConstraints();
+}
+
+function removePairCond(idx) {
+  constraints.pairs.splice(idx, 1);
+  saveConstraints();
+  renderConstraints();
+}
+
+function analyzeConstraints() {
+  const errors = [];
+  const warnings = [];
+  const R = cfg.rounds;
+  const perCourt = cfg.type === 'doubles' ? 4 : 2;
+  const activeCourts = Math.min(cfg.courts, Math.floor(players.length / perCourt));
+  const need = activeCourts * perCourt;
+  const totalSlots = need * R;
+  const byId = {};
+  players.forEach(p => { byId[p.id] = p; });
+  const nameOf = id => (byId[id] ? byId[id].name : '삭제된 선수');
+
+  const personalMap = {};
+  const seenP = {};
+  constraints.personal.forEach(c => {
+    if (!byId[c.pid]) return;
+    if (seenP[c.pid]) { errors.push(`개인 조건에 같은 선수가 두 번 들어 있어요: ${nameOf(c.pid)}`); return; }
+    seenP[c.pid] = true;
+    if (!(c.games >= 1)) { errors.push(`${nameOf(c.pid)} 경기 수는 1게임 이상이어야 해요.`); return; }
+    if (c.games > R) errors.push(`${nameOf(c.pid)}: ${c.games}게임은 라운드 수(${R})보다 많아요.`);
+    personalMap[c.pid] = c.games;
+  });
+
+  const pairSum = {};
+  const pairList = [];
+  const pairSeen = {};
+  if (cfg.type === 'doubles') {
+    constraints.pairs.forEach(c => {
+      if (!byId[c.a] || !byId[c.b]) return;
+      const na = nameOf(c.a), nb = nameOf(c.b);
+      if (c.a === c.b) { errors.push(`같은 선수끼리는 페어로 지정할 수 없어요: ${na}`); return; }
+      if (!(c.games >= 1)) { errors.push(`${na} + ${nb} 페어 경기 수는 1게임 이상이어야 해요.`); return; }
+      const key = [c.a, c.b].sort().join('|');
+      if (pairSeen[key]) { errors.push(`같은 페어 조건이 두 번 들어 있어요: ${na} · ${nb}`); return; }
+      pairSeen[key] = true;
+      if (c.games > R) errors.push(`${na} · ${nb} 페어 ${c.games}게임은 라운드 수(${R})보다 많아요.`);
+      pairSum[c.a] = (pairSum[c.a] || 0) + c.games;
+      pairSum[c.b] = (pairSum[c.b] || 0) + c.games;
+      pairList.push({ a: c.a, b: c.b, games: c.games, key: key });
+    });
+    Object.keys(pairSum).forEach(pid => {
+      if (personalMap[pid] != null) {
+        if (personalMap[pid] < pairSum[pid]) {
+          errors.push(`${nameOf(pid)}: 개인 조건 ${personalMap[pid]}게임보다 페어 조건 합이 ${pairSum[pid]}게임이라 맞출 수 없어요.`);
+        }
+      } else if (pairSum[pid] > R) {
+        errors.push(`${nameOf(pid)}: 페어 조건 합이 ${pairSum[pid]}게임으로 라운드 수(${R})보다 많아요.`);
+      }
+    });
+  }
+
+  let sumExact = 0, sumFreeLb = 0, freeCount = 0;
+  players.forEach(p => {
+    if (personalMap[p.id] != null) sumExact += personalMap[p.id];
+    else {
+      freeCount++;
+      sumFreeLb += (cfg.type === 'doubles' ? (pairSum[p.id] || 0) : 0);
+    }
+  });
+  if (sumExact + sumFreeLb > totalSlots) {
+    errors.push(`지정한 경기 수 합이 전체 슬롯을 넘어요. (지정 최소 ${sumExact + sumFreeLb}게임 · 전체 ${totalSlots}자리 = ${R}라운드 × ${need}자리)`);
+  } else if (sumExact + freeCount * R < totalSlots) {
+    if (freeCount === 0) {
+      errors.push(`조건 없는 선수가 없어요. 모든 슬롯(${totalSlots}자리)을 채우려면 지정 경기 수 합이 ${totalSlots}게임이어야 해요. (현재 ${sumExact}게임)`);
+    } else {
+      errors.push(`지정 경기 수가 너무 적어 남은 자리를 채울 선수가 없어요. (전체 ${totalSlots}자리 · 현재 지정 ${sumExact}게임 · 조건 없는 선수 ${freeCount}명 최대 ${freeCount * R}자리)`);
+    }
+  } else if (freeCount > 0 && (totalSlots - sumExact) < freeCount) {
+    warnings.push(`지정 조건이 많아 조건 없는 선수 ${freeCount}명은 일부만 출전하게 돼요.`);
+  }
+
+  return {
+    errors: errors.filter((v, i, arr) => arr.indexOf(v) === i),
+    warnings: warnings.filter((v, i, arr) => arr.indexOf(v) === i),
+    personalMap: personalMap,
+    pairList: pairList,
+    pairSum: pairSum,
+    totalSlots: totalSlots,
+    need: need,
+    activeCourts: activeCourts,
+    rounds: R
+  };
+}
+
+function designatedPairKeySet() {
+  const s = {};
+  if (cfg.type === 'doubles') {
+    constraints.pairs.forEach(c => { s[[c.a, c.b].sort().join('|')] = true; });
+  }
+  return s;
+}
+
+function computeConstraintStatus() {
+  if (!bracket.length) return [];
+  const games = {};
+  players.forEach(p => { games[p.id] = 0; });
+  const pairCount = {};
+  bracket.forEach(rnd => {
+    (rnd.matches || []).forEach(m => {
+      (m.teamA || []).concat(m.teamB || []).forEach(id => { if (games[id] != null) games[id]++; });
+      [m.teamA, m.teamB].forEach(team => {
+        if (team && team.length === 2) {
+          const k = team.slice().sort().join('|');
+          pairCount[k] = (pairCount[k] || 0) + 1;
+        }
+      });
+    });
+  });
+  const rows = [];
+  const known = {};
+  players.forEach(p => { known[p.id] = true; });
+  constraints.personal.forEach(c => {
+    if (!known[c.pid]) return;
+    const actual = games[c.pid] || 0;
+    rows.push({ kind: 'personal', ok: actual === c.games, label: `${getPlayer(c.pid).name} ${c.games}게임`, actual: actual, target: c.games });
+  });
+  if (cfg.type === 'doubles') {
+    constraints.pairs.forEach(c => {
+      if (!known[c.a] || !known[c.b]) return;
+      const k = [c.a, c.b].sort().join('|');
+      const actual = pairCount[k] || 0;
+      rows.push({ kind: 'pair', ok: actual === c.games, label: `${getPlayer(c.a).name} + ${getPlayer(c.b).name} 페어 ${c.games}게임`, actual: actual, target: c.games });
+    });
+  }
+  return rows;
+}
+
+function renderConstraintStatus() {
+  const el = document.getElementById('constraintStatus');
+  if (!el) return;
+  const rows = computeConstraintStatus();
+  if (!rows.length) { el.innerHTML = ''; return; }
+  const okCount = rows.filter(r => r.ok).length;
+  const allOk = okCount === rows.length;
+  el.innerHTML = `
+    <div class="c-status-card ${allOk ? 'ok' : 'warn'}">
+      <div class="c-status-head">
+        <span>${allOk ? '✅ 대진 조건 모두 반영됨' : '⚠️ 조건과 다른 대진이에요'}</span>
+        <span class="sec-sub">조건 ${okCount}/${rows.length} 반영</span>
+      </div>
+      <div class="c-badges">
+        ${rows.map(r => `<span class="c-badge ${r.ok ? 'ok' : 'miss'}">${r.ok ? '✓' : '✕'} ${esc(r.label)}${r.ok ? '' : ` · 실제 ${r.actual}게임`}</span>`).join('')}
+      </div>
+      ${allOk ? '' : `<div class="c-status-note">미달 항목은 조건이 서로 겹치거나 라운드·자리 제약 때문일 수 있어요. 조건을 조정하거나 <strong>다시 짜기</strong>를 눌러 보세요.</div>`}
+    </div>`;
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function generateBracket(goTab) {
+  if (!tbIsAdmin()) return;   // 대진 생성·다시 짜기는 관리자만
+  const perCourt = cfg.type === 'doubles' ? 4 : 2;
+  const activeCourts = Math.min(cfg.courts, Math.floor(players.length / perCourt));
+  if (activeCourts < 1) return;
+  const need = activeCourts * perCourt;
+  const R = cfg.rounds;
+
+  const analysis = analyzeConstraints();
+  if (analysis.errors.length) {
+    refreshConstraintMsg(analysis);
+    switchTab('setup');
+    const msgEl = document.getElementById('constraintMsg');
+    if (msgEl && typeof msgEl.scrollIntoView === 'function') {
+      try { msgEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+    }
+    return;
+  }
+
+  const byId = {};
+  players.forEach(p => { byId[p.id] = p; });
+  const personalMap = analysis.personalMap;
+  const pairConds = cfg.type === 'doubles'
+    ? analysis.pairList.map(c => ({ a: c.a, b: c.b, games: c.games, key: c.key }))
+    : [];
+  const pairSum = cfg.type === 'doubles' ? analysis.pairSum : {};
+  const designatedKeys = {};
+  pairConds.forEach(c => { designatedKeys[c.key] = true; });
+
+  function pairKeyOf(a, b) {
+    return a < b ? a + '|' + b : b + '|' + a;
+  }
+
+  function matchKeyOf(tA, tB) {
+    const kA = tA.slice().sort().join('|');
+    const kB = tB.slice().sort().join('|');
+    return kA < kB ? kA + '::' + kB : kB + '::' + kA;
+  }
+
+  // 조건에서 정한 목표 경기 수(개인 조건은 정확히, 나머지 선수는 남은 자리를 균등하게)
+  function buildTargets() {
+    const target = {};
+    let used = 0;
+    players.forEach(p => {
+      if (personalMap[p.id] != null) { target[p.id] = personalMap[p.id]; used += personalMap[p.id]; }
+    });
+    const free = [];
+    players.forEach(p => {
+      if (personalMap[p.id] == null) {
+        free.push(p);
+        target[p.id] = Math.min(R, pairSum[p.id] || 0);
+      }
+    });
+    let remSlots = analysis.totalSlots - used;
+    free.forEach(p => { remSlots -= target[p.id]; });
+    if (remSlots < 0) return null;
+    let guard = 0;
+    while (remSlots > 0 && guard < 5000) {
+      guard++;
+      let minT = R + 1;
+      for (const p of free) if (target[p.id] < minT && target[p.id] < R) minT = target[p.id];
+      if (minT > R) return null;
+      const low = free.filter(p => target[p.id] === minT);
+      const pick = low[Math.floor(Math.random() * low.length)];
+      target[pick.id]++;
+      remSlots--;
+    }
+    if (remSlots !== 0) return null;
+    return target;
+  }
+
+  function matchScore(tA, tB, partnerHist, oppHist, matchHist) {
+    const doubles = tA.length === 2;
+    let strA = 0, strB = 0;
+    for (let i = 0; i < tA.length; i++) strA += gradeStrengthOf((byId[tA[i]] || {}).name);
+    for (let i = 0; i < tB.length; i++) strB += gradeStrengthOf((byId[tB[i]] || {}).name);
+    const lvWeight = cfg.mode === 'random' ? 0.2 : 10;
+    let score = Math.abs(strA - strB) * lvWeight;
+
+    if (doubles) {
+      const kA = pairKeyOf(tA[0], tA[1]);
+      const kB = pairKeyOf(tB[0], tB[1]);
+      if (!designatedKeys[kA]) score += ((partnerHist[tA[0]] && partnerHist[tA[0]][tA[1]]) || 0) * 6;
+      if (!designatedKeys[kB]) score += ((partnerHist[tB[0]] && partnerHist[tB[0]][tB[1]]) || 0) * 6;
+    }
+    for (let i = 0; i < tA.length; i++) {
+      const h = oppHist[tA[i]];
+      if (!h) continue;
+      for (let j = 0; j < tB.length; j++) score += (h[tB[j]] || 0) * 1.5;
+    }
+    if (matchHist) {
+      const mk = matchKeyOf(tA, tB);
+      if (matchHist[mk]) score += matchHist[mk] * 30;
+    }
+
+    if (doubles) {
+      let mA = 0, mB = 0;
+      if (byId[tA[0]].gender === 'M') mA++;
+      if (byId[tA[1]].gender === 'M') mA++;
+      if (byId[tB[0]].gender === 'M') mB++;
+      if (byId[tB[1]].gender === 'M') mB++;
+      const totalM = mA + mB;
+      if (totalM === 2) {
+        if (cfg.genderMode === 'same') {
+          if (mA === 1) score += 25;
+          if (mB === 1) score += 25;
+          if (mA !== mB) score += 40;
+        } else if (mA !== 1 || mB !== 1) {
+          score += 100;
+        }
+      } else if (totalM === 0 || totalM === 4) {
+        if (cfg.genderMode === 'mixed') score += 20;
+      } else {
+        // 3M+1F / 1M+3F 잡복
+        score += 90;
+      }
+    }
+
+    if (cfg.mode === 'tier') {
+      let mn = 99, mx = 0;
+      for (let i = 0; i < tA.length; i++) { const str = gradeStrengthOf((byId[tA[i]] || {}).name); if (str < mn) mn = str; if (str > mx) mx = str; }
+      for (let i = 0; i < tB.length; i++) { const str = gradeStrengthOf((byId[tB[i]] || {}).name); if (str < mn) mn = str; if (str > mx) mx = str; }
+      score += (mx - mn) * 6;
+    }
+    return score;
+  }
+
+  function arrangeRound(activeIds, lockedPairs, partnerHist, oppHist, matchHist) {
+    const formations = perCourt === 2 ? 5 : 8;
+    let bestMatches = null;
+    let bestScore = Infinity;
+
+    for (let f = 0; f < formations; f++) {
+      let teams = [];
+      if (perCourt === 2) {
+        for (const id of activeIds) teams.push([id]);
+      } else {
+        const lockedIds = {};
+        for (const sp of lockedPairs) {
+          lockedIds[sp.a] = true; lockedIds[sp.b] = true;
+          teams.push([sp.a, sp.b]);
+        }
+        const free = [];
+        for (const id of activeIds) if (!lockedIds[id]) free.push(id);
+        const sh = shuffle(free);
+        for (let i = 0; i + 1 < sh.length; i += 2) teams.push([sh[i], sh[i + 1]]);
+      }
+      if (teams.length !== activeCourts * 2) return null;
+
+      const shTeams = shuffle(teams);
+      const matches = [];
+      for (let c = 0; c < activeCourts; c++) matches.push([shTeams[c * 2], shTeams[c * 2 + 1]]);
+      let score = 0;
+      for (let c = 0; c < activeCourts; c++) score += matchScore(matches[c][0], matches[c][1], partnerHist, oppHist, matchHist);
+
+      // 코트 배치 지역 개선(팀 스왑)
+      for (let pass = 0; pass < 3; pass++) {
+        let improved = false;
+        const pairsToTry = [];
+        if (activeCourts <= 6) {
+          for (let i = 0; i < activeCourts; i++) for (let j = i + 1; j < activeCourts; j++) pairsToTry.push([i, j]);
+        } else {
+          for (let q = 0; q < 24; q++) {
+            const i = Math.floor(Math.random() * activeCourts);
+            const j = Math.floor(Math.random() * activeCourts);
+            if (i !== j) pairsToTry.push([i, j]);
+          }
+        }
+        for (const pr of pairsToTry) {
+          const i = pr[0], j = pr[1];
+          const oldPair = matchScore(matches[i][0], matches[i][1], partnerHist, oppHist, matchHist) + matchScore(matches[j][0], matches[j][1], partnerHist, oppHist, matchHist);
+          let bestDelta = -0.0001, bestA = null, bestB = null;
+          for (let si = 0; si < 2; si++) {
+            for (let sj = 0; sj < 2; sj++) {
+              const a = matches[i].slice(), b = matches[j].slice();
+              const tmp = a[si]; a[si] = b[sj]; b[sj] = tmp;
+              const delta = matchScore(a[0], a[1], partnerHist, oppHist, matchHist) + matchScore(b[0], b[1], partnerHist, oppHist, matchHist) - oldPair;
+              if (delta < bestDelta) { bestDelta = delta; bestA = a; bestB = b; }
+            }
+          }
+          if (bestA) {
+            matches[i] = bestA; matches[j] = bestB;
+            score += bestDelta;
+            improved = true;
+          }
+        }
+        if (!improved) break;
+      }
+
+      if (score < bestScore) { bestScore = score; bestMatches = matches; }
+    }
+    if (!bestMatches) return null;
+    return { matches: bestMatches, score: bestScore };
+  }
+
+  function tryAttempt(target, relaxed) {
+    const rem = {}, restStreak = {}, partnerHist = {}, oppHist = {}, matchHist = {};
+    players.forEach(p => { rem[p.id] = target[p.id] || 0; restStreak[p.id] = 0; partnerHist[p.id] = {}; oppHist[p.id] = {}; });
+    const pairRem = pairConds.map(c => c.games);
+    const roundsOut = [];
+    let totalPenalty = 0;
+
+    for (let r = 1; r <= R; r++) {
+      const remRounds = R - r + 1;
+
+      // 1) 이번 라운드에 채울 페어 조건 선택 (마감이 급한 것부터)
+      const mustPlay = {};
+      let forcedCount = 0;
+      for (const p of players) {
+        if (rem[p.id] >= remRounds) { mustPlay[p.id] = true; forcedCount++; }
+      }
+      if (forcedCount > need) return null;
+
+      const cands = [];
+      for (let i = 0; i < pairConds.length; i++) {
+        if (pairRem[i] <= 0) continue;
+        const c = pairConds[i];
+        const maxUse = Math.min(remRounds, rem[c.a], rem[c.b]);
+        const slack = maxUse - pairRem[i];
+        if (slack < 0 && !relaxed) return null;
+        if (maxUse <= 0) continue;
+        cands.push({ i: i, slack: Math.max(0, slack), rnd: Math.random() });
+      }
+      cands.sort((x, y) => (x.slack - y.slack) || (x.rnd - y.rnd));
+      const selectedPairs = [];
+      const pairUsed = {};
+      for (let ci = 0; ci < cands.length; ci++) {
+        const cand = cands[ci];
+        if (pairRem[cand.i] <= 0) continue;
+        const c = pairConds[cand.i];
+        if (pairUsed[c.a] || pairUsed[c.b]) continue;
+        if (rem[c.a] <= 0 || rem[c.b] <= 0) continue;
+        const extra = (mustPlay[c.a] ? 0 : 1) + (mustPlay[c.b] ? 0 : 1);
+        if (forcedCount + extra > need) continue;
+        selectedPairs.push({ i: cand.i, a: c.a, b: c.b });
+        pairUsed[c.a] = true; pairUsed[c.b] = true;
+        forcedCount += extra;
+      }
+      if (!relaxed) {
+        for (let i = 0; i < pairConds.length; i++) {
+          if (pairRem[i] <= 0) continue;
+          const c = pairConds[i];
+          const maxUse = Math.min(remRounds, rem[c.a], rem[c.b]);
+          if (maxUse - pairRem[i] <= 0) {
+            let picked = false;
+            for (const sp of selectedPairs) if (sp.i === i) picked = true;
+            if (!picked) return null;
+          }
+        }
+      }
+
+      // 2) 이번 라운드 출전자 선택
+      const forced = {};
+      for (const p of players) if (mustPlay[p.id]) forced[p.id] = true;
+      for (const sp of selectedPairs) { forced[sp.a] = true; forced[sp.b] = true; }
+      forcedCount = 0;
+      for (const pid in forced) forcedCount++;
+      if (forcedCount > need) return null;
+
+      const optional = players.filter(p => !forced[p.id] && rem[p.id] > 0 && rem[p.id] < remRounds);
+      const k = need - forcedCount;
+      if (optional.length < k) return null;
+
+      const pairObl = {};
+      for (let i = 0; i < pairConds.length; i++) {
+        if (pairRem[i] > 0) {
+          const c = pairConds[i];
+          pairObl[c.a] = (pairObl[c.a] || 0) + pairRem[i];
+          pairObl[c.b] = (pairObl[c.b] || 0) + pairRem[i];
+        }
+      }
+      optional.sort((a, b) => {
+        const ka = restStreak[a.id] * 1.6 + rem[a.id] + (pairObl[a.id] || 0) * 0.7 + Math.random() * 0.6;
+        const kb = restStreak[b.id] * 1.6 + rem[b.id] + (pairObl[b.id] || 0) * 0.7 + Math.random() * 0.6;
+        return kb - ka;
+      });
+
+      const activeIds = [];
+      for (const pid in forced) activeIds.push(pid);
+      for (let i = 0; i < k; i++) activeIds.push(optional[i].id);
+      const activeMap = {};
+      for (const id of activeIds) activeMap[id] = true;
+      const byeIds = players.filter(p => !activeMap[p.id]).map(p => p.id);
+
+      // 3) 여유가 있으면 3:1 잡복이 생기지 않도록 성별 맞춤 스왑 (기존 로직 유지)
+      if (perCourt === 4 && byeIds.length > 0) {
+        let mActive = 0;
+        for (const id of activeIds) if (byId[id].gender === 'M') mActive++;
+        if (mActive % 2 === 1) {
+          let done = false;
+          for (let i = activeIds.length - 1; i >= 0 && !done; i--) {
+            const outId = activeIds[i];
+            if (forced[outId] || (pairObl[outId] || 0) > 0) continue;
+            for (let j = 0; j < byeIds.length; j++) {
+              const inId = byeIds[j];
+              if (byId[inId].gender === byId[outId].gender) continue;
+              if (rem[inId] <= 0 || rem[inId] >= remRounds) continue;
+              activeIds[i] = inId; byeIds[j] = outId; done = true; break;
+            }
+          }
+        }
+      }
+
+      // 4) 남은 페어 의무를 앞으로 감당할 수 있는지 확인 (완화 시도에서는 생략)
+      if (!relaxed) {
+        const obAfter = {};
+        for (let i = 0; i < pairConds.length; i++) {
+          let left = pairRem[i];
+          for (const sp of selectedPairs) if (sp.i === i) { left--; break; }
+          if (left > 0) {
+            const c = pairConds[i];
+            obAfter[c.a] = (obAfter[c.a] || 0) + left;
+            obAfter[c.b] = (obAfter[c.b] || 0) + left;
+          }
+        }
+        const activeSet2 = {};
+        for (const id of activeIds) activeSet2[id] = true;
+        const nextRounds = remRounds - 1;
+        for (const pid in obAfter) {
+          const gamesAfter = rem[pid] - (activeSet2[pid] ? 1 : 0);
+          if (obAfter[pid] > gamesAfter || obAfter[pid] > nextRounds) return null;
+        }
+      }
+
+      // 5) 팀·코트 배정
+      const arr = arrangeRound(activeIds, selectedPairs, partnerHist, oppHist, matchHist);
+      if (!arr) return null;
+
+      // 6) 확정 반영
+      for (const id of activeIds) { rem[id]--; restStreak[id] = 0; }
+      for (const id of byeIds) restStreak[id]++;
+      for (const sp of selectedPairs) pairRem[sp.i]--;
+
+      const matches = [];
+      for (let c = 0; c < activeCourts; c++) {
+        const tA = arr.matches[c][0], tB = arr.matches[c][1];
+        if (tA.length === 2) {
+          partnerHist[tA[0]][tA[1]] = (partnerHist[tA[0]][tA[1]] || 0) + 1;
+          partnerHist[tA[1]][tA[0]] = (partnerHist[tA[1]][tA[0]] || 0) + 1;
+          partnerHist[tB[0]][tB[1]] = (partnerHist[tB[0]][tB[1]] || 0) + 1;
+          partnerHist[tB[1]][tB[0]] = (partnerHist[tB[1]][tB[0]] || 0) + 1;
+        }
+        for (const a of tA) for (const b of tB) {
+          oppHist[a][b] = (oppHist[a][b] || 0) + 1;
+          oppHist[b][a] = (oppHist[b][a] || 0) + 1;
+        }
+        const mk = matchKeyOf(tA, tB);
+        matchHist[mk] = (matchHist[mk] || 0) + 1;
+        matches.push({ court: c + 1, teamA: tA.slice(), teamB: tB.slice(), sA: '', sB: '' });
+      }
+      roundsOut.push({ round: r, byes: byeIds, matches: matches });
+      totalPenalty += arr.score;
+    }
+
+    for (const p of players) if ((rem[p.id] || 0) !== 0) return null;
+
+    // 조건 충족도 계산
+    const games = {};
+    players.forEach(p => { games[p.id] = 0; });
+    const pairCount = {};
+    for (const rnd of roundsOut) {
+      for (const m of rnd.matches) {
+        for (const id of m.teamA) games[id] = (games[id] || 0) + 1;
+        for (const id of m.teamB) games[id] = (games[id] || 0) + 1;
+        const teams = [m.teamA, m.teamB];
+        for (const team of teams) {
+          if (team.length === 2) {
+            const k = pairKeyOf(team[0], team[1]);
+            pairCount[k] = (pairCount[k] || 0) + 1;
+          }
+        }
+      }
+    }
+    let shortfall = 0, personalMiss = 0, pairMiss = 0;
+    for (const pid in personalMap) {
+      const d = Math.abs((games[pid] || 0) - personalMap[pid]);
+      if (d > 0) { personalMiss += d; shortfall += d * 3; }
+    }
+    for (const c of pairConds) {
+      const d = Math.abs((pairCount[c.key] || 0) - c.games);
+      if (d > 0) { pairMiss += d; shortfall += d * 3; }
+    }
+    return { bracket: roundsOut, penalty: totalPenalty, shortfall: shortfall, personalMiss: personalMiss, pairMiss: pairMiss };
+  }
+
+  // 여러 시드/탐색 시도 중 조건 만족도가 가장 높고 품질이 좋은 대진 채택
+  const maxAttempts = pairConds.length ? 32 : 8;
+  let best = null;
+  let zeroShort = 0;
+  for (let a = 0; a < maxAttempts; a++) {
+    const target = buildTargets();
+    if (!target) continue;
+    const res = tryAttempt(target, false);
+    if (!res) continue;
+    if (!best || res.shortfall < best.shortfall || (res.shortfall === best.shortfall && res.penalty < best.penalty)) best = res;
+    if (res.shortfall === 0) {
+      zeroShort++;
+      if (pairConds.length && zeroShort >= 6) break;
+    }
+  }
+  // 모든 조건을 딱 맞추는 대진이 없으면, 최대한 만족하는 대진(일부 미달)을 시도
+  if (!best && pairConds.length) {
+    for (let a = 0; a < 12; a++) {
+      const target = buildTargets();
+      if (!target) continue;
+      const res = tryAttempt(target, true);
+      if (!res) continue;
+      if (!best || res.shortfall < best.shortfall || (res.shortfall === best.shortfall && res.penalty < best.penalty)) best = res;
+    }
+  }
+
+  if (!best) {
+    switchTab('setup');
+    const el = document.getElementById('constraintMsg');
+    if (el) el.innerHTML = `<div class="c-msg-err"><strong>⚠️ 조건을 만족하는 대진을 찾지 못했어요.</strong><div>· 조건끼리 서로 부딪히거나 라운드별 자리가 부족해요. 조건을 조금 줄이거나 라운드·코트 수를 늘려 다시 시도해 주세요.</div></div>`;
+    return;
+  }
+
+  bracket = best.bracket;
+  saveBracket();
+  renderBracket();
+  if (goTab) switchTab('bracket');
+}
+
+function getPlayer(id) {
+  return players.find(p => p.id === id) || { name: '?', gender: 'M' };
+}
+
+function setScore(rIdx, mIdx, side, val) {
+  bracket[rIdx].matches[mIdx][side] = val.replace(/[^0-9]/g, '').slice(0, 2);
+  saveBracket();
+}
+
+let swapSel = null; // { rIdx, loc: 'team'|'bye', mIdx, side, pIdx }
+
+function pickSwap(rIdx, loc, mIdx, side, pIdx) {
+  if (!tbIsAdmin()) return;   // 선수 자리 바꾸기(대진 구조 수정)는 관리자만
+  if (!swapSel || swapSel.rIdx !== rIdx) {
+    swapSel = { rIdx, loc, mIdx, side, pIdx };
+    renderBracket();
+    return;
+  }
+  if (swapSel.loc === loc && swapSel.mIdx === mIdx && swapSel.side === side && swapSel.pIdx === pIdx) {
+    swapSel = null;
+    renderBracket();
+    return;
+  }
+  const rnd = bracket[rIdx];
+  const getRef = s => s.loc === 'bye' ? [rnd.byes, s.pIdx] : [rnd.matches[s.mIdx][s.side], s.pIdx];
+  const [arr1, i1] = getRef(swapSel);
+  const [arr2, i2] = getRef({ loc, mIdx, side, pIdx });
+  const tmp = arr1[i1];
+  arr1[i1] = arr2[i2];
+  arr2[i2] = tmp;
+  swapSel = null;
+  saveBracket();
+  renderBracket();
+}
+
+function cancelSwap() {
+  swapSel = null;
+  renderBracket();
+}
+
+function isSwapSel(rIdx, loc, mIdx, side, pIdx) {
+  return swapSel && swapSel.rIdx === rIdx && swapSel.loc === loc && swapSel.mIdx === mIdx && swapSel.side === side && swapSel.pIdx === pIdx;
+}
+
+function renderTeamChips(team, rIdx, mIdx, side) {
+  return team.map((p, pIdx) => `
+    <span class="p-chip ${isSwapSel(rIdx, 'team', mIdx, side, pIdx) ? 'selected' : ''}" onclick="pickSwap(${rIdx},'team',${mIdx},'${side}',${pIdx})">
+      <span class="g-dot ${p.gender}">${p.gender === 'M' ? '남' : '여'}</span>${esc(p.name)}${gradeBadgeForName(p.name, 'sm')}
+    </span>
+  `).join('');
+}
+
+function matchTypeLabel(tA, tB) {
+  const all = tA.concat(tB);
+  const m = all.filter(p => p.gender === 'M').length;
+  const f = all.length - m;
+  if (f === 0) return '남복';
+  if (m === 0) return '여복';
+  if (tA.length === 2 && m === 2 && f === 2 && tA.filter(p => p.gender === 'M').length === 1) return '혼복';
+  return '혼합';
+}
+
+function teamKey(ids) {
+  return ids.slice().sort().join('|');
+}
+
+function matchKey(tAIds, tBIds) {
+  const kA = teamKey(tAIds);
+  const kB = teamKey(tBIds);
+  return kA < kB ? kA + '::' + kB : kB + '::' + kA;
+}
+
+function findDuplicates() {
+  const matchMap = {}; // mKey -> [roundNum, ...]
+  const pairMap = {};  // pKey -> [{ round, ids }]
+  const designated = designatedPairKeySet();
+  bracket.forEach(rnd => {
+    rnd.matches.forEach(m => {
+      const mk = matchKey(m.teamA, m.teamB);
+      if (!matchMap[mk]) matchMap[mk] = [];
+      matchMap[mk].push(rnd.round);
+      if (m.teamA.length === 2) {
+        const pkA = teamKey(m.teamA);
+        if (!designated[pkA]) {
+          if (!pairMap[pkA]) pairMap[pkA] = [];
+          pairMap[pkA].push({ round: rnd.round, ids: m.teamA });
+        }
+      }
+      if (m.teamB.length === 2) {
+        const pkB = teamKey(m.teamB);
+        if (!designated[pkB]) {
+          if (!pairMap[pkB]) pairMap[pkB] = [];
+          pairMap[pkB].push({ round: rnd.round, ids: m.teamB });
+        }
+      }
+    });
+  });
+  return { matchMap, pairMap };
+}
+
+function renderBracket() {
+  const body = document.getElementById('bracketBody');
+  const meta = document.getElementById('bracketMeta');
+  const bar = document.getElementById('swapBar');
+  const saveCard = document.getElementById('saveDayCard');
+  if (!bracket.length) {
+    meta.textContent = '설정 탭에서 생성해 주세요';
+    bar.style.display = 'none';
+    saveCard.style.display = 'none';
+    document.getElementById('constraintStatus').innerHTML = '';
+    body.innerHTML = `<div class="card empty-state">아직 대진표가 없어요.<br>설정·인원 탭에서 <strong>대진표 만들기</strong>를 눌러 주세요!</div>`;
+    return;
+  }
+  saveCard.style.display = 'block';
+  const dateIn = document.getElementById('saveDate');
+  if (!dateIn.value) dateIn.value = todayStr();
+  const { matchMap, pairMap } = findDuplicates();
+  const dupMatchCount = Object.values(matchMap).filter(rs => rs.length > 1).length;
+  const dupPairCount = Object.values(pairMap).filter(arr => arr.length > 1).length;
+
+  bar.style.display = 'flex';
+  if (swapSel) {
+    const rnd = bracket[swapSel.rIdx];
+    const pid = swapSel.loc === 'bye' ? rnd.byes[swapSel.pIdx] : rnd.matches[swapSel.mIdx][swapSel.side][swapSel.pIdx];
+    bar.className = 'swap-bar picking';
+    bar.innerHTML = `<span>🔄 <strong>${esc(getPlayer(pid).name)}</strong> 선택됨 · ROUND ${rnd.round}에서 바꿀 선수를 누르세요</span><button class="secondary-btn" onclick="cancelSwap()" style="padding:4px 9px;">취소</button>`;
+  } else {
+    bar.className = 'swap-bar';
+    const dupText = dupMatchCount > 0
+      ? `⚠️ 동일 대진 ${dupMatchCount}건 중복`
+      : dupPairCount > 0
+        ? `🔁 동일 페어 ${dupPairCount}건 있음`
+        : `✅ 중복 없음 · 선수 두 명 눌러 자리 바꾸기`;
+    bar.innerHTML = `<span>${dupText}</span>`;
+  }
+
+  const modeName = cfg.mode === 'balance' ? '밸런스' : cfg.mode === 'tier' ? '비슷끼리' : '랜덤';
+  const gName = cfg.genderMode === 'mixed' ? '혼복우선' : cfg.genderMode === 'same' ? '남복·여복' : '성별무관';
+  meta.textContent = `${cfg.rounds}라운드 · ${cfg.type === 'doubles' ? '복식' : '단식'} · ${modeName} · ${gName}`;
+  renderConstraintStatus();
+
+  body.innerHTML = bracket.map((rnd, rIdx) => `
+    <div class="card">
+      <div class="round-head">
+        <span class="round-title">ROUND ${rnd.round}</span>
+        ${rnd.byes.length
+          ? `<div class="bye-list"><span class="bye-chip">대기:</span>${rnd.byes.map((id, bIdx) => {
+              const p = getPlayer(id);
+              return `<span class="p-chip ${isSwapSel(rIdx, 'bye', -1, '', bIdx) ? 'selected' : ''}" onclick="pickSwap(${rIdx},'bye',-1,'',${bIdx})"><span class="g-dot ${p.gender}">${p.gender === 'M' ? '남' : '여'}</span>${esc(p.name)}${gradeBadgeForName(p.name, 'sm')}</span>`;
+            }).join('')}</div>`
+          : '<span class="bye-chip">전원 출전</span>'}
+      </div>
+      ${rnd.matches.map((m, mIdx) => {
+        const tA = m.teamA.map(getPlayer);
+        const tB = m.teamB.map(getPlayer);
+        const sumA = tA.reduce((s, p) => s + gradeStrengthOf(p.name), 0);
+        const sumB = tB.reduce((s, p) => s + gradeStrengthOf(p.name), 0);
+        const avgA = (sumA / tA.length).toFixed(1);
+        const avgB = (sumB / tB.length).toFixed(1);
+        const gLabel = cfg.type === 'doubles' ? matchTypeLabel(tA, tB) + ' · ' : '';
+
+        const mk = matchKey(m.teamA, m.teamB);
+        const otherMatchRounds = (matchMap[mk] || []).filter(r => r !== rnd.round);
+        const dupPairs = [];
+        if (m.teamA.length === 2) {
+          const rs = (pairMap[teamKey(m.teamA)] || []).filter(x => x.round !== rnd.round).map(x => 'R' + x.round);
+          if (rs.length) dupPairs.push(`${tA.map(p => esc(p.name)).join('·')}(${[...new Set(rs)].join(',')})`);
+        }
+        if (m.teamB.length === 2) {
+          const rs = (pairMap[teamKey(m.teamB)] || []).filter(x => x.round !== rnd.round).map(x => 'R' + x.round);
+          if (rs.length) dupPairs.push(`${tB.map(p => esc(p.name)).join('·')}(${[...new Set(rs)].join(',')})`);
+        }
+        const boxCls = otherMatchRounds.length ? 'dup-match' : dupPairs.length ? 'dup-pair' : '';
+        const alertHtml = otherMatchRounds.length
+          ? `<div class="dup-alert match">⚠️ R${[...new Set(otherMatchRounds)].join(', R')}과 완전히 같은 대진이에요</div>`
+          : dupPairs.length
+            ? `<div class="dup-alert pair">🔁 같은 페어 중복: ${dupPairs.join(' / ')}</div>`
+            : '';
+
+        return `
+          <div class="court-box ${boxCls}">
+            <div class="court-top">
+              <span class="court-badge">${m.court}번 코트</span>
+              <span>${gLabel}등급 합 ${sumA} vs ${sumB}</span>
+            </div>
+            <div class="match-vs">
+              <div class="team-box">
+                <div class="team-players">${renderTeamChips(tA, rIdx, mIdx, 'teamA')}</div>
+                <div class="team-lv">평균 등급 ${avgA}</div>
+              </div>
+              <div class="vs-col">
+                <span class="vs-txt">VS</span>
+                <div class="score-row">
+                  <input class="score-in" type="text" inputmode="numeric" placeholder="-" value="${esc(m.sA)}" oninput="setScore(${rIdx},${mIdx},'sA',this.value)">
+                  <span>:</span>
+                  <input class="score-in" type="text" inputmode="numeric" placeholder="-" value="${esc(m.sB)}" oninput="setScore(${rIdx},${mIdx},'sB',this.value)">
+                </div>
+              </div>
+              <div class="team-box">
+                <div class="team-players">${renderTeamChips(tB, rIdx, mIdx, 'teamB')}</div>
+                <div class="team-lv">평균 등급 ${avgB}</div>
+              </div>
+            </div>
+            ${alertHtml}
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `).join('');
+}
+
+function saveDayRecord() {
+  const dateVal = document.getElementById('saveDate').value || todayStr();
+  const msgEl = document.getElementById('saveDayMsg');
+  const matches = [];
+  bracket.forEach(rnd => {
+    rnd.matches.forEach(m => {
+      const a = parseInt(m.sA, 10), b = parseInt(m.sB, 10);
+      if (!isNaN(a) && !isNaN(b)) {
+        matches.push({
+          teamA: m.teamA.map(id => ({ name: getPlayer(id).name, gender: getPlayer(id).gender })),
+          teamB: m.teamB.map(id => ({ name: getPlayer(id).name, gender: getPlayer(id).gender })),
+          sA: a,
+          sB: b
+        });
+      }
+    });
+  });
+  if (!matches.length) {
+    msgEl.textContent = '⚠️ 점수가 입력된 경기가 없어요. 스코어를 먼저 입력해 주세요.';
+    return;
+  }
+  const idx = history.findIndex(h => h.date === dateVal);
+  const entry = { date: dateVal, matches };
+  if (idx >= 0) history[idx] = entry;
+  else history.push(entry);
+  history.sort((x, y) => y.date.localeCompare(x.date));
+  saveHistory();
+  refreshGrades();
+  msgEl.textContent = `✅ ${dateVal} · ${matches.length}경기 누적 저장 완료! (순위·통계 탭에서 확인)`;
+}
+
+function deleteHistoryDate(dateVal) {
+  if (!tbIsAdmin()) return;   // 누적 기록 삭제는 관리자만
+  history = history.filter(h => h.date !== dateVal);
+  saveHistory();
+  refreshGrades();
+  renderStandings();
+}
+
+function setStandingsTab(t) {
+  stTab = t;
+  document.getElementById('stTabToday').classList.toggle('active', t === 'today');
+  document.getElementById('stTabTotal').classList.toggle('active', t === 'total');
+  renderStandings();
+}
+
+function renderStandings() {
+  const el = document.getElementById('standingsBody');
+  const histCard = document.getElementById('historyCard');
+  const stTitle = document.getElementById('stTitle');
+  const stSub = document.getElementById('stSub');
+
+  if (stTab === 'total') {
+    stTitle.textContent = '통산 누적 승점 순위';
+    stSub.textContent = '승 +3 · 무 +1 · 패 0 · 자동 등급';
+    histCard.style.display = 'block';
+    document.getElementById('histCount').textContent = `${history.length}일`;
+
+    const histList = document.getElementById('historyList');
+    if (!history.length) {
+      el.innerHTML = `<div class="empty-state">아직 누적 저장된 날짜가 없어요.<br>대진표 탭 아래에서 날짜를 골라 <strong>누적 저장</strong>을 눌러 주세요!</div>`;
+      histList.innerHTML = `<div class="sec-sub">저장된 기록이 없습니다.</div>`;
+      return;
+    }
+
+    const rows = computeTotalStandings(history);
+    const gb = ensureGrades();
+    const q = gb.quotas;
+    const guideHtml = `
+      <div class="grade-guide">
+        <div>🏷️ <strong>자동 등급 기준</strong> · 누적 기록이 있는 <strong>${gb.ratedCount}명</strong>을 Elo 레이팅 순으로 <strong>S</strong> 상위 20% · <strong>A</strong> 다음 30% · <strong>B</strong> 다음 30% · <strong>C</strong> 하위 20%로 나눠요 (지금 S ${q.S}명 · A ${q.A}명 · B ${q.B}명 · C ${q.C}명).</div>
+        <div class="grade-guide-sub">레이팅은 1000에서 시작 · 복식 팀 평균과 비교해 이기면 상승 / 지면 하락(무=0.5승) · 점수 차가 클수록 더 반영 · 레이팅이 같으면 승률 → 득실 순 · 기록 없는 선수는 <strong>신규</strong>(대진에는 기본 B).</div>
+      </div>`;
+    el.innerHTML = `
+      ${guideHtml}
+      <div class="pd-open-hint">👆 선수 이름을 누르면 함께 뛴 페어와 경기 기록을 볼 수 있어요</div>
+      <table class="stat-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>선수</th>
+            <th class="num">경기</th>
+            <th class="num">승·무·패</th>
+            <th class="num">득실</th>
+            <th class="num">승점</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr class="pd-row" role="button" tabindex="0" data-name="${esc(r.name)}" aria-label="${esc(r.name)} 통산 기록 상세 보기" onclick="openPlayerDetailRow(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPlayerDetailRow(this);}">
+              <td class="num pd-rank-num">${i + 1}</td>
+              <td><span class="pd-name-link"><span class="g-dot ${r.gender}" style="margin-right:1px;">${r.gender === 'M' ? '남' : '여'}</span>${esc(r.name)}${gradeBadgeForName(r.name, 'sm')}<span class="pd-chev" aria-hidden="true">›</span></span></td>
+              <td class="num">${r.games}</td>
+              <td class="num">${r.w}-${r.d}-${r.l}</td>
+              <td class="num">${r.diff > 0 ? '+' + r.diff : r.diff}</td>
+              <td class="num pd-pts">${r.pts}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+
+    histList.innerHTML = history.map(h => `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;">
+        <span><strong>${esc(h.date)}</strong> · ${h.matches.length}경기</span>
+        <button class="secondary-btn" onclick="deleteHistoryDate('${esc(h.date)}')" style="padding:4px 9px;font-size:12px;">삭제</button>
+      </div>
+    `).join('');
+    return;
+  }
+
+  stTitle.textContent = '선수별 경기수 · 성적';
+  stSub.textContent = '승 +3 · 무 +1 · 패 0';
+  histCard.style.display = 'none';
+
+  if (!bracket.length) {
+    el.innerHTML = `<div class="empty-state">대진표를 먼저 만들어 주세요.</div>`;
+    return;
+  }
+  const today = computeTodayData();
+  const rows = today.rows;
+  const todayNotes = [];
+  if (today.scoredCount === 0) todayNotes.push('아직 점수가 입력된 경기가 없어요 — 대진표 탭에서 점수를 입력하면 승·무·패·득실·승점에 바로 반영돼요.');
+  if (today.pendingCount > 0) todayNotes.push('⏳ 점수 입력 전 대기 경기 ' + today.pendingCount + '건은 아직 승·무·패·득실·승점에 반영되지 않았어요. (경기 수는 완료/배정으로 미리 표시 · 선수 이름을 누르면 대기 경기까지 확인할 수 있어요)');
+  el.innerHTML = `
+    <div class="pd-open-hint">경기: <strong>완료/배정</strong> — 점수 입력 전에도 배정된 경기 수를 미리 표시해요 (예: 0/3 = 3경기 중 0경기 완료, 다 치면 숫자만)</div>
+    <div class="pd-open-hint">👆 선수 이름을 누르면 오늘 함께 뛴 페어와 경기 기록을 볼 수 있어요</div>
+    <table class="stat-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>선수</th>
+          <th class="num">경기</th>
+          <th class="num">승·무·패</th>
+          <th class="num">득실</th>
+          <th class="num">승점</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map((r, i) => `
+          <tr class="pd-row" role="button" tabindex="0" data-pid="${esc(r.id)}" data-name="${esc(r.name)}" aria-label="${esc(r.name)} 오늘 기록 상세 보기" onclick="openTodayDetailRow(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openTodayDetailRow(this);}">
+            <td class="num pd-rank-num">${i + 1}</td>
+            <td><span class="pd-name-link"><span class="g-dot ${r.gender === 'F' ? 'F' : 'M'}" style="margin-right:1px;">${r.gender === 'F' ? '여' : '남'}</span>${esc(r.name)}${gradeBadgeForName(r.name, 'sm')}<span class="pd-chev" aria-hidden="true">›</span></span></td>
+            <td class="num">${todayGamesHtml(r.games, r.assigned)}</td>
+            <td class="num">${r.w}-${r.d}-${r.l}</td>
+            <td class="num">${r.diff > 0 ? '+' + r.diff : r.diff}</td>
+            <td class="num pd-pts">${r.pts}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+    ${todayNotes.map(n => `<div class="pd-pair-hint">${n}</div>`).join('')}
+  `;
+}
+
+// ===== 오늘 순위 : 현재 대진표(tb_bracket_v1) 기준 집계 =====
+// 경기 수는 대진표에 배정된 전체 경기(assigned)를 점수 입력 전에도 미리 센다. → 표시는 완료(games)/배정(assigned) (예: 0/3)
+// 승·무·패·득실·승점은 점수 입력이 끝난 경기만 넣는다. (미입력 경기는 pending으로 따로 센다)
+// 정렬은 기존 오늘 순위와 동일: 승점 → 득실 → 경기 수(완료) → 명단 순.
+function computeTodayData() {
+  const stats = {};
+  const order = {};
+  (Array.isArray(players) ? players : []).forEach((p, i) => {
+    order[p.id] = i;
+    stats[p.id] = {
+      id: p.id, name: p.name, gender: p.gender === 'F' ? 'F' : 'M', grade: gradeKeyOf(p.name),
+      games: 0, w: 0, d: 0, l: 0, diff: 0, pts: 0, pending: 0, assigned: 0
+    };
+  });
+  let scoredCount = 0, pendingCount = 0;
+  (Array.isArray(bracket) ? bracket : []).forEach(rnd => {
+    if (!rnd || !Array.isArray(rnd.matches)) return;
+    rnd.matches.forEach(m => {
+      if (!m) return;
+      const tA = (Array.isArray(m.teamA) ? m.teamA : []).filter(id => stats[id]);
+      const tB = (Array.isArray(m.teamB) ? m.teamB : []).filter(id => stats[id]);
+      const a = parseInt(m.sA, 10), b = parseInt(m.sB, 10);
+      const scored = !isNaN(a) && !isNaN(b);
+      tA.concat(tB).forEach(id => { stats[id].assigned++; });
+      if (!scored) {
+        pendingCount++;
+        tA.concat(tB).forEach(id => { stats[id].pending++; });
+        return;
+      }
+      scoredCount++;
+      const d = a - b;
+      tA.forEach(id => {
+        const st = stats[id];
+        st.games++; st.diff += d;
+        if (d > 0) { st.w++; st.pts += 3; }
+        else if (d === 0) { st.d++; st.pts += 1; }
+        else { st.l++; }
+      });
+      tB.forEach(id => {
+        const st = stats[id];
+        st.games++; st.diff -= d;
+        if (d < 0) { st.w++; st.pts += 3; }
+        else if (d === 0) { st.d++; st.pts += 1; }
+        else { st.l++; }
+      });
+    });
+  });
+  const rows = Object.values(stats).sort((a, b) =>
+    (b.pts - a.pts) || (b.diff - a.diff) || (b.games - a.games) || (order[a.id] - order[b.id])
+  );
+  return { rows: rows, scoredCount: scoredCount, pendingCount: pendingCount };
+}
+
+// 오늘 순위 '경기' 표시: 배정 경기(assigned)가 있고 아직 다 치지 않았으면 '완료/배정'(예: 0/3),
+// 다 쳤으면 숫자만, 배정 경기가 없으면 0.
+function todayGamesLabel(played, assigned) {
+  const p = Number(played) || 0, a = Number(assigned) || 0;
+  return (a > 0 && p < a) ? (p + '/' + a) : String(p);
+}
+function todayGamesHtml(played, assigned) {
+  const p = Number(played) || 0, a = Number(assigned) || 0;
+  if (a > 0 && p < a) {
+    return '<span class="pd-games-done">' + p + '</span><span class="pd-games-sep">/</span><span class="pd-games-sched">' + a + '</span>';
+  }
+  return String(p);
+}
+
+// ===== 통산 누적 승점 : 계산(목록·상세 공용) · 선수 상세 시트 =====
+// 통산 누적 승점은 '누적 저장'된 tb_history_v1 만으로 집계한다.
+// (현재 대진표 tb_bracket_v1 점수는 '오늘 순위'에만 쓰이고 통산에는 들어가지 않는다.)
+function computeTotalStandings(hist) {
+  const total = {};
+  const ensure = (name, gender) => {
+    if (!total[name]) total[name] = { name, gender: gender || 'M', games: 0, w: 0, d: 0, l: 0, diff: 0, pts: 0 };
+    return total[name];
+  };
+  (Array.isArray(hist) ? hist : []).forEach(h => {
+    if (!h || !Array.isArray(h.matches)) return;
+    h.matches.forEach(m => {
+      if (!m) return;
+      const diff = m.sA - m.sB;
+      const teamA = Array.isArray(m.teamA) ? m.teamA : [];
+      const teamB = Array.isArray(m.teamB) ? m.teamB : [];
+      teamA.forEach(p => {
+        if (!p) return;
+        const st = ensure(p.name, p.gender);
+        st.games++;
+        st.diff += diff;
+        if (diff > 0) { st.w++; st.pts += 3; }
+        else if (diff === 0) { st.d++; st.pts += 1; }
+        else { st.l++; }
+      });
+      teamB.forEach(p => {
+        if (!p) return;
+        const st = ensure(p.name, p.gender);
+        st.games++;
+        st.diff -= diff;
+        if (diff < 0) { st.w++; st.pts += 3; }
+        else if (diff === 0) { st.d++; st.pts += 1; }
+        else { st.l++; }
+      });
+    });
+  });
+  return Object.values(total).sort((a, b) => (b.pts - a.pts) || (b.diff - a.diff) || (b.w - a.w));
+}
+
+// ===== 경기 기록 기반 자동 등급 (S / A / B / C) — Elo 레이팅 =====
+// 누적 저장된 tb_history_v1만으로 계산한다. (현재 대진표의 미저장 점수는 등급에 들어가지 않음)
+// 레이팅: 시작 1000 · 경기마다 복식 팀 평균 레이팅과 비교한 기대 승률 · 승 1 / 무 0.5 / 패 0 · 득실 차 가중(1 + 0.1×|점수 차|) · K=32.
+// 등급: 기록이 있는 선수를 레이팅 순으로 상위 20% S · 다음 30% A · 다음 30% B · 하위 20% C. (기록 없는 선수는 신규 = 대진 기본 B)
+function gradeQuotas(n) {
+  if (n <= 0) return { S: 0, A: 0, B: 0, C: 0 };
+  if (n === 1) return { S: 1, A: 0, B: 0, C: 0 };
+  if (n === 2) return { S: 1, A: 0, B: 0, C: 1 };
+  if (n === 3) return { S: 1, A: 1, B: 0, C: 1 };
+  let s = Math.max(1, Math.round(n * 0.2));
+  let a = Math.max(1, Math.round(n * 0.3));
+  let c = Math.max(1, Math.round(n * 0.2));
+  let b = n - s - a - c;
+  while (b < 1) {
+    if (a > 1) a--;
+    else if (s > 1) s--;
+    else if (c > 1) c--;
+    else break;
+    b = n - s - a - c;
+  }
+  return { S: s, A: a, B: b, C: c };
+}
+
+function computeAutoGrades(hist) {
+  const days = (Array.isArray(hist) ? hist : [])
+    .filter(h => h && Array.isArray(h.matches))
+    .slice()
+    .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+  const ratings = {};
+  const stats = {};
+  const ensure = name => {
+    if (!stats[name]) {
+      ratings[name] = GRADE_INIT;
+      stats[name] = { name: name, rating: GRADE_INIT, rank: null, grade: null, games: 0, w: 0, d: 0, l: 0, diff: 0, pts: 0 };
+    }
+    return stats[name];
+  };
+  days.forEach(h => {
+    h.matches.forEach(m => {
+      if (!m) return;
+      const sA = Number(m.sA), sB = Number(m.sB);
+      if (!isFinite(sA) || !isFinite(sB)) return;
+      const teamA = (Array.isArray(m.teamA) ? m.teamA : []).filter(p => p && p.name);
+      const teamB = (Array.isArray(m.teamB) ? m.teamB : []).filter(p => p && p.name);
+      if (!teamA.length || !teamB.length) return;
+      teamA.forEach(p => ensure(p.name));
+      teamB.forEach(p => ensure(p.name));
+      const rA = teamA.reduce((sum, p) => sum + ratings[p.name], 0) / teamA.length;
+      const rB = teamB.reduce((sum, p) => sum + ratings[p.name], 0) / teamB.length;
+      const expA = 1 / (1 + Math.pow(10, (rB - rA) / GRADE_SCALE));
+      const diff = sA - sB;
+      const resA = diff > 0 ? 1 : (diff === 0 ? 0.5 : 0);
+      const mult = 1 + GRADE_MARGIN * Math.min(Math.abs(diff), GRADE_MARGIN_CAP);
+      const delta = GRADE_K * mult * (resA - expA);
+      teamA.forEach(p => {
+        const s = stats[p.name];
+        ratings[p.name] += delta;
+        s.games++; s.diff += diff;
+        if (diff > 0) { s.w++; s.pts += 3; }
+        else if (diff === 0) { s.d++; s.pts += 1; }
+        else { s.l++; }
+      });
+      teamB.forEach(p => {
+        const s = stats[p.name];
+        ratings[p.name] -= delta;
+        s.games++; s.diff -= diff;
+        if (diff < 0) { s.w++; s.pts += 3; }
+        else if (diff === 0) { s.d++; s.pts += 1; }
+        else { s.l++; }
+      });
+    });
+  });
+  const list = Object.values(stats);
+  list.forEach(s => { s.rating = ratings[s.name]; });
+  const winScore = s => s.games ? (s.w + 0.5 * s.d) / s.games : 0;
+  list.sort((a, b) =>
+    (b.rating - a.rating) ||
+    (winScore(b) - winScore(a)) ||
+    (b.diff - a.diff) ||
+    (b.w - a.w) ||
+    (b.games - a.games) ||
+    String(a.name).localeCompare(String(b.name), 'ko')
+  );
+  const quotas = gradeQuotas(list.length);
+  let at = 0;
+  GRADE_KEYS.forEach(key => {
+    for (let k = 0; k < quotas[key] && at < list.length; k++) {
+      list[at].rank = at + 1;
+      list[at].grade = key;
+      at++;
+    }
+  });
+  const byName = {};
+  list.forEach(s => { byName[s.name] = s; });
+  return { list: list, byName: byName, quotas: quotas, ratedCount: list.length };
+}
+
+function refreshGrades() {
+  gradeBook = computeAutoGrades(history);
+  return gradeBook;
+}
+
+function ensureGrades() {
+  if (!gradeBook) refreshGrades();
+  return gradeBook;
+}
+
+function gradeRecordOf(name) {
+  const gb = ensureGrades();
+  const key = String(name);
+  return (gb && gb.byName && gb.byName[key]) ? gb.byName[key] : null;
+}
+
+function gradeKeyOf(name) {
+  const rec = gradeRecordOf(name);
+  return (rec && rec.grade) ? rec.grade : 'NEW';
+}
+
+function gradeLabelOf(key) {
+  return key === 'NEW' ? '신규' : key;
+}
+
+function gradeStrengthOf(name) {
+  const key = gradeKeyOf(name);
+  return (GRADE_STRENGTH[key] != null) ? GRADE_STRENGTH[key] : 2;
+}
+
+function gradeBadgeHtml(key, extraCls) {
+  const k = (key === 'S' || key === 'A' || key === 'B' || key === 'C') ? key : 'NEW';
+  const cls = 'grade-badge grade-' + (k === 'NEW' ? 'new' : k) + (extraCls ? ' ' + extraCls : '');
+  return '<span class="' + cls + '">' + gradeLabelOf(k) + '</span>';
+}
+
+function gradeBadgeForName(name, extraCls) {
+  return gradeBadgeHtml(gradeKeyOf(name), extraCls);
+}
+
+function pdMatchSig(tA, tB, sA, sB) {
+  const na = (Array.isArray(tA) ? tA : []).map(p => typeof p === 'string' ? p : ((p && p.name) || '')).join(',');
+  const nb = (Array.isArray(tB) ? tB : []).map(p => typeof p === 'string' ? p : ((p && p.name) || '')).join(',');
+  return na + '|' + nb + '|' + Number(sA) + ':' + Number(sB);
+}
+
+// 현재 대진표의 점수 입력 경기 수와, 그중 아직 누적 저장(tb_history_v1)에 없는 경기 수
+function analyzeBracketVsHistory() {
+  const saved = {};
+  (Array.isArray(history) ? history : []).forEach(h => {
+    if (!h || !Array.isArray(h.matches)) return;
+    h.matches.forEach(m => {
+      if (!m) return;
+      const sig = pdMatchSig(m.teamA, m.teamB, m.sA, m.sB);
+      saved[sig] = (saved[sig] || 0) + 1;
+    });
+  });
+  let scored = 0, unrecorded = 0;
+  (Array.isArray(bracket) ? bracket : []).forEach(rnd => {
+    if (!rnd || !Array.isArray(rnd.matches)) return;
+    rnd.matches.forEach(m => {
+      const a = parseInt(m.sA, 10), b = parseInt(m.sB, 10);
+      if (isNaN(a) || isNaN(b)) return;
+      scored++;
+      const tA = (Array.isArray(m.teamA) ? m.teamA : []).map(id => { const p = getPlayer(id); return p ? p.name : id; });
+      const tB = (Array.isArray(m.teamB) ? m.teamB : []).map(id => { const p = getPlayer(id); return p ? p.name : id; });
+      const sig = pdMatchSig(tA, tB, a, b);
+      if (saved[sig]) saved[sig]--;
+      else unrecorded++;
+    });
+  });
+  return { scored: scored, unrecorded: unrecorded };
+}
+
+function pdRateText(w, g) {
+  if (!g) return '—';
+  return Math.round((w / g) * 100) + '%';
+}
+
+function buildPlayerDetail(name, hist) {
+  const historyList = Array.isArray(hist) ? hist : history;
+  const rows = computeTotalStandings(historyList);
+  const idx = rows.findIndex(r => r.name === name);
+  const summary = idx >= 0 ? rows[idx] : { name: String(name), gender: 'M', games: 0, w: 0, d: 0, l: 0, diff: 0, pts: 0 };
+  const rank = idx >= 0 ? idx + 1 : null;
+
+  const matches = [];
+  historyList.forEach((h, hi) => {
+    if (!h || !Array.isArray(h.matches)) return;
+    h.matches.forEach((m, mi) => {
+      if (!m) return;
+      const teamA = Array.isArray(m.teamA) ? m.teamA : [];
+      const teamB = Array.isArray(m.teamB) ? m.teamB : [];
+      const sides = [];
+      if (teamA.some(p => p && p.name === name)) sides.push('A');
+      if (teamB.some(p => p && p.name === name)) sides.push('B');
+      sides.forEach(side => {
+        const mine = side === 'A' ? teamA : teamB;
+        const opp = side === 'A' ? teamB : teamA;
+        const myScore = side === 'A' ? m.sA : m.sB;
+        const oppScore = side === 'A' ? m.sB : m.sA;
+        const d = myScore - oppScore;
+        matches.push({
+          date: h.date || '',
+          round: (m.round != null ? m.round : (m.rnd != null ? m.rnd : null)),
+          court: (m.court != null ? m.court : (m.courtNo != null ? m.courtNo : null)),
+          time: (m.time != null ? m.time : (m.slot != null ? m.slot : null)),
+          myTeam: mine,
+          oppTeam: opp,
+          myScore: myScore,
+          oppScore: oppScore,
+          diff: d,
+          result: d > 0 ? 'win' : (d === 0 ? 'draw' : 'loss'),
+          _hi: hi,
+          _mi: mi
+        });
+      });
+    });
+  });
+
+  // 최신 날짜순 → 같은 날은 라운드 오름차순(있으면) → 저장 순
+  matches.sort((a, b) => {
+    const dc = String(b.date).localeCompare(String(a.date));
+    if (dc !== 0) return dc;
+    const ar = (a.round === null || a.round === '' || isNaN(Number(a.round))) ? Infinity : Number(a.round);
+    const br = (b.round === null || b.round === '' || isNaN(Number(b.round))) ? Infinity : Number(b.round);
+    if (ar !== br) return ar - br;
+    return (a._hi - b._hi) || (a._mi - b._mi);
+  });
+
+  // 함께 뛴 페어(같은 팀 파트너별) 집계
+  const pairMap = {};
+  matches.forEach(mt => {
+    const seen = {};
+    mt.myTeam.forEach(p => {
+      if (!p || !p.name || p.name === name || seen[p.name]) return;
+      seen[p.name] = true;
+      if (!pairMap[p.name]) pairMap[p.name] = { name: p.name, gender: p.gender || 'M', games: 0, w: 0, d: 0, l: 0, diff: 0, pts: 0 };
+      const pr = pairMap[p.name];
+      pr.games++;
+      pr.diff += mt.diff;
+      if (mt.result === 'win') { pr.w++; pr.pts += 3; }
+      else if (mt.result === 'draw') { pr.d++; pr.pts += 1; }
+      else { pr.l++; }
+    });
+  });
+  const pairs = Object.values(pairMap).sort((a, b) => (b.games - a.games) || (b.w - a.w) || (b.pts - a.pts) || String(a.name).localeCompare(String(b.name), 'ko'));
+
+  const gb = (historyList === history) ? ensureGrades() : computeAutoGrades(historyList);
+  const gradeRec = (gb && gb.byName && gb.byName[String(name)]) ? gb.byName[String(name)] : null;
+  const gradeKey = (gradeRec && gradeRec.grade) ? gradeRec.grade : 'NEW';
+  const ratingVal = gradeRec ? gradeRec.rating : null;
+
+  return { name: summary.name, summary, rank, totalPlayers: rows.length, matches, pairs, gradeKey, rating: ratingVal };
+}
+
+let pdOpen = false;
+let pdLastFocus = null;
+
+function openPlayerDetailRow(rowEl) {
+  if (!rowEl) return;
+  openPlayerDetail(rowEl.getAttribute('data-name'), rowEl);
+}
+
+function openPlayerDetail(name, returnEl) {
+  if (name == null) return;
+  const data = buildPlayerDetail(String(name));
+  renderPlayerDetail(data);
+  pdShowSheet(returnEl);
+}
+
+function openTodayDetailRow(rowEl) {
+  if (!rowEl) return;
+  openTodayDetail(rowEl.getAttribute('data-pid'), rowEl);
+}
+
+function openTodayDetail(pid, returnEl) {
+  if (pid == null) return;
+  const data = buildTodayPlayerDetail(String(pid));
+  renderTodayPlayerDetail(data);
+  pdShowSheet(returnEl);
+}
+
+// 통산/오늘 상세 시트 공용 열기 (배경·포커스·스크롤 잠금)
+function pdShowSheet(returnEl) {
+  pdLastFocus = returnEl || document.activeElement;
+  const bd = document.getElementById('pdBackdrop');
+  bd.classList.add('open');
+  bd.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  pdOpen = true;
+  const bodyEl = document.getElementById('pdBody');
+  if (bodyEl) bodyEl.scrollTop = 0;
+  const closeBtn = document.getElementById('pdCloseBtn');
+  if (closeBtn && typeof closeBtn.focus === 'function') {
+    try { closeBtn.focus({ preventScroll: true }); } catch (e) { try { closeBtn.focus(); } catch (e2) {} }
+  }
+}
+
+function closePlayerDetail() {
+  const bd = document.getElementById('pdBackdrop');
+  if (!bd || !bd.classList.contains('open')) return;
+  bd.classList.remove('open');
+  bd.setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+  pdOpen = false;
+  if (pdLastFocus && typeof pdLastFocus.focus === 'function') {
+    try { pdLastFocus.focus({ preventScroll: true }); } catch (e) {}
+  }
+  pdLastFocus = null;
+}
+
+function onPdBackdropClick(e) {
+  if (e && e.target === document.getElementById('pdBackdrop')) closePlayerDetail();
+}
+
+document.addEventListener('keydown', function (e) {
+  if (e && e.key === 'Escape' && pdOpen) closePlayerDetail();
+});
+
+function renderPlayerDetail(data) {
+  const s = data.summary;
+  const gEl = document.getElementById('pdGender');
+  gEl.className = 'g-dot ' + (s.gender === 'F' ? 'F' : 'M');
+  gEl.textContent = s.gender === 'F' ? '여' : '남';
+  gEl.style.display = '';
+  document.getElementById('pdName').textContent = s.name;
+  const gradeKey = (data.gradeKey === 'S' || data.gradeKey === 'A' || data.gradeKey === 'B' || data.gradeKey === 'C') ? data.gradeKey : 'NEW';
+  const gradeEl = document.getElementById('pdGrade');
+  if (gradeEl) {
+    gradeEl.className = 'grade-badge ' + (gradeKey === 'NEW' ? 'grade-new' : 'grade-' + gradeKey);
+    gradeEl.textContent = gradeLabelOf(gradeKey);
+    gradeEl.style.display = '';
+  }
+  document.getElementById('pdRank').textContent = data.rank ? ('통산 ' + data.rank + '위 / ' + data.totalPlayers + '명') : '통산 기록 없음';
+
+  const dates = history.map(h => (h && h.date) ? h.date : '').filter(Boolean).sort();
+  document.getElementById('pdHeadSub').textContent = dates.length
+    ? (dates[0] + (dates[0] !== dates[dates.length - 1] ? ' ~ ' + dates[dates.length - 1] : '') + ' · 저장된 기록 ' + history.length + '일 기준')
+    : '저장된 기록 없음';
+
+  const winRate = pdRateText(s.w, s.games);
+  const diffTxt = s.diff > 0 ? '+' + s.diff : String(s.diff);
+  const rankHtml = data.rank
+    ? ('통산 ' + data.rank + '위 <small>/ ' + data.totalPlayers + '명</small>')
+    : '통산 기록 없음';
+  let savedMatchCount = 0;
+  history.forEach(h => { if (h && Array.isArray(h.matches)) savedMatchCount += h.matches.length; });
+  const bx = analyzeBracketVsHistory();
+  const noteHtml = '통산 승점은 <strong>누적 저장</strong>된 날짜별 기록 ' + history.length + '일(' + savedMatchCount + '경기)만 합산해요. (승 +3 · 무 +1 · 패 0)<br>승률은 승 ÷ 경기 수 기준이에요.'
+    + '<br>자동 등급은 위 Elo 레이팅 순 — 상위 20% S · 다음 30% A · 다음 30% B · 하위 20% C (기록 없는 선수는 신규=기본 B).'
+    + (bx.unrecorded > 0 ? ('<br>대진표 탭에 입력됐지만 아직 누적 저장되지 않은 점수 ' + bx.unrecorded + '경기는 통산 승점에 들어가지 않았어요 — <strong>오늘 순위</strong> 탭에서 따로 집계돼요.') : '')
+    + (bx.scored > 0 ? '<br>대진표 탭의 <strong>오늘 순위</strong>는 현재 대진표 기준으로 따로 집계돼요.' : '');
+
+  const gradeTxt = (data.rating != null)
+    ? ('자동 등급 <strong>' + esc(gradeLabelOf(gradeKey)) + '</strong> · Elo 레이팅 <strong>' + Math.round(data.rating) + '</strong> (' + s.games + '경기 기준)')
+    : '자동 등급 <strong>신규</strong> · 기록이 없어 대진에는 기본 B로 들어가요';
+  const heroHtml = `
+    <div class="pd-hero">
+      <div class="pd-hero-top">
+        <div>
+          <div class="pd-hero-label">통산 누적 승점</div>
+          <div class="pd-hero-pts"><span class="pd-pts-num">${s.pts}</span><span class="pd-pts-unit">점</span></div>
+        </div>
+        <div class="pd-hero-rank">🏆 ${rankHtml}</div>
+      </div>
+      <div class="pd-hero-grade"><span class="pd-hero-grade-txt">${gradeTxt}</span></div>
+      <div class="pd-hero-grid">
+        <div class="pd-stat"><div class="pd-stat-val">${s.games}</div><div class="pd-stat-lab">경기</div></div>
+        <div class="pd-stat"><div class="pd-stat-val">${s.w}</div><div class="pd-stat-lab">승</div></div>
+        <div class="pd-stat"><div class="pd-stat-val">${s.d}</div><div class="pd-stat-lab">무</div></div>
+        <div class="pd-stat"><div class="pd-stat-val">${s.l}</div><div class="pd-stat-lab">패</div></div>
+        <div class="pd-stat"><div class="pd-stat-val">${winRate}</div><div class="pd-stat-lab">승률</div></div>
+        <div class="pd-stat"><div class="pd-stat-val">${diffTxt}</div><div class="pd-stat-lab">득실</div></div>
+      </div>
+    </div>
+    <p class="pd-note">${noteHtml}</p>
+  `;
+
+  let pairsHtml = '';
+  if (data.pairs.length) {
+    pairsHtml = `
+      <div class="pd-sec">
+        <div class="pd-sec-head">
+          <h3 class="pd-sec-title">🤝 함께 뛴 페어</h3>
+          <span class="pd-sec-count">경기 · 승-무-패 · 승률</span>
+        </div>
+        <div class="pd-pair-card">
+          ${data.pairs.map(p => {
+            const rate = pdRateText(p.w, p.games);
+            const cls = p.games ? ((p.w / p.games) >= 0.5 ? 'hot' : 'cold') : '';
+            return `
+            <div class="pd-pair-row">
+              <div class="pd-pair-who"><span class="g-dot ${p.gender === 'F' ? 'F' : 'M'}">${p.gender === 'F' ? '여' : '남'}</span><span class="pd-pair-name">${esc(p.name)}</span></div>
+              <span class="pd-pair-num">${p.games}경기</span>
+              <span class="pd-pair-num">${p.w}-${p.d}-${p.l}</span>
+              <span class="pd-pair-rate ${cls}">${rate}</span>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="pd-pair-hint">많이 함께 뛴 순으로 정렬했어요 · 파트너 ${data.pairs.length}명</div>
+      </div>
+    `;
+  } else {
+    pairsHtml = `
+      <div class="pd-sec">
+        <div class="pd-sec-head"><h3 class="pd-sec-title">🤝 함께 뛴 페어</h3><span class="pd-sec-count">0명</span></div>
+        <div class="pd-empty">${data.matches.length ? '단식 경기 기록이라 함께 뛴 페어가 없어요.' : '아직 함께 뛴 페어 기록이 없어요.'}</div>
+      </div>
+    `;
+  }
+
+  const resLabel = { win: '승', draw: '무', loss: '패' };
+  let matchesHtml = '';
+  if (data.matches.length) {
+    matchesHtml = `
+      <div class="pd-sec">
+        <div class="pd-sec-head">
+          <h3 class="pd-sec-title">📋 경기 기록</h3>
+          <span class="pd-sec-count">${data.matches.length}경기 · 최신순</span>
+        </div>
+        ${data.matches.map(mt => {
+          const chips = [];
+          if (mt.round !== null && mt.round !== '' && !isNaN(Number(mt.round))) chips.push(esc(mt.round) + '라운드');
+          if (mt.court !== null && mt.court !== '' && !isNaN(Number(mt.court))) chips.push(esc(mt.court) + '번 코트');
+          if (mt.time !== null && mt.time !== undefined && mt.time !== '') chips.push(esc(mt.time));
+          const myNames = mt.myTeam.map(p => {
+            if (!p || !p.name) return '';
+            return p.name === data.name ? ('<span class="pd-me">' + esc(p.name) + '</span>') : esc(p.name);
+          }).filter(Boolean).join('<span class="pd-plus">+</span>');
+          const oppNames = mt.oppTeam.map(p => (p && p.name) ? esc(p.name) : '').filter(Boolean).join('<span class="pd-plus">+</span>');
+          const mineCls = mt.result === 'win' ? 'winner' : (mt.result === 'loss' ? 'loser' : '');
+          const oppRes = mt.result === 'win' ? 'loss' : (mt.result === 'loss' ? 'win' : 'draw');
+          const oppCls = oppRes === 'win' ? 'winner' : (oppRes === 'loss' ? 'loser' : '');
+          return `
+          <div class="pd-match">
+            <div class="pd-match-top">
+              <span class="pd-date">${esc(mt.date)}</span>
+              ${chips.map(c => `<span class="pd-chip">${c}</span>`).join('')}
+              <span class="pd-res ${mt.result}">${resLabel[mt.result]}</span>
+            </div>
+            <div class="pd-team mine ${mineCls}">
+              <span class="pd-side">내 팀</span>
+              <span class="pd-names">${myNames || '-'}</span>
+              <span class="pd-score">${esc(mt.myScore)}</span>
+            </div>
+            <div class="pd-team ${oppCls}">
+              <span class="pd-side">상대</span>
+              <span class="pd-names">${oppNames || '-'}</span>
+              <span class="pd-score">${esc(mt.oppScore)}</span>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    `;
+  } else {
+    matchesHtml = `
+      <div class="pd-sec">
+        <div class="pd-sec-head"><h3 class="pd-sec-title">📋 경기 기록</h3><span class="pd-sec-count">0경기</span></div>
+        <div class="pd-empty">아직 저장된 경기 기록이 없어요.<br>대진표 탭에서 점수를 입력하고 <strong>누적 저장</strong>하면 여기에 쌓여요.</div>
+      </div>
+    `;
+  }
+
+  document.getElementById('pdBody').innerHTML = heroHtml + pairsHtml + matchesHtml;
+}
+
+// ===== 오늘 순위 : 선수 상세(오늘 함께 뛴 페어 · 오늘 경기 기록) =====
+// 현재 대진표(tb_bracket_v1)만 본다. 상단 요약은 점수 입력 완료 경기만 집계하고,
+// 점수 미입력 경기는 경기 목록에 '대기' 배지로만 보여 준다.
+function buildTodayPlayerDetail(pid) {
+  const today = computeTodayData();
+  const rows = today.rows;
+  const idx = rows.findIndex(r => r.id === pid);
+  const row = idx >= 0 ? rows[idx] : null;
+  const player = (Array.isArray(players) ? players : []).find(p => p.id === pid) || null;
+  const name = row ? row.name : (player ? player.name : '?');
+  const gender = row ? row.gender : ((player && player.gender === 'F') ? 'F' : 'M');
+  const summary = row
+    ? { name: row.name, gender: gender, games: row.games, assigned: row.assigned, w: row.w, d: row.d, l: row.l, diff: row.diff, pts: row.pts, pending: row.pending }
+    : { name: name, gender: gender, games: 0, assigned: 0, w: 0, d: 0, l: 0, diff: 0, pts: 0, pending: 0 };
+
+  const matches = [];
+  const byeRounds = [];
+  let ord = 0;
+  (Array.isArray(bracket) ? bracket : []).forEach(rnd => {
+    if (!rnd) return;
+    const roundNo = (rnd.round !== null && rnd.round !== undefined && rnd.round !== '' && !isNaN(Number(rnd.round))) ? Number(rnd.round) : null;
+    const byes = Array.isArray(rnd.byes) ? rnd.byes : [];
+    if (byes.indexOf(pid) >= 0) byeRounds.push(roundNo);
+    (Array.isArray(rnd.matches) ? rnd.matches : []).forEach(m => {
+      if (!m) return;
+      const tA = Array.isArray(m.teamA) ? m.teamA : [];
+      const tB = Array.isArray(m.teamB) ? m.teamB : [];
+      const inA = tA.indexOf(pid) >= 0;
+      const inB = tB.indexOf(pid) >= 0;
+      if (!inA && !inB) return;
+      const sides = [];
+      if (inA) sides.push('A');
+      if (inB) sides.push('B');
+      sides.forEach(side => {
+        const myIds = side === 'A' ? tA : tB;
+        const oppIds = side === 'A' ? tB : tA;
+        const toP = id => { const p = getPlayer(id); return { id: id, name: p.name, gender: p.gender === 'F' ? 'F' : 'M' }; };
+        const myTeam = myIds.map(toP);
+        const oppTeam = oppIds.map(toP);
+        const rawA = parseInt(m.sA, 10), rawB = parseInt(m.sB, 10);
+        const scored = !isNaN(rawA) && !isNaN(rawB);
+        const myScore = side === 'A' ? rawA : rawB;
+        const oppScore = side === 'A' ? rawB : rawA;
+        const d = scored ? (myScore - oppScore) : 0;
+        const courtNo = (m.court !== null && m.court !== undefined && m.court !== '' && !isNaN(Number(m.court))) ? Number(m.court) : null;
+        const timeRaw = (m.time !== null && m.time !== undefined) ? m.time : ((m.slot !== null && m.slot !== undefined) ? m.slot : null);
+        matches.push({
+          round: roundNo,
+          court: courtNo,
+          time: (timeRaw !== null && timeRaw !== undefined && timeRaw !== '') ? String(timeRaw) : null,
+          myTeam: myTeam,
+          oppTeam: oppTeam,
+          myScore: scored ? myScore : null,
+          oppScore: scored ? oppScore : null,
+          diff: d,
+          scored: scored,
+          result: scored ? (d > 0 ? 'win' : (d === 0 ? 'draw' : 'loss')) : 'pending',
+          _ord: ord++
+        });
+      });
+    });
+  });
+
+  // 라운드 오름차순 → 코트 순 → 원래 순서
+  const numKey = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? Infinity : Number(v);
+  matches.sort((a, b) => (numKey(a.round) - numKey(b.round)) || (numKey(a.court) - numKey(b.court)) || (a._ord - b._ord));
+
+  // 오늘 함께 뛴 페어: 점수 입력 완료된 복식 경기만, 파트너별 경기 수·승-무-패·승률
+  const pairMap = {};
+  matches.forEach(mt => {
+    if (!mt.scored) return;
+    const seen = {};
+    mt.myTeam.forEach(p => {
+      if (!p || !p.id || p.id === pid || seen[p.id]) return;
+      seen[p.id] = true;
+      if (!pairMap[p.id]) pairMap[p.id] = { name: p.name, gender: p.gender, games: 0, w: 0, d: 0, l: 0, diff: 0, pts: 0 };
+      const pr = pairMap[p.id];
+      pr.games++;
+      pr.diff += mt.diff;
+      if (mt.result === 'win') { pr.w++; pr.pts += 3; }
+      else if (mt.result === 'draw') { pr.d++; pr.pts += 1; }
+      else { pr.l++; }
+    });
+  });
+  const pairs = Object.values(pairMap).sort((a, b) =>
+    (b.games - a.games) || (b.w - a.w) || (b.pts - a.pts) || String(a.name).localeCompare(String(b.name), 'ko')
+  );
+
+  const gb = ensureGrades();
+  const gradeRec = (gb && gb.byName && gb.byName[String(name)]) ? gb.byName[String(name)] : null;
+  const gradeKey = (gradeRec && gradeRec.grade) ? gradeRec.grade : 'NEW';
+  const ratingVal = gradeRec ? gradeRec.rating : null;
+  const gradeGames = gradeRec ? gradeRec.games : 0;
+
+  const scoredMatches = matches.filter(m => m.scored).length;
+  const pendingMatches = matches.length - scoredMatches;
+  const anyDoubles = matches.some(m => m.myTeam.length > 1);
+
+  return {
+    mode: 'today',
+    pid: pid,
+    name: name,
+    summary: summary,
+    rank: idx >= 0 ? idx + 1 : null,
+    totalPlayers: rows.length,
+    matches: matches,
+    pairs: pairs,
+    byes: byeRounds,
+    scoredMatches: scoredMatches,
+    pendingMatches: pendingMatches,
+    anyDoubles: anyDoubles,
+    bracketScored: today.scoredCount,
+    bracketPending: today.pendingCount,
+    gradeKey: gradeKey,
+    rating: ratingVal,
+    gradeGames: gradeGames
+  };
+}
+
+function renderTodayPlayerDetail(data) {
+  const s = data.summary;
+  const gEl = document.getElementById('pdGender');
+  gEl.className = 'g-dot ' + (s.gender === 'F' ? 'F' : 'M');
+  gEl.textContent = s.gender === 'F' ? '여' : '남';
+  gEl.style.display = '';
+  document.getElementById('pdName').textContent = s.name;
+  const gradeKey = (data.gradeKey === 'S' || data.gradeKey === 'A' || data.gradeKey === 'B' || data.gradeKey === 'C') ? data.gradeKey : 'NEW';
+  const gradeEl = document.getElementById('pdGrade');
+  if (gradeEl) {
+    gradeEl.className = 'grade-badge ' + (gradeKey === 'NEW' ? 'grade-new' : 'grade-' + gradeKey);
+    gradeEl.textContent = gradeLabelOf(gradeKey);
+    gradeEl.style.display = '';
+  }
+  document.getElementById('pdRank').textContent = data.rank
+    ? ('오늘 ' + data.rank + '위 / ' + data.totalPlayers + '명')
+    : '오늘 순위 없음';
+  document.getElementById('pdHeadSub').textContent = '현재 대진표 기준 · 배정 ' + (data.bracketScored + data.bracketPending) + '경기 · 완료 ' + data.bracketScored
+    + (data.bracketPending > 0 ? (' · 대기 ' + data.bracketPending + '경기') : '');
+
+  const winRate = pdRateText(s.w, s.games);
+  const diffTxt = s.diff > 0 ? '+' + s.diff : String(s.diff);
+  const rankHtml = data.rank
+    ? ('오늘 ' + data.rank + '위 <small>/ ' + data.totalPlayers + '명</small>')
+    : '오늘 순위 없음';
+  const bx = analyzeBracketVsHistory();
+
+  let noteHtml = '오늘 순위는 <strong>현재 대진표 점수</strong> 기준이에요. (승 +3 · 무 +1 · 패 0)<br>경기 수는 <strong>완료/배정</strong> — 점수 입력 전에도 배정된 경기 수를 미리 표시해요. 승률은 승 ÷ 완료 경기 수예요.';
+  if (data.bracketScored === 0) {
+    noteHtml += '<br>아직 점수가 입력된 경기가 없어요 — 대진표 탭에서 점수를 입력하면 오늘 순위·기록에 바로 반영돼요.';
+  }
+  if (data.pendingMatches > 0) {
+    noteHtml += '<br>점수 입력 전 대기 경기 ' + data.pendingMatches + '경기는 아직 승·무·패·득실·승점에 반영되지 않았어요. (아래 경기 기록에 <strong>대기</strong>로 표시)';
+  }
+  if (bx.unrecorded > 0) {
+    noteHtml += '<br>현재 대진표 점수 ' + bx.unrecorded + '경기는 아직 <strong>누적 저장</strong>되지 않았어요 — 통산 승점·자동 등급에는 들어가지 않고 오늘 순위에만 반영돼요.';
+  }
+  noteHtml += '<br>자동 등급은 <strong>통산 누적 저장 기록</strong> 기준이에요.';
+
+  const gradeTxt = (data.rating != null)
+    ? ('자동 등급 <strong>' + esc(gradeLabelOf(gradeKey)) + '</strong> · Elo 레이팅 <strong>' + Math.round(data.rating) + '</strong> (통산 ' + data.gradeGames + '경기 기준)')
+    : '자동 등급 <strong>신규</strong> · 누적 기록 없음(대진에는 기본 B)';
+  const heroHtml = `
+    <div class="pd-hero">
+      <div class="pd-hero-top">
+        <div>
+          <div class="pd-hero-label">오늘 승점</div>
+          <div class="pd-hero-pts"><span class="pd-pts-num">${s.pts}</span><span class="pd-pts-unit">점</span></div>
+        </div>
+        <div class="pd-hero-rank">📅 ${rankHtml}</div>
+      </div>
+      <div class="pd-hero-grade"><span class="pd-hero-grade-txt">${gradeTxt}</span></div>
+      <div class="pd-hero-grid">
+        <div class="pd-stat"><div class="pd-stat-val">${todayGamesLabel(s.games, s.assigned)}</div><div class="pd-stat-lab">경기</div></div>
+        <div class="pd-stat"><div class="pd-stat-val">${s.w}</div><div class="pd-stat-lab">승</div></div>
+        <div class="pd-stat"><div class="pd-stat-val">${s.d}</div><div class="pd-stat-lab">무</div></div>
+        <div class="pd-stat"><div class="pd-stat-val">${s.l}</div><div class="pd-stat-lab">패</div></div>
+        <div class="pd-stat"><div class="pd-stat-val">${winRate}</div><div class="pd-stat-lab">승률</div></div>
+        <div class="pd-stat"><div class="pd-stat-val">${diffTxt}</div><div class="pd-stat-lab">득실</div></div>
+      </div>
+    </div>
+    <p class="pd-note">${noteHtml}</p>
+  `;
+
+  let pairsHtml = '';
+  if (data.pairs.length) {
+    pairsHtml = `
+      <div class="pd-sec">
+        <div class="pd-sec-head">
+          <h3 class="pd-sec-title">🤝 오늘 함께 뛴 페어</h3>
+          <span class="pd-sec-count">경기 · 승-무-패 · 승률</span>
+        </div>
+        <div class="pd-pair-card">
+          ${data.pairs.map(p => {
+            const rate = pdRateText(p.w, p.games);
+            const cls = p.games ? ((p.w / p.games) >= 0.5 ? 'hot' : 'cold') : '';
+            return `
+            <div class="pd-pair-row">
+              <div class="pd-pair-who"><span class="g-dot ${p.gender === 'F' ? 'F' : 'M'}">${p.gender === 'F' ? '여' : '남'}</span><span class="pd-pair-name">${esc(p.name)}</span></div>
+              <span class="pd-pair-num">${p.games}경기</span>
+              <span class="pd-pair-num">${p.w}-${p.d}-${p.l}</span>
+              <span class="pd-pair-rate ${cls}">${rate}</span>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="pd-pair-hint">오늘 점수 입력 완료된 복식 경기 기준 · 많이 뛴 순으로 정렬했어요 · 파트너 ${data.pairs.length}명</div>
+      </div>
+    `;
+  } else {
+    const emptyTxt = data.scoredMatches === 0
+      ? '아직 오늘 점수가 입력된 경기가 없어요.<br>대진표 탭에서 점수를 입력하면 함께 뛴 페어가 여기에 쌓여요.'
+      : (data.anyDoubles ? '오늘 점수가 입력된 경기에서 함께 뛴 페어가 없어요.' : '단식 경기라 함께 뛴 페어가 없어요.');
+    pairsHtml = `
+      <div class="pd-sec">
+        <div class="pd-sec-head"><h3 class="pd-sec-title">🤝 오늘 함께 뛴 페어</h3><span class="pd-sec-count">0명</span></div>
+        <div class="pd-empty">${emptyTxt}</div>
+      </div>
+    `;
+  }
+
+  const resLabel = { win: '승', draw: '무', loss: '패' };
+  let matchesHtml = '';
+  if (data.matches.length) {
+    matchesHtml = `
+      <div class="pd-sec">
+        <div class="pd-sec-head">
+          <h3 class="pd-sec-title">📋 오늘 경기 기록</h3>
+          <span class="pd-sec-count">${data.matches.length}경기${data.pendingMatches > 0 ? (' · 대기 ' + data.pendingMatches) : ''} · 라운드순</span>
+        </div>
+        ${data.matches.map(mt => {
+          const roundChip = (mt.round !== null && mt.round !== undefined) ? (esc(mt.round) + '라운드') : null;
+          const chips = [];
+          if (mt.court !== null && mt.court !== undefined) chips.push(esc(mt.court) + '번 코트');
+          if (mt.time) chips.push(esc(mt.time));
+          const myNames = mt.myTeam.map(p => {
+            if (!p || !p.name) return '';
+            const isMe = (p.id && p.id === data.pid) || p.name === data.name;
+            return isMe ? ('<span class="pd-me">' + esc(p.name) + '</span>') : esc(p.name);
+          }).filter(Boolean).join('<span class="pd-plus">+</span>');
+          const oppNames = mt.oppTeam.map(p => (p && p.name) ? esc(p.name) : '').filter(Boolean).join('<span class="pd-plus">+</span>');
+          const mineCls = mt.scored ? (mt.result === 'win' ? 'winner' : (mt.result === 'loss' ? 'loser' : '')) : 'pending';
+          const oppRes = mt.scored ? (mt.result === 'win' ? 'loss' : (mt.result === 'loss' ? 'win' : 'draw')) : 'pending';
+          const oppCls = mt.scored ? (oppRes === 'win' ? 'winner' : (oppRes === 'loss' ? 'loser' : '')) : 'pending';
+          const myScoreTxt = mt.scored ? esc(mt.myScore) : '–';
+          const oppScoreTxt = mt.scored ? esc(mt.oppScore) : '–';
+          const resBadge = mt.scored
+            ? ('<span class="pd-res ' + mt.result + '">' + resLabel[mt.result] + '</span>')
+            : '<span class="pd-res pending">대기</span>';
+          return `
+          <div class="pd-match${mt.scored ? '' : ' pending'}">
+            <div class="pd-match-top">
+              <span class="pd-date">${roundChip || '오늘'}</span>
+              ${chips.map(c => `<span class="pd-chip">${c}</span>`).join('')}
+              ${resBadge}
+            </div>
+            <div class="pd-team mine ${mineCls}">
+              <span class="pd-side">내 팀</span>
+              <span class="pd-names">${myNames || '-'}</span>
+              <span class="pd-score">${myScoreTxt}</span>
+            </div>
+            <div class="pd-team ${oppCls}">
+              <span class="pd-side">상대</span>
+              <span class="pd-names">${oppNames || '-'}</span>
+              <span class="pd-score">${oppScoreTxt}</span>
+            </div>
+            ${mt.scored ? '' : '<div class="pd-pair-hint">아직 점수가 입력되지 않았어요 — 대진표 탭에서 점수를 입력하면 바로 반영돼요.</div>'}
+          </div>`;
+        }).join('')}
+        ${data.byes.length ? `<div class="pd-bye-note">🪑 출전 없이 쉬는 라운드: ${data.byes.map(b => (b === null || b === undefined) ? '?' : (esc(b) + '라운드')).join(' · ')}</div>` : ''}
+      </div>
+    `;
+  } else {
+    matchesHtml = `
+      <div class="pd-sec">
+        <div class="pd-sec-head"><h3 class="pd-sec-title">📋 오늘 경기 기록</h3><span class="pd-sec-count">0경기</span></div>
+        <div class="pd-empty">${bracket.length ? '오늘 대진표에 이 선수의 경기가 없어요.' : '아직 대진표가 없어요.<br>대진표 탭에서 대진표를 먼저 만들어 주세요.'}</div>
+      </div>
+    `;
+  }
+
+  document.getElementById('pdBody').innerHTML = heroHtml + pairsHtml + matchesHtml;
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+loadAll();
+renderSetup();
+renderBracket();
+
+/* ============================================================
+   Supabase Auth Gate · 회원 승인 · 공유 대진표 동기화 (독립 웹사이트 버전)
+   - 로그인: 아이디 + 비밀번호 → 내부적으로 "아이디@도메인" 이메일로 변환해 Supabase Auth 사용
+   - 가입  : 아이디·비밀번호·이름·생년월일 → profiles(status='pending') 자동 생성 (트리거)
+   - 관리자(role='admin'): 회원 승인·거절·차단·삭제, 설정·대진 생성·누적기록 삭제
+   - 승인 회원(status='approved'): 대진표 탭에서 점수 입력·누적 저장 가능 → 공유 bracket_state에 동기화
+   ============================================================ */
+const TB_CFG = Object.assign({
+  SUPABASE_URL: '',
+  SUPABASE_ANON_KEY: '',
+  SYNTHETIC_EMAIL_DOMAIN: 'tennis.local'
+}, (typeof window !== 'undefined' && window.TB_CONFIG) || {});
+const TB_STATE_ID = 1;
+const TB_SYNC_DEBOUNCE_MS = 600;
+
+let supabaseClient = null;
+let currentUser = null;        // Supabase auth user (session.user)
+let currentProfile = null;     // public.profiles row
+let syncTimer = null;
+let syncInFlight = false;
+let syncDirty = false;
+let syncRetryCount = 0;
+let applyingRemote = false;    // 서버 상태를 화면에 적용하는 중(이때는 다시 저장 예약하지 않음)
+let lastRemoteUpdatedAt = null;
+let lastLoadAt = 0;
+let tbBase = null;             // 마지막으로 서버와 맞춘 상태 스냅샷 (3-way 병합용)
+
+function tbIsAdmin() {
+  return !!(currentProfile && currentProfile.role === 'admin');
+}
+
+function tbDomain() {
+  const d = String(TB_CFG.SYNTHETIC_EMAIL_DOMAIN || 'tennis.local').trim().toLowerCase().replace(/^@+/, '');
+  return d || 'tennis.local';
+}
+
+function tbSyntheticEmail(username) {
+  return String(username || '').trim().toLowerCase() + '@' + tbDomain();
+}
+
+function tbIsConfigured() {
+  const url = String(TB_CFG.SUPABASE_URL || '').trim();
+  const key = String(TB_CFG.SUPABASE_ANON_KEY || '').trim();
+  if (!/^https:\/\/\S+$/i.test(url) || /YOUR|여기에|붙여/i.test(url)) return false;
+  if (key.length < 20 || /YOUR|여기에|붙여/i.test(key)) return false;
+  return true;
+}
+
+function tbShowSetupBanner(html) {
+  const banner = document.getElementById('setupBanner');
+  const main = document.getElementById('authMain');
+  if (banner) { banner.innerHTML = html; banner.style.display = 'block'; }
+  if (main) main.style.display = 'none';
+}
+
+function showAuthMsg(text, kind) {
+  const el = document.getElementById('authMsg');
+  if (!el) return;
+  if (!text) { el.className = 'auth-msg'; el.textContent = ''; return; }
+  el.className = 'auth-msg show ' + (kind || 'err');
+  el.textContent = text;
+}
+
+function switchAuthTab(tab) {
+  const isLogin = tab === 'login';
+  const tl = document.getElementById('authTabLogin');
+  const ts = document.getElementById('authTabSignup');
+  if (tl) tl.classList.toggle('active', isLogin);
+  if (ts) ts.classList.toggle('active', !isLogin);
+  const lf = document.getElementById('authLoginForm');
+  const sf = document.getElementById('authSignupForm');
+  if (lf) lf.style.display = isLogin ? '' : 'none';
+  if (sf) sf.style.display = isLogin ? 'none' : '';
+  showAuthMsg('', '');
+}
+
+function updatePendingBadge(cnt) {
+  const badge = document.getElementById('pendingBadge');
+  if (!badge) return;
+  const n = Number(cnt || 0);
+  if (n > 0) { badge.textContent = String(n); badge.style.display = 'inline-block'; }
+  else { badge.style.display = 'none'; }
+}
+
+function setSyncState(kind, text) {
+  const line = document.getElementById('syncLine');
+  const dot = document.getElementById('syncDot');
+  const txt = document.getElementById('syncText');
+  if (!line || !dot || !txt) return;
+  line.style.display = 'flex';
+  dot.className = 'sync-dot ' + (kind || 'idle');
+  txt.textContent = text || '';
+}
+
+function setLoadedStatus() {
+  const t = new Date();
+  const hhmm = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+  if (tbIsAdmin()) setSyncState('ok', '공유 대진표 최신 · ' + hhmm + ' 기준 · 수정하면 모든 회원에게 반영돼요');
+  else setSyncState('edit', '✏️ 점수 입력 가능 · 설정 변경은 관리자만 · ' + hhmm + ' 갱신');
+}
+
+function applyAuthUI() {
+  const gate = document.getElementById('authGate');
+  const bar = document.getElementById('authBar');
+  const barUser = document.getElementById('authBarUser');
+  const adminBtn = document.getElementById('btnOpenAdmin');
+  const syncLine = document.getElementById('syncLine');
+
+  if (!currentUser || !currentProfile) {
+    document.body.classList.add('auth-locked');
+    document.body.classList.remove('tb-member');
+    if (gate) gate.classList.remove('hidden');
+    if (bar) bar.style.display = 'none';
+    if (syncLine) syncLine.style.display = 'none';
+    return;
+  }
+
+  document.body.classList.remove('auth-locked');
+  if (gate) gate.classList.add('hidden');
+  if (bar) bar.style.display = 'flex';
+
+  const p = currentProfile;
+  const isAdmin = p.role === 'admin';
+  if (barUser) {
+    barUser.innerHTML = esc(p.name || p.username) + ' <span>(' + esc(p.username) + ')</span>'
+      + (isAdmin ? ' <span>· 관리자</span>' : '');
+  }
+  if (adminBtn) adminBtn.style.display = isAdmin ? '' : 'none';
+
+  // 승인 회원은 점수 입력만 가능, 설정·대진 재생성·기록 삭제는 관리자 전용 (CSS + 안내문)
+  document.body.classList.toggle('tb-member', !isAdmin);
+  const roSetup = document.getElementById('roNoteSetup');
+  const roBracket = document.getElementById('roNoteBracket');
+  const regenBtn = document.getElementById('btnRegenBracket');
+  if (roSetup) roSetup.style.display = isAdmin ? 'none' : '';
+  if (roBracket) roBracket.style.display = isAdmin ? 'none' : '';
+  if (regenBtn) regenBtn.style.display = isAdmin ? '' : 'none';
+}
+
+function clearSessionState() {
+  if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+  syncDirty = false;
+  syncInFlight = false;
+  syncRetryCount = 0;
+  currentUser = null;
+  currentProfile = null;
+  lastRemoteUpdatedAt = null;
+  lastLoadAt = 0;
+  tbBase = null;
+  document.body.classList.remove('tb-member');
+  updatePendingBadge(0);
+}
+
+function translateAuthError(err, mode) {
+  const raw = (err && (err.message || err.error_description || err.msg)) ? String(err.message || err.error_description || err.msg) : '';
+  const msg = raw.toLowerCase();
+  if (!msg) return '요청을 처리하지 못했어요.';
+  if (msg.indexOf('failed to fetch') >= 0 || msg.indexOf('network') >= 0 || msg.indexOf('load failed') >= 0) {
+    return '인터넷 연결을 확인해 주세요. (Supabase 서버에 연결하지 못했어요)';
+  }
+  if (msg.indexOf('invalid login credentials') >= 0 || msg.indexOf('invalid credentials') >= 0) {
+    return '아이디 또는 비밀번호가 맞지 않아요.';
+  }
+  if (msg.indexOf('email not confirmed') >= 0) {
+    return '아직 이메일 확인이 안 된 계정이에요. Supabase에서 Confirm email 설정을 꺼 주세요. (README 3단계)';
+  }
+  if (msg.indexOf('already registered') >= 0 || msg.indexOf('already been registered') >= 0 || msg.indexOf('user already exists') >= 0 || msg.indexOf('duplicate key') >= 0) {
+    return '이미 사용 중이거나 신청된 아이디예요. 다른 아이디를 쓰거나 로그인해 주세요.';
+  }
+  if (msg.indexOf('password should be at least') >= 0 || msg.indexOf('password is too short') >= 0) {
+    return '비밀번호는 6자 이상이어야 해요.';
+  }
+  if (msg.indexOf('unable to validate email') >= 0 || msg.indexOf('invalid email') >= 0 || msg.indexOf('email address') >= 0) {
+    return '아이디(내부 이메일 형식)가 Supabase에서 거부됐어요. config.js의 SYNTHETIC_EMAIL_DOMAIN 값을 바꿔 보세요.';
+  }
+  if (msg.indexOf('rate limit') >= 0 || msg.indexOf('too many requests') >= 0 || msg.indexOf('rate_limit') >= 0) {
+    return '요청이 너무 잦아요. 잠시(1분 정도) 후 다시 시도해 주세요.';
+  }
+  if (msg.indexOf('database error saving new user') >= 0) {
+    return '가입 정보를 저장하지 못했어요. supabase-schema.sql이 Supabase에 제대로 실행됐는지 확인해 주세요.';
+  }
+  if (msg.indexOf('signups not allowed') >= 0) {
+    return '현재 신규 가입이 막혀 있어요. Supabase의 Sign up 설정을 확인해 주세요.';
+  }
+  if (msg.indexOf('jwt') >= 0 || msg.indexOf('apikey') >= 0 || msg.indexOf('api key') >= 0) {
+    return 'Supabase 키가 올바르지 않아요. config.js의 SUPABASE_ANON_KEY를 다시 확인해 주세요. (' + raw + ')';
+  }
+  return raw;
+}
+
+async function tbSignOutSilently() {
+  try { if (supabaseClient) await supabaseClient.auth.signOut(); } catch (e) {}
+  clearSessionState();
+}
+
+/* ---------- 로그인 / 가입 / 로그아웃 ---------- */
+
+async function initAuth() {
+  applyAuthUI();
+  if (!tbIsConfigured()) {
+    tbShowSetupBanner(
+      '<strong>⚙️ Supabase 설정이 아직 비어 있어요</strong>' +
+      '<div>같은 폴더의 <code>config.js</code>에 <code>SUPABASE_URL</code>(https://….supabase.co 형식)과 <code>SUPABASE_ANON_KEY</code>를 넣고 다시 열어 주세요. 순서는 <code>README.md</code> 1~4단계에 그대로 적혀 있어요.</div>' +
+      '<div class="setup-banner-small">· <code>supabase-schema.sql</code>을 Supabase SQL Editor에서 실행했는지도 확인해 주세요.</div>'
+    );
+    return;
+  }
+  if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+    tbShowSetupBanner(
+      '<strong>⚠️ Supabase 라이브러리를 불러오지 못했어요</strong>' +
+      '<div>인터넷 연결을 확인한 뒤 페이지를 새로고침해 주세요. (CDN이 막힌 네트워크라면 README의 FAQ를 참고하세요.)</div>'
+    );
+    return;
+  }
+  try {
+    supabaseClient = window.supabase.createClient(
+      String(TB_CFG.SUPABASE_URL).trim(),
+      String(TB_CFG.SUPABASE_ANON_KEY).trim(),
+      { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }
+    );
+  } catch (e) {
+    tbShowSetupBanner(
+      '<strong>⚠️ Supabase 설정을 읽지 못했어요</strong>' +
+      '<div>' + esc(String(e && e.message ? e.message : e)) + '</div>' +
+      '<div>config.js의 SUPABASE_URL · SUPABASE_ANON_KEY 값을 확인해 주세요.</div>'
+    );
+    return;
+  }
+
+  showAuthMsg('로그인 상태를 확인하는 중…', 'ok');
+  try {
+    const res = await supabaseClient.auth.getSession();
+    const session = res && res.data && res.data.session;
+    if (session && session.user) {
+      await onSignedIn(session.user);
+    } else {
+      showAuthMsg('', '');
+    }
+  } catch (e) {
+    showAuthMsg('', '');
+  }
+}
+
+async function onSignedIn(user) {
+  let prof = null;
+  try {
+    const res = await supabaseClient
+      .from('profiles')
+      .select('user_id, username, name, birth, role, status, created_at, approved_at')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (res.error) throw res.error;
+    prof = res.data;
+  } catch (err) {
+    await tbSignOutSilently();
+    applyAuthUI();
+    showAuthMsg('회원 정보를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.' + (err && err.message ? ' (' + err.message + ')' : ''), 'err');
+    return false;
+  }
+
+  if (!prof) {
+    await tbSignOutSilently();
+    applyAuthUI();
+    showAuthMsg('가입 정보가 없어 로그인할 수 없어요. 회원가입을 다시 신청하거나 관리자에게 문의해 주세요.', 'err');
+    return false;
+  }
+  if (prof.status === 'pending') {
+    await tbSignOutSilently();
+    applyAuthUI();
+    showAuthMsg('관리자 승인 대기 중인 아이디예요. 관리자가 승인하면 로그인할 수 있어요.', 'err');
+    return false;
+  }
+  if (prof.status !== 'approved') {
+    await tbSignOutSilently();
+    applyAuthUI();
+    showAuthMsg('승인이 거절되었거나 이용이 제한된 아이디예요.', 'err');
+    return false;
+  }
+
+  currentUser = user;
+  currentProfile = prof;
+  applyAuthUI();
+
+  if (prof.role === 'admin') refreshPendingCount();
+  await loadSharedState(true);
+  return true;
+}
+
+async function handleLogin(e) {
+  if (e) e.preventDefault();
+  if (!supabaseClient) { showAuthMsg('설정이 아직 끝나지 않았어요. config.js를 먼저 채워 주세요.', 'err'); return false; }
+  const id = document.getElementById('loginId').value.trim().toLowerCase();
+  const pw = document.getElementById('loginPw').value;
+  if (!id || !pw) { showAuthMsg('아이디와 비밀번호를 모두 입력해 주세요.', 'err'); return false; }
+  showAuthMsg('로그인 확인 중…', 'ok');
+  try {
+    const res = await supabaseClient.auth.signInWithPassword({ email: tbSyntheticEmail(id), password: pw });
+    if (res.error) { showAuthMsg(translateAuthError(res.error, 'login'), 'err'); return false; }
+    document.getElementById('loginPw').value = '';
+    showAuthMsg('회원 정보를 확인하는 중…', 'ok');
+    const ok = await onSignedIn(res.data.user);
+    if (ok) showAuthMsg('', '');
+  } catch (err) {
+    showAuthMsg('로그인 중 문제가 생겼어요. 인터넷 연결을 확인해 주세요.', 'err');
+  }
+  return false;
+}
+
+async function handleSignup(e) {
+  if (e) e.preventDefault();
+  if (!supabaseClient) { showAuthMsg('설정이 아직 끝나지 않았어요. config.js를 먼저 채워 주세요.', 'err'); return false; }
+  const id = document.getElementById('signupId').value.trim().toLowerCase();
+  const pw = document.getElementById('signupPw').value;
+  const pw2 = document.getElementById('signupPw2').value;
+  const name = document.getElementById('signupName').value.trim();
+  const birth = document.getElementById('signupBirth').value.trim();
+
+  if (!/^[a-z0-9_-]{3,20}$/.test(id)) {
+    showAuthMsg('아이디는 영문 소문자·숫자·밑줄(_)·하이픈(-) 3~20자로 입력해 주세요.', 'err');
+    return false;
+  }
+  if (pw.length < 6) {
+    showAuthMsg('비밀번호는 6자 이상 입력해 주세요.', 'err');
+    return false;
+  }
+  if (pw !== pw2) {
+    showAuthMsg('비밀번호 확인이 일치하지 않아요.', 'err');
+    return false;
+  }
+  if (name.length < 2) {
+    showAuthMsg('이름을 정확히 입력해 주세요.', 'err');
+    return false;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birth)) {
+    showAuthMsg('생년월일을 선택해 주세요.', 'err');
+    return false;
+  }
+
+  showAuthMsg('가입 신청 보내는 중…', 'ok');
+  try {
+    const res = await supabaseClient.auth.signUp({
+      email: tbSyntheticEmail(id),
+      password: pw,
+      options: { data: { username: id, name: name, birth: birth } }
+    });
+    if (res.error) { showAuthMsg(translateAuthError(res.error, 'signup'), 'err'); return false; }
+    // Confirm email이 꺼져 있으면 가입 직후 세션이 바로 생겨요 → 승인 전에는 못 들어오게 즉시 로그아웃
+    if (res.data && res.data.session) {
+      try { await supabaseClient.auth.signOut(); } catch (e2) {}
+    }
+    document.getElementById('authSignupForm').reset();
+    switchAuthTab('login');
+    const loginIdEl = document.getElementById('loginId');
+    if (loginIdEl) loginIdEl.value = id;
+    showAuthMsg('가입 신청이 접수되었어요! 관리자 승인 후 로그인할 수 있어요.', 'ok');
+  } catch (err) {
+    showAuthMsg('가입 신청 중 문제가 생겼어요. 인터넷 연결을 확인해 주세요.', 'err');
+  }
+  return false;
+}
+
+async function handleLogout() {
+  try { if (supabaseClient) await supabaseClient.auth.signOut(); } catch (e) {}
+  closeAdminModal();
+  clearSessionState();
+  applySharedState({});   // 이 기기에 남아 있던 공유 데이터 표시를 기본값으로 되돌림 (원본은 Supabase에 있음)
+  applyAuthUI();
+  switchAuthTab('login');
+  showAuthMsg('로그아웃했어요.', 'ok');
+}
+
+/* ---------- 공유 상태 불러오기 / 적용 ---------- */
+
+async function fetchRemoteState() {
+  const res = await supabaseClient
+    .from('bracket_state')
+    .select('data, updated_at')
+    .eq('id', TB_STATE_ID)
+    .maybeSingle();
+  if (res.error) throw res.error;
+  return res.data;
+}
+
+function hasSharedContent(r) {
+  if (!r || typeof r !== 'object') return false;
+  if (Array.isArray(r.players) && r.players.length) return true;
+  if (Array.isArray(r.bracket) && r.bracket.length) return true;
+  if (Array.isArray(r.history) && r.history.length) return true;
+  if (r.constraints && (((r.constraints.personal || []).length) || ((r.constraints.pairs || []).length))) return true;
+  return !!r.savedAt;
+}
+
+function tbSnapshot() {
+  try {
+    return JSON.parse(JSON.stringify({ cfg: cfg, players: players, bracket: bracket, history: history, constraints: constraints }));
+  } catch (e) { return null; }
+}
+
+function writeLocalMirror() {
+  try {
+    localStorage.setItem(K_CFG, JSON.stringify(cfg));
+    localStorage.setItem(K_PLAYERS, JSON.stringify(players));
+    localStorage.setItem(K_BRACKET, JSON.stringify(bracket));
+    localStorage.setItem(K_HISTORY, JSON.stringify(history));
+    localStorage.setItem(K_CONSTRAINTS, JSON.stringify(constraints));
+  } catch (e) {}
+}
+
+function applySharedState(remote) {
+  applyingRemote = true;
+  try {
+    const r = (remote && typeof remote === 'object') ? remote : {};
+    const c = (r.cfg && typeof r.cfg === 'object') ? r.cfg : {};
+    cfg = Object.assign({ courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', genderMode: 'any' }, c);
+    players = Array.isArray(r.players) ? r.players.filter(p => p && typeof p === 'object').map(p => Object.assign({}, p)) : [];
+    bracket = Array.isArray(r.bracket) ? r.bracket : [];
+    history = Array.isArray(r.history) ? r.history : [];
+    const cs = (r.constraints && typeof r.constraints === 'object') ? r.constraints : {};
+    constraints = {
+      personal: Array.isArray(cs.personal) ? cs.personal.filter(x => x && x.pid).map(x => Object.assign({}, x, { games: Math.max(1, parseInt(x.games, 10) || 1) })) : [],
+      pairs: Array.isArray(cs.pairs) ? cs.pairs.filter(x => x && x.a && x.b).map(x => Object.assign({}, x, { games: Math.max(1, parseInt(x.games, 10) || 1) })) : []
+    };
+    players.forEach((p, i) => { if (!p.gender) p.gender = i % 2 === 0 ? 'M' : 'F'; });
+    syncPlayerCount();
+    sanitizeConstraints();
+    writeLocalMirror();
+    refreshGrades();
+    renderSetup();
+    renderBracket();
+    renderStandings();
+  } catch (e) {
+    console.warn('[tb] applySharedState failed:', e);
+  } finally {
+    applyingRemote = false;
+  }
+}
+
+// 승인 상태가 도중에 해제(차단)됐는지 가볍게 확인 (bracket_state 조회가 비었을 때만 호출)
+async function tbRecheckOwnProfile() {
+  try {
+    const res = await supabaseClient.from('profiles').select('role, status').eq('user_id', currentUser.id).maybeSingle();
+    if (res.error) return true;          // 네트워크 오류 등은 일단 유지
+    const p = res.data;
+    if (!p || p.status !== 'approved') return false;
+    if (currentProfile) { currentProfile.role = p.role; currentProfile.status = p.status; }
+    return true;
+  } catch (e) { return true; }
+}
+
+async function loadSharedState(isInitial) {
+  if (!currentUser || !currentProfile) return;
+  const isAdmin = tbIsAdmin();
+  if (isInitial) setSyncState('loading', '공유 대진표를 불러오는 중…');
+  try {
+    const row = await fetchRemoteState();
+    lastLoadAt = Date.now();
+    // id=1 행이 안 보이면: (a) 시드가 없는 경우이거나 (b) 승인이 도중에 해제된 경우
+    if (!row && !isInitial) {
+      const stillOk = await tbRecheckOwnProfile();
+      if (!stillOk) {
+        await tbSignOutSilently();
+        applyAuthUI();
+        switchAuthTab('login');
+        showAuthMsg('승인이 해제되었거나 이용이 제한된 아이디예요.', 'err');
+        return;
+      }
+    }
+    const remoteTime = row ? row.updated_at : null;
+    const remote = (row && row.data && typeof row.data === 'object') ? row.data : {};
+    const unchanged = !isInitial && !!remoteTime && remoteTime === lastRemoteUpdatedAt;
+    if (!unchanged) {
+      if (hasSharedContent(remote)) {
+        applySharedState(remote);
+      } else if (!isInitial || !isAdmin) {
+        // 아직 관리자가 아무것도 저장하지 않은 상태 → 기본값으로 시작
+        // (관리자가 처음 로그인할 때는 이 기기에 남아 있는 상태를 그대로 둔다)
+        applySharedState({});
+      }
+      lastRemoteUpdatedAt = remoteTime;
+      tbBase = tbSnapshot();
+    }
+    setLoadedStatus();
+  } catch (err) {
+    setSyncState('error', '공유 대진표를 불러오지 못했어요 — ' + (err && err.message ? err.message : '네트워크 오류'));
+  }
+}
+
+function tbUserBusyTyping() {
+  const a = document.activeElement;
+  if (!a || a === document.body) return false;
+  const tag = (a.tagName || '').toUpperCase();
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+}
+
+async function manualRefreshState() {
+  if (!currentUser || !currentProfile) return;
+  if (syncTimer || syncInFlight || syncDirty) {
+    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+    syncRetryCount = 0;
+    await flushSync();
+    return;
+  }
+  await loadSharedState(false);
+  if (tbIsAdmin()) refreshPendingCount();
+}
+
+/* ---------- 공유 상태 저장 (관리자 + 승인 회원 모두 가능) ---------- */
+
+function queueSync() {
+  if (applyingRemote) return;
+  if (!currentUser || !currentProfile) return;   // 로그인 전에는 로컬에만 저장
+  syncDirty = true;
+  syncRetryCount = 0;
+  setSyncState('saving', '저장 중…');
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(function () { syncTimer = null; flushSync(); }, TB_SYNC_DEBOUNCE_MS);
+}
+
+function buildSharedPayload() {
+  return {
+    v: 1,
+    cfg: cfg,
+    players: players,
+    bracket: bracket,
+    history: history,
+    constraints: constraints,
+    savedAt: new Date().toISOString(),
+    savedBy: (currentProfile && currentProfile.username) || null
+  };
+}
+
+async function flushSync() {
+  if (!currentUser || !currentProfile) return;
+  if (syncInFlight) { syncDirty = true; return; }
+  syncInFlight = true;
+  try {
+    // 1) 그 사이 다른 사람이 저장했으면 → 점수·기록을 3-way 병합해서 덮어쓰지 않게
+    let payload = buildSharedPayload();
+    try {
+      const row = await fetchRemoteState();
+      if (row && row.updated_at && lastRemoteUpdatedAt && row.updated_at !== lastRemoteUpdatedAt && hasSharedContent(row.data)) {
+        payload = mergeWithRemote(row.data, payload);
+      }
+    } catch (eRead) { /* 읽기 실패 시 로컬 그대로 저장 시도 */ }
+
+    // 2) id = 1 행에 upsert (updated_by = 지금 로그인한 회원)
+    const res = await supabaseClient
+      .from('bracket_state')
+      .upsert({
+        id: TB_STATE_ID,
+        data: payload,
+        updated_at: new Date().toISOString(),
+        updated_by: currentUser.id
+      }, { onConflict: 'id' })
+      .select('updated_at')
+      .maybeSingle();
+    if (res.error) throw res.error;
+
+    lastRemoteUpdatedAt = (res.data && res.data.updated_at) || new Date().toISOString();
+    syncDirty = false;
+    syncRetryCount = 0;
+
+    // 다른 사람이 바꾼 내용이 병합됐으면 이 화면에도 반영
+    const mergedDiffers = JSON.stringify(payload.cfg) !== JSON.stringify(cfg)
+      || JSON.stringify(payload.players) !== JSON.stringify(players)
+      || JSON.stringify(payload.bracket) !== JSON.stringify(bracket)
+      || JSON.stringify(payload.history) !== JSON.stringify(history)
+      || JSON.stringify(payload.constraints) !== JSON.stringify(constraints);
+    if (mergedDiffers) applySharedState(payload);
+    tbBase = tbSnapshot();
+
+    const t = new Date();
+    const hhmm = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+    setSyncState('saved', '✅ 저장 완료 · ' + hhmm + ' · 모든 회원에게 반영돼요');
+  } catch (err) {
+    syncRetryCount++;
+    const msg = (err && err.message) ? err.message : '네트워크 오류';
+    if (syncRetryCount <= 2) {
+      setSyncState('saving', '저장 재시도 중… (' + msg + ')');
+      if (syncTimer) clearTimeout(syncTimer);
+      syncTimer = setTimeout(function () { syncTimer = null; flushSync(); }, 2500);
+    } else {
+      syncDirty = true;
+      setSyncState('error', '⚠️ 저장하지 못했어요: ' + msg + ' — 다음 수정 때 다시 시도해요');
+    }
+  } finally {
+    syncInFlight = false;
+  }
+}
+
+function mergeWithRemote(remoteData, localPayload) {
+  try {
+    const base = tbBase || {};
+    const out = { v: 1 };
+    ['cfg', 'players', 'constraints'].forEach(function (k) {
+      const localChanged = JSON.stringify(localPayload[k]) !== JSON.stringify(base[k]);
+      out[k] = (localChanged || remoteData[k] === undefined) ? localPayload[k] : remoteData[k];
+    });
+    const bBase = JSON.stringify(base.bracket);
+    const bLocal = JSON.stringify(localPayload.bracket);
+    const bRemote = JSON.stringify(remoteData.bracket);
+    if (bLocal === bBase) out.bracket = Array.isArray(remoteData.bracket) ? remoteData.bracket : [];
+    else if (bRemote === bBase) out.bracket = localPayload.bracket;
+    else out.bracket = mergeBracketScores(remoteData.bracket, localPayload.bracket, base.bracket);
+
+    out.history = mergeHistory(
+      Array.isArray(remoteData.history) ? remoteData.history : [],
+      Array.isArray(localPayload.history) ? localPayload.history : [],
+      Array.isArray(base.history) ? base.history : []
+    );
+    out.savedAt = localPayload.savedAt;
+    out.savedBy = localPayload.savedBy;
+    return out;
+  } catch (e) {
+    return localPayload;
+  }
+}
+
+// 대진 구조(팀 구성)가 같으면: 내가 바꾼 점수는 내 것, 내가 안 바꾼 점수는 상대 것을 유지
+function mergeBracketScores(remoteB, localB, baseB) {
+  if (!Array.isArray(remoteB) || !Array.isArray(localB) || remoteB.length !== localB.length) return localB;
+  const sameIds = function (a, b) { return JSON.stringify(a || []) === JSON.stringify(b || []); };
+  for (let r = 0; r < localB.length; r++) {
+    const lm = (localB[r] && localB[r].matches) || [];
+    const rm = (remoteB[r] && remoteB[r].matches) || [];
+    if (lm.length !== rm.length) return localB;
+    for (let m = 0; m < lm.length; m++) {
+      if (!sameIds(lm[m].teamA, rm[m].teamA) || !sameIds(lm[m].teamB, rm[m].teamB)) return localB; // 대진이 바뀐 경우 → 로컬 우선
+    }
+  }
+  const baseArr = Array.isArray(baseB) ? baseB : [];
+  return localB.map(function (rnd, r) {
+    const outRnd = Object.assign({}, rnd);
+    outRnd.matches = ((rnd && rnd.matches) || []).map(function (m, mi) {
+      const rm = (remoteB[r] && remoteB[r].matches && remoteB[r].matches[mi]) || {};
+      const bm = (baseArr[r] && baseArr[r].matches && baseArr[r].matches[mi]) || {};
+      const outM = Object.assign({}, m);
+      ['sA', 'sB'].forEach(function (side) {
+        const lv = (m[side] === undefined || m[side] === null) ? '' : String(m[side]);
+        const bv = (bm[side] === undefined || bm[side] === null) ? '' : String(bm[side]);
+        if (lv === bv && rm[side] !== undefined) outM[side] = rm[side];
+      });
+      return outM;
+    });
+    return outRnd;
+  });
+}
+
+function mergeHistory(remoteH, localH, baseH) {
+  const baseMap = {};
+  baseH.forEach(function (h) { if (h && h.date) baseMap[h.date] = JSON.stringify(h); });
+  const rMap = {};
+  remoteH.forEach(function (h) { if (h && h.date) rMap[h.date] = h; });
+  const localDates = {};
+  localH.forEach(function (h) { if (h && h.date) localDates[h.date] = true; });
+  const outMap = {};
+
+  localH.forEach(function (h) {
+    if (!h || !h.date) return;
+    const changedLocally = JSON.stringify(h) !== (baseMap[h.date] || '');
+    if (changedLocally || !rMap[h.date]) outMap[h.date] = h;
+    else outMap[h.date] = rMap[h.date];
+  });
+  Object.keys(rMap).forEach(function (d) {
+    if (outMap[d]) return;
+    // 로컬에서 지운 날짜: 원격이 그대로면 삭제 유지, 원격이 바뀌었으면 원격 유지
+    if (!localDates[d] && baseMap[d] !== undefined && JSON.stringify(rMap[d]) === baseMap[d]) return;
+    outMap[d] = rMap[d];
+  });
+  return Object.keys(outMap).map(function (d) { return outMap[d]; })
+    .sort(function (x, y) { return String(y.date).localeCompare(String(x.date)); });
+}
+
+/* ---------- 관리자: 회원 승인 · 관리 모달 ---------- */
+
+function fmtKstDateTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso);
+  const p2 = function (n) { return String(n).padStart(2, '0'); };
+  return d.getFullYear() + '.' + p2(d.getMonth() + 1) + '.' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+}
+
+async function refreshPendingCount() {
+  if (!tbIsAdmin()) return;
+  try {
+    const res = await supabaseClient
+      .from('profiles')
+      .select('user_id', { count: 'exact', head: true })
+      .eq('status', 'pending');
+    if (res.error) throw res.error;
+    updatePendingBadge(res.count || 0);
+  } catch (e) { /* 배지 갱신 실패는 조용히 무시 */ }
+}
+
+async function openAdminModal() {
+  if (!tbIsAdmin()) return;
+  document.getElementById('adminModal').classList.add('open');
+  await renderAdminModal();
+}
+
+function closeAdminModal() {
+  const m = document.getElementById('adminModal');
+  if (m) m.classList.remove('open');
+}
+
+function adminModalError(err) {
+  const body = document.getElementById('adminModalBody');
+  if (!body) return;
+  const m = document.createElement('div');
+  m.className = 'adm-mini-msg err';
+  m.style.marginBottom = '8px';
+  m.textContent = (err && err.message) ? err.message : '요청을 처리하지 못했어요.';
+  body.prepend(m);
+}
+
+async function renderAdminModal() {
+  const body = document.getElementById('adminModalBody');
+  if (!body) return;
+  if (!tbIsAdmin()) { body.innerHTML = '<div class="adm-empty">관리자만 볼 수 있어요.</div>'; return; }
+  body.innerHTML = '<div class="adm-empty">불러오는 중…</div>';
+
+  let users = [];
+  try {
+    const res = await supabaseClient
+      .from('profiles')
+      .select('user_id, username, name, birth, role, status, created_at, approved_at')
+      .order('created_at', { ascending: false });
+    if (res.error) throw res.error;
+    users = res.data || [];
+  } catch (err) {
+    body.innerHTML = '<div class="adm-empty">목록을 불러오지 못했어요. ' + esc(err && err.message ? err.message : '') + '</div>';
+    return;
+  }
+
+  const pending = users.filter(function (u) { return u.status === 'pending'; });
+  const approved = users.filter(function (u) { return u.status === 'approved'; });
+  const rejected = users.filter(function (u) { return u.status === 'rejected'; });
+  updatePendingBadge(pending.length);
+
+  const rowHtml = function (u, btns) {
+    const isMe = currentProfile && u.user_id === currentProfile.user_id;
+    return `
+    <div class="adm-item">
+      <div class="adm-item-info">
+        <div class="adm-item-name">${esc(u.name || u.username)} (${esc(u.username)})${u.role === 'admin' ? ' <span class="adm-role-tag">관리자</span>' : ''}${isMe ? ' <span class="adm-role-tag me">나</span>' : ''}</div>
+        <div class="adm-item-meta">${u.birth ? '생년월일 ' + esc(u.birth) : '생년월일 미입력'}${u.created_at ? ' · 신청 ' + esc(fmtKstDateTime(u.created_at)) : ''}</div>
+      </div>
+      <div class="adm-item-btns">${btns}</div>
+    </div>`;
+  };
+
+  body.innerHTML = `
+    <div class="adm-sec">
+      <div class="adm-sec-title"><span>승인 대기</span><span>${pending.length}명</span></div>
+      ${pending.length ? pending.map(function (u) { return rowHtml(u, `
+        <button type="button" class="adm-btn approve" onclick="setMemberStatus('${esc(u.user_id)}','approved')">승인</button>
+        <button type="button" class="adm-btn danger" onclick="setMemberStatus('${esc(u.user_id)}','rejected')">거절</button>
+      `); }).join('') : '<div class="adm-empty">승인 대기 중인 아이디가 없어요.</div>'}
+    </div>
+
+    <div class="adm-sec">
+      <div class="adm-sec-title"><span>승인된 회원</span><span>${approved.length}명</span></div>
+      ${approved.length ? approved.map(function (u) {
+        if (u.role === 'admin' || (currentProfile && u.user_id === currentProfile.user_id)) {
+          return rowHtml(u, '<span class="adm-item-meta">관리자 계정</span>');
+        }
+        return rowHtml(u, `
+        <button type="button" class="adm-btn" onclick="setMemberStatus('${esc(u.user_id)}','rejected')">차단</button>
+        <button type="button" class="adm-btn danger" onclick="deleteMember('${esc(u.user_id)}')">삭제</button>
+      `);
+      }).join('') : '<div class="adm-empty">아직 승인된 회원이 없어요.</div>'}
+    </div>
+
+    <div class="adm-sec">
+      <div class="adm-sec-title"><span>거절 · 차단됨</span><span>${rejected.length}명</span></div>
+      ${rejected.length ? rejected.map(function (u) { return rowHtml(u, `
+        <button type="button" class="adm-btn approve" onclick="setMemberStatus('${esc(u.user_id)}','approved')">승인</button>
+        <button type="button" class="adm-btn danger" onclick="deleteMember('${esc(u.user_id)}')">삭제</button>
+      `); }).join('') : '<div class="adm-empty">거절·차단된 회원이 없어요.</div>'}
+    </div>
+
+    <div class="adm-sec">
+      <button type="button" class="auth-btn" style="min-height:40px;font-size:13px;background:var(--surface-2);color:var(--text);border:1px solid var(--border);margin-top:0" onclick="renderAdminModal()">🔄 목록 새로고침</button>
+      <div class="adm-note">삭제는 회원 명단(<code>profiles</code>)에서만 지워요. 로그인 계정(auth.users)까지 완전히 없애거나 삭제한 회원을 다시 받으려면 Supabase 대시보드 → Authentication → Users에서 같은 아이디를 지워 주세요.</div>
+    </div>
+  `;
+}
+
+async function setMemberStatus(userId, status) {
+  if (!tbIsAdmin() || !userId) return;
+  try {
+    const patch = { status: status };
+    if (status === 'approved') patch.approved_at = new Date().toISOString();
+    const res = await supabaseClient.from('profiles').update(patch).eq('user_id', userId);
+    if (res.error) throw res.error;
+    await renderAdminModal();
+  } catch (err) {
+    adminModalError(err);
+  }
+}
+
+async function deleteMember(userId) {
+  if (!tbIsAdmin() || !userId) return;
+  let ok = true;
+  try {
+    ok = window.confirm('이 회원을 명단에서 삭제할까요?\n삭제하면 이 아이디로는 더 이상 로그인할 수 없어요. 되돌릴 수 없어요.');
+  } catch (e) { ok = true; }
+  if (!ok) return;
+  try {
+    const res = await supabaseClient.from('profiles').delete().eq('user_id', userId);
+    if (res.error) throw res.error;
+    await renderAdminModal();
+  } catch (err) {
+    adminModalError(err);
+  }
+}
+
+/* ---------- 자동 새로고침 (탭으로 돌아왔을 때 · 45초마다) ---------- */
+
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden || !currentUser || !currentProfile) return;
+  if (syncTimer || syncInFlight || syncDirty) return;   // 아직 저장 중인 변경이 있으면 flushSync가 병합 처리
+  if (tbUserBusyTyping()) return;                       // 입력 중에는 화면을 다시 그리지 않음
+  if (Date.now() - lastLoadAt < 5000) return;
+  loadSharedState(false);
+  if (tbIsAdmin()) refreshPendingCount();
+});
+
+setInterval(function () {
+  if (document.hidden || !currentUser || !currentProfile) return;
+  if (syncTimer || syncInFlight || syncDirty) return;
+  if (tbUserBusyTyping()) return;
+  if (Date.now() - lastLoadAt < 30000) return;
+  loadSharedState(false);
+  if (tbIsAdmin()) refreshPendingCount();
+}, 45000);
+
+initAuth();
+</script>
+</body>
+</html>
