@@ -1615,6 +1615,12 @@
   /* 승인 회원 화면에는 대진 조건(지정 페어·개인별 경기 수·조건 충족 상태) 배너를 절대 보여 주지 않는다 (CSS + JS 이중 차단) */
   body.tb-member #constraintStatus { display: none !important; }
   body.tb-member #consecByeWarn { display: none !important; }
+  /* 승인 회원(임시 대진수정 권한 포함) 화면의 대진표(#panel-bracket)에서는 선수 레벨·등급 표시(S / A / B / C / 신규)를 절대 보여 주지 않는다 (CSS + JS 이중 차단) */
+  body.tb-member #panel-bracket .grade-badge,
+  body.tb-member #panel-bracket .grade-dot,
+  body.tb-member #panel-bracket .p-grade,
+  body.tb-member #panel-bracket .p-grade-meta,
+  body.tb-member #panel-bracket .team-lv { display: none !important; }
   body.tb-member #historyList button { display: none; }
   /* 임시 대진수정 권한(관리자가 부여 → 회수 전까지) — 승인 회원(body.tb-member) 화면에서
      자리 바꾸기(swapBar · p-chip 클릭)와 연속 대기 경고만 다시 허용한다.
@@ -3868,7 +3874,7 @@ function isSwapSel(rIdx, loc, mIdx, side, pIdx) {
 function renderTeamChips(team, rIdx, mIdx, side) {
   return team.map((p, pIdx) => `
     <span class="p-chip ${isSwapSel(rIdx, 'team', mIdx, side, pIdx) ? 'selected' : ''}" onclick="pickSwap(${rIdx},'team',${mIdx},'${side}',${pIdx})">
-      <span class="g-dot ${p.gender}">${p.gender === 'M' ? '남' : '여'}</span>${esc(p.name)}${gradeBadgeForName(p.name, 'sm')}
+      <span class="g-dot ${p.gender}">${p.gender === 'M' ? '남' : '여'}</span>${esc(p.name)}${bracketGradeBadgeForName(p.name, 'sm')}
     </span>
   `).join('');
 }
@@ -4146,7 +4152,7 @@ function renderBracket() {
           ? `<div class="bye-list"><span class="bye-chip">대기:</span>${rnd.byes.map((id, bIdx) => {
               const p = getPlayer(id);
               const cbFrom = (!isMember && consecInfo.byRound[rnd.round] && consecInfo.byRound[rnd.round][id] != null) ? consecInfo.byRound[rnd.round][id] : null;
-              return `<span class="p-chip ${isSwapSel(rIdx, 'bye', -1, '', bIdx) ? 'selected' : ''}${cbFrom != null ? ' consec-bye' : ''}" onclick="pickSwap(${rIdx},'bye',-1,'',${bIdx})"${cbFrom != null ? ` title="R${cbFrom}→R${rnd.round} 연속 2타임 대기"` : ''}>${cbFrom != null ? '<span class="cb-chip-tag">⚠️</span>' : ''}<span class="g-dot ${p.gender}">${p.gender === 'M' ? '남' : '여'}</span>${esc(p.name)}${gradeBadgeForName(p.name, 'sm')}</span>`;
+              return `<span class="p-chip ${isSwapSel(rIdx, 'bye', -1, '', bIdx) ? 'selected' : ''}${cbFrom != null ? ' consec-bye' : ''}" onclick="pickSwap(${rIdx},'bye',-1,'',${bIdx})"${cbFrom != null ? ` title="R${cbFrom}→R${rnd.round} 연속 2타임 대기"` : ''}>${cbFrom != null ? '<span class="cb-chip-tag">⚠️</span>' : ''}<span class="g-dot ${p.gender}">${p.gender === 'M' ? '남' : '여'}</span>${esc(p.name)}${bracketGradeBadgeForName(p.name, 'sm')}</span>`;
             }).join('')}</div>`
           : '<span class="bye-chip">전원 출전</span>'}
       </div>
@@ -4637,6 +4643,12 @@ function gradeBadgeHtml(key, extraCls) {
 
 function gradeBadgeForName(name, extraCls) {
   return gradeBadgeHtml(gradeKeyOf(name), extraCls);
+}
+
+// 대진표(#panel-bracket · 경기 카드 선수 칩·대기 칩) 전용 등급 배지 — 승인 회원(임시 대진수정 권한 포함, body.tb-member)에게는 DOM 자체를 만들지 않는다
+function bracketGradeBadgeForName(name, extraCls) {
+  if (document.body.classList.contains('tb-member')) return '';
+  return gradeBadgeForName(name, extraCls);
 }
 
 function pdMatchSig(tA, tB, sA, sB) {
