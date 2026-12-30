@@ -1954,6 +1954,34 @@ const MODE_LABEL = { balance: '⚖️ 밸런스', tier: '🎯 비슷끼리', ran
 //  · MM vs FF(팀만 같은 성별)나 3:1 잡복처럼 혼복·남복·여복 어디에도 안 맞는 매치: 강하게 감점
 const GENDER_BOTH_PREF_PENALTY = 12;
 const GENDER_BOTH_INVALID_PENALTY = 60;
+// 복식 '남남 vs 여여'(또는 '여여 vs 남남') 대진은 모든 성별 매칭 모드에서 하드 금지.
+// 지정 페어 충돌로 도저히 피할 수 없을 때만 이 큰 페널티로 건수를 최소화한다.
+const MM_VS_FF_PENALTY = 100000;
+// 복식 매치의 두 팀이 '남남 vs 여여' / '여여 vs 남남'인지 (팀 순서 무관)
+function isMmVsFf(tA, tB, byId) {
+  if (!Array.isArray(tA) || !Array.isArray(tB) || tA.length !== 2 || tB.length !== 2) return false;
+  function g(id) {
+    if (byId && byId[id]) return byId[id].gender;
+    if (typeof players !== 'undefined' && players) {
+      for (let i = 0; i < players.length; i++) if (players[i].id === id) return players[i].gender;
+    }
+    return '';
+  }
+  const a0 = g(tA[0]), a1 = g(tA[1]), b0 = g(tB[0]), b1 = g(tB[1]);
+  const aMM = a0 === 'M' && a1 === 'M', aFF = a0 === 'F' && a1 === 'F';
+  const bMM = b0 === 'M' && b1 === 'M', bFF = b0 === 'F' && b1 === 'F';
+  return (aMM && bFF) || (aFF && bMM);
+}
+// 매치 배열([teamA, teamB] 목록)에서 남남 vs 여여 매치 건수
+function countMmVsFfMatches(matches, byId) {
+  let n = 0;
+  if (!Array.isArray(matches)) return 0;
+  for (let i = 0; i < matches.length; i++) {
+    const m = matches[i];
+    if (m && isMmVsFf(m[0], m[1], byId)) n++;
+  }
+  return n;
+}
 
 // ===== 등급·성별 매칭 방식 (중복 선택 + 구버전 단일 문자열 호환) =====
 // 새 저장 형식: cfg.matchModes(배열) · cfg.genderModes(배열)
@@ -2915,6 +2943,8 @@ function generateBracket(goTab) {
     }
 
     if (doubles) {
+      // 하드 금지: 남남(MM) vs 여여(FF) 대진은 어떤 성별 매칭 모드에서도 만들지 않는다
+      if (isMmVsFf(tA, tB, byId)) score += MM_VS_FF_PENALTY;
       let mA = 0, mB = 0;
       if (byId[tA[0]].gender === 'M') mA++;
       if (byId[tA[1]].gender === 'M') mA++;
@@ -3073,9 +3103,17 @@ function generateBracket(goTab) {
       }
       return { matches: matches, score: score };
     }
+    // 남남 vs 여여 매치가 0건인 배치만 정식 후보로 채택한다(하드 금지).
+    // 모든 배치가 남남 vs 여여를 피할 수 없을 때만(지정 페어 충돌 등) 건수가 가장 적은 배치를 폴백으로 보관한다.
+    let fallbackMatches = null, fallbackScore = Infinity, fallbackMm = Infinity;
     function consider(matches) {
       const res = evaluateFormation(matches);
-      if (res.score < bestScore) { bestScore = res.score; bestMatches = res.matches; }
+      const mm = countMmVsFfMatches(res.matches, byId);
+      if (mm === 0) {
+        if (res.score < bestScore) { bestScore = res.score; bestMatches = res.matches; }
+      } else if (mm < fallbackMm || (mm === fallbackMm && res.score < fallbackScore)) {
+        fallbackMm = mm; fallbackScore = res.score; fallbackMatches = res.matches;
+      }
     }
 
     for (let f = 0; f < formations; f++) {
@@ -3108,8 +3146,9 @@ function generateBracket(goTab) {
         if (ga) consider(ga);
       }
     }
-    if (!bestMatches) return null;
-    return { matches: bestMatches, score: bestScore };
+    if (bestMatches) return { matches: bestMatches, score: bestScore };
+    if (fallbackMatches) return { matches: fallbackMatches, score: fallbackScore, mmFallback: fallbackMm };   // 불가피 폴백(페어 조건 충돌)
+    return null;
   }
   // relaxConsec=false: 연속 2타임 휴식 금지를 강제 규칙으로 적용
   // relaxConsec=true : 강제 규칙을 풀고 소프트 가중치(restStreak*100)로만 억제하는 완화 단계
@@ -3120,6 +3159,7 @@ function generateBracket(goTab) {
     const roundsOut = [];
     let totalPenalty = 0;
     let consecByeCount = 0;
+    let mmVsFfCount = 0;
 
     for (let r = 1; r <= R; r++) {
       const remRounds = R - r + 1;
@@ -3270,6 +3310,8 @@ function generateBracket(goTab) {
       // 5) 팀·코트 배정
       const arr = arrangeRound(activeIds, selectedPairs, partnerHist, oppHist, matchHist, r);
       if (!arr) return null;
+      const arrMm = countMmVsFfMatches(arr.matches, byId);
+      if (arrMm > 0) { mmVsFfCount += arrMm; totalPenalty += arrMm * MM_VS_FF_PENALTY; }   // 불가피 폴백: 건수 최소화용 큰 페널티
 
       // 6) 확정 반영
       for (const id of activeIds) { rem[id]--; restStreak[id] = 0; }
@@ -3328,14 +3370,18 @@ function generateBracket(goTab) {
       const d = Math.abs((pairCount[c.key] || 0) - c.games);
       if (d > 0) { pairMiss += d; shortfall += d * 3; }
     }
-    return { bracket: roundsOut, penalty: totalPenalty, shortfall: shortfall, personalMiss: personalMiss, pairMiss: pairMiss, consecByeCount: consecByeCount };
+    return { bracket: roundsOut, penalty: totalPenalty, shortfall: shortfall, personalMiss: personalMiss, pairMiss: pairMiss, consecByeCount: consecByeCount, mmVsFfCount: mmVsFfCount };
   }
 
   // 여러 시드/탐색 시도 중 조건 만족도가 가장 높고 품질이 좋은 대진 채택
   // 후보 비교: ① 연속 2타임 대기 0건 최우선(0건 해가 있으면 연속 대기가 있는 해는 절대 고르지 않음)
   //            ② 조건 미달(shortfall) 최소 ③ 연속 대기 횟수 ④ penalty(밸런스·중복 등 품질)
+  // 후보 비교: ⓪ 남남 vs 여여 0건 최우선(0건 해가 있으면 절대 고르지 않음 · 없으면 건수 최소)
+  //            ① 연속 2타임 대기 0건 최우선(0건 해가 있으면 연속 대기가 있는 해는 절대 고르지 않음)
   function isBetterCandidate(res, cur) {
     if (!cur) return true;
+    const resMm = res.mmVsFfCount || 0, curMm = cur.mmVsFfCount || 0;
+    if (resMm !== curMm) return resMm < curMm;
     const resZero = res.consecByeCount === 0, curZero = cur.consecByeCount === 0;
     if (resZero !== curZero) return resZero;
     if (res.shortfall !== cur.shortfall) return res.shortfall < cur.shortfall;
@@ -3351,7 +3397,7 @@ function generateBracket(goTab) {
     const res = tryAttempt(target, false, false);   // 연속 2타임 휴식 금지(강제)
     if (!res) continue;
     if (isBetterCandidate(res, best)) best = res;
-    if (res.shortfall === 0) {
+    if (res.shortfall === 0 && res.mmVsFfCount === 0) {
       zeroShort++;
       if (pairConds.length && zeroShort >= 6) break;
     }
@@ -3364,7 +3410,7 @@ function generateBracket(goTab) {
     { relaxed: true, relaxConsec: true, onlyWithPairs: false }
   ];
   for (const stage of fallbackStages) {
-    if (best && best.consecByeCount === 0 && (best.shortfall === 0 || !pairConds.length)) break;
+    if (best && best.mmVsFfCount === 0 && best.consecByeCount === 0 && (best.shortfall === 0 || !pairConds.length)) break;
     if (stage.onlyWithPairs && !pairConds.length) continue;
     for (let a = 0; a < 12; a++) {
       const target = buildTargets();
@@ -3372,7 +3418,7 @@ function generateBracket(goTab) {
       const res = tryAttempt(target, stage.relaxed, stage.relaxConsec);
       if (!res) continue;
       if (isBetterCandidate(res, best)) best = res;
-      if (best && best.consecByeCount === 0 && best.shortfall === 0) break;
+      if (best && best.mmVsFfCount === 0 && best.consecByeCount === 0 && best.shortfall === 0) break;
     }
   }
 
