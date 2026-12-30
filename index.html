@@ -1538,6 +1538,8 @@
   body.tb-member #panel-setup > .primary-btn { pointer-events: none; opacity: 0.62; }
   body.tb-member .p-chip { pointer-events: none; cursor: default; }
   body.tb-member #swapBar { display: none !important; }
+  /* 승인 회원 화면에는 대진 조건(지정 페어·개인별 경기 수·조건 충족 상태) 배너를 절대 보여 주지 않는다 (CSS + JS 이중 차단) */
+  body.tb-member #constraintStatus { display: none !important; }
   body.tb-member #historyList button { display: none; }
 </style>
 </head>
@@ -2658,6 +2660,8 @@ function computeConstraintStatus() {
 function renderConstraintStatus() {
   const el = document.getElementById('constraintStatus');
   if (!el) return;
+  // 승인 회원 화면에는 대진 조건(지정 페어·개인별 경기 수·조건 충족 배지)을 아예 그리지 않는다 (DOM에 문구도 넣지 않음 — 관리자 화면만 표시)
+  if (document.body.classList.contains('tb-member')) { el.innerHTML = ''; return; }
   const rows = computeConstraintStatus();
   if (!rows.length) { el.innerHTML = ''; return; }
   const okCount = rows.filter(r => r.ok).length;
@@ -3490,6 +3494,13 @@ function renderBracket() {
         const avgA = ratedA ? (sumA / tA.length).toFixed(1) : '신규';
         const avgB = ratedB ? (sumB / tB.length).toFixed(1) : '신규';
         const gLabel = cfg.type === 'doubles' ? matchTypeLabel(tA, tB) + ' · ' : '';
+        // 승인 회원 화면에는 대진 조건(등급 합·평균 등급·등급 신규)을 DOM에 아예 넣지 않는다 — 실제 편성된 경기 종류(혼복/남복/여복/혼합)만 표시
+        const typeOnlyLabel = cfg.type === 'doubles' ? matchTypeLabel(tA, tB) : '';
+        const courtTopInfo = isMember
+          ? (typeOnlyLabel ? `<span>${typeOnlyLabel}</span>` : '')
+          : `<span>${gLabel}${allNew ? '전원 신규' : ('등급 합 ' + sumA + ' vs ' + sumB)}</span>`;
+        const teamLvA = isMember ? '' : `<div class="team-lv">${ratedA ? ('평균 등급 ' + avgA) : '등급 신규'}</div>`;
+        const teamLvB = isMember ? '' : `<div class="team-lv">${ratedB ? ('평균 등급 ' + avgB) : '등급 신규'}</div>`;
 
         const mk = matchKey(m.teamA, m.teamB);
         const otherMatchRounds = (matchMap[mk] || []).filter(r => r !== rnd.round);
@@ -3513,12 +3524,12 @@ function renderBracket() {
           <div class="court-box ${boxCls}">
             <div class="court-top">
               <span class="court-badge">${m.court}번 코트</span>
-              <span>${gLabel}${allNew ? '전원 신규' : ('등급 합 ' + sumA + ' vs ' + sumB)}</span>
+              ${courtTopInfo}
             </div>
             <div class="match-vs">
               <div class="team-box">
                 <div class="team-players">${renderTeamChips(tA, rIdx, mIdx, 'teamA')}</div>
-                <div class="team-lv">${ratedA ? ('평균 등급 ' + avgA) : '등급 신규'}</div>
+                ${teamLvA}
               </div>
               <div class="vs-col">
                 <span class="vs-txt">VS</span>
@@ -3530,7 +3541,7 @@ function renderBracket() {
               </div>
               <div class="team-box">
                 <div class="team-players">${renderTeamChips(tB, rIdx, mIdx, 'teamB')}</div>
-                <div class="team-lv">${ratedB ? ('평균 등급 ' + avgB) : '등급 신규'}</div>
+                ${teamLvB}
               </div>
             </div>
             ${alertHtml}
