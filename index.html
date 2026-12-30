@@ -687,6 +687,28 @@
   }
   .c-status-note { margin-top: 7px; font-size: 11.5px; color: var(--text-3); line-height: 1.45; }
 
+  /* ---- 연속 2타임 대기 경고 (관리자 화면 전용) ---- */
+  .cb-warn-card {
+    background: var(--surface); border: 1.5px solid rgba(245, 158, 11, 0.6);
+    border-radius: 14px; padding: 10px 13px; margin-bottom: 10px; box-shadow: var(--shadow);
+  }
+  .cb-warn-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 13px; font-weight: 800; color: #b45309; margin-bottom: 6px;
+  }
+  .cb-warn-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cb-warn-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 700; padding: 5px 9px; border-radius: 8px;
+    background: rgba(245, 158, 11, 0.16); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.4);
+  }
+  .cb-warn-note { margin-top: 7px; font-size: 11.5px; color: var(--text-3); line-height: 1.45; }
+  .p-chip.consec-bye { border-color: #f59e0b; background: rgba(245, 158, 11, 0.16); color: #b45309; }
+  .cb-chip-tag { font-size: 10px; font-weight: 800; margin-right: 1px; }
+  @media (prefers-color-scheme: dark) {
+    .cb-warn-head, .cb-warn-badge, .p-chip.consec-bye { color: #fcd34d; }
+  }
+
   /* ---- 통산 누적 승점 : 선수 이름 눌러 상세 보기 ---- */
   .pd-open-hint {
     margin: 0 0 4px;
@@ -1540,6 +1562,7 @@
   body.tb-member #swapBar { display: none !important; }
   /* 승인 회원 화면에는 대진 조건(지정 페어·개인별 경기 수·조건 충족 상태) 배너를 절대 보여 주지 않는다 (CSS + JS 이중 차단) */
   body.tb-member #constraintStatus { display: none !important; }
+  body.tb-member #consecByeWarn { display: none !important; }
   body.tb-member #historyList button { display: none; }
 </style>
 </head>
@@ -1796,6 +1819,7 @@
     </div>
     <div id="revealLockCard"></div>
     <div id="constraintStatus"></div>
+    <div id="consecByeWarn"></div>
     <div class="swap-bar" id="swapBar">선수 두 명을 차례로 누르면 페어·코트·대기를 서로 바꿀 수 있어요</div>
     <div id="bracketBody"></div>
     <div class="card" id="saveDayCard" style="display:none;margin-top:10px;">
@@ -2679,6 +2703,61 @@ function renderConstraintStatus() {
     </div>`;
 }
 
+// 대진표에서 '연속 2타임 이상 대기'한 선수를 찾는다 (라운드별 byes 기준).
+// 반환: { count: 연속 대기가 이어진 횟수(2연속=1, 3연속=2), runs: [{ pid, name, from, to }], byRound: { 라운드: { pid: 시작라운드 } } }
+function analyzeConsecutiveByes(br) {
+  const out = { count: 0, runs: [], byRound: {} };
+  if (!br || !br.length) return out;
+  const byeRounds = {};
+  br.forEach(rnd => {
+    (rnd.byes || []).forEach(id => {
+      if (!byeRounds[id]) byeRounds[id] = [];
+      byeRounds[id].push(rnd.round);
+    });
+  });
+  Object.keys(byeRounds).forEach(id => {
+    const rs = byeRounds[id].slice().sort((a, b) => a - b);
+    let start = rs[0], prev = rs[0];
+    const flush = () => {
+      if (prev > start) {
+        out.count += (prev - start);
+        const name = (getPlayer(id) || {}).name || id;
+        out.runs.push({ pid: id, name: name, from: start, to: prev });
+        for (let rr = start + 1; rr <= prev; rr++) {
+          if (!out.byRound[rr]) out.byRound[rr] = {};
+          out.byRound[rr][id] = start;
+        }
+      }
+    };
+    for (let i = 1; i < rs.length; i++) {
+      if (rs[i] === prev + 1) prev = rs[i];
+      else { flush(); start = prev = rs[i]; }
+    }
+    flush();
+  });
+  out.runs.sort((a, b) => (a.from - b.from) || (a.to - b.to));
+  return out;
+}
+
+function renderConsecByeWarn(info) {
+  const el = document.getElementById('consecByeWarn');
+  if (!el) return;
+  // 승인 회원 화면에는 연속 대기 경고를 DOM에 아예 그리지 않는다 (관리자 화면만 표시)
+  if (document.body.classList.contains('tb-member')) { el.innerHTML = ''; return; }
+  if (!info || !info.runs || !info.runs.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `
+    <div class="cb-warn-card" role="status">
+      <div class="cb-warn-head">
+        <span>⚠️ 연속 2타임 대기 선수가 있어요</span>
+        <span class="sec-sub">${info.runs.length}건</span>
+      </div>
+      <div class="cb-warn-badges">
+        ${info.runs.map(r => `<span class="cb-warn-badge">⚠️ ${esc(r.name)}: R${r.from}→R${r.to} 연속 대기</span>`).join('')}
+      </div>
+      <div class="cb-warn-note">자동 대진은 연속 2타임 대기를 만들지 않아요. 직접 자리를 바꿨거나, 조건상 불가피하게 생긴 경우에만 이 경고가 보여요.</div>
+    </div>`;
+}
+
 function shuffle(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -2986,21 +3065,39 @@ function generateBracket(goTab) {
     if (!bestMatches) return null;
     return { matches: bestMatches, score: bestScore };
   }
-  function tryAttempt(target, relaxed) {
+  // relaxConsec=false: 연속 2타임 휴식 금지를 강제 규칙으로 적용
+  // relaxConsec=true : 강제 규칙을 풀고 소프트 가중치(restStreak*100)로만 억제하는 완화 단계
+  function tryAttempt(target, relaxed, relaxConsec) {
     const rem = {}, restStreak = {}, partnerHist = {}, oppHist = {}, matchHist = {};
     players.forEach(p => { rem[p.id] = target[p.id] || 0; restStreak[p.id] = 0; partnerHist[p.id] = {}; oppHist[p.id] = {}; });
     const pairRem = pairConds.map(c => c.games);
     const roundsOut = [];
     let totalPenalty = 0;
+    let consecByeCount = 0;
 
     for (let r = 1; r <= R; r++) {
       const remRounds = R - r + 1;
+
+      // 0) 연속 2타임 휴식 금지(강제): 아직 라운드가 남았는데 목표 경기 수를 다 채워 버린 선수는
+      //    남은 라운드를 계속 쉬게 되어 연속 대기가 불가피하다 → 이 시도는 버린다.
+      //    직전 라운드에 쉬었는데 남은 경기가 없는 선수도 마찬가지.
+      if (!relaxConsec) {
+        for (const p of players) {
+          if (rem[p.id] <= 0 && (r < R || restStreak[p.id] >= 1)) return null;
+        }
+      }
 
       // 1) 이번 라운드에 채울 페어 조건 선택 (마감이 급한 것부터)
       const mustPlay = {};
       let forcedCount = 0;
       for (const p of players) {
         if (rem[p.id] >= remRounds) { mustPlay[p.id] = true; forcedCount++; }
+      }
+      // 직전 라운드에 쉰 선수(restStreak>=1)가 아직 목표 경기 수가 남아 있으면 이번 라운드에 반드시 출전시킨다
+      if (!relaxConsec) {
+        for (const p of players) {
+          if (!mustPlay[p.id] && restStreak[p.id] >= 1 && rem[p.id] > 0) { mustPlay[p.id] = true; forcedCount++; }
+        }
       }
       if (forcedCount > need) return null;
 
@@ -3062,9 +3159,10 @@ function generateBracket(goTab) {
           pairObl[c.b] = (pairObl[c.b] || 0) + pairRem[i];
         }
       }
+      const restW = relaxConsec ? 100 : 1.6;   // 완화 단계에서도 연속 대기는 훨씬 강하게 억제한다
       optional.sort((a, b) => {
-        const ka = restStreak[a.id] * 1.6 + rem[a.id] + (pairObl[a.id] || 0) * 0.7 + Math.random() * 0.6;
-        const kb = restStreak[b.id] * 1.6 + rem[b.id] + (pairObl[b.id] || 0) * 0.7 + Math.random() * 0.6;
+        const ka = restStreak[a.id] * restW + rem[a.id] + (pairObl[a.id] || 0) * 0.7 + Math.random() * 0.6;
+        const kb = restStreak[b.id] * restW + rem[b.id] + (pairObl[b.id] || 0) * 0.7 + Math.random() * 0.6;
         return kb - ka;
       });
 
@@ -3084,11 +3182,19 @@ function generateBracket(goTab) {
           for (let i = activeIds.length - 1; i >= 0 && !done; i--) {
             const outId = activeIds[i];
             if (forced[outId] || (pairObl[outId] || 0) > 0) continue;
+            if (restStreak[outId] >= 1) continue;   // 직전 라운드에 쉰 선수를 대기로 돌려 2연속 대기를 만들지 않는다
+            // 들어올 대기 선수는 직전 라운드에 쉬었던(restStreak>=1) 선수를 우선 투입한다
+            let pickJ = -1;
             for (let j = 0; j < byeIds.length; j++) {
               const inId = byeIds[j];
               if (byId[inId].gender === byId[outId].gender) continue;
               if (rem[inId] <= 0 || rem[inId] >= remRounds) continue;
-              activeIds[i] = inId; byeIds[j] = outId; done = true; break;
+              if (restStreak[inId] >= 1) { pickJ = j; break; }
+              if (pickJ < 0) pickJ = j;
+            }
+            if (pickJ >= 0) {
+              const inId = byeIds[pickJ];
+              activeIds[i] = inId; byeIds[pickJ] = outId; done = true;
             }
           }
         }
@@ -3121,7 +3227,10 @@ function generateBracket(goTab) {
 
       // 6) 확정 반영
       for (const id of activeIds) { rem[id]--; restStreak[id] = 0; }
-      for (const id of byeIds) restStreak[id]++;
+      for (const id of byeIds) {
+        restStreak[id]++;
+        if (restStreak[id] >= 2) { consecByeCount++; totalPenalty += 1000; }   // 연속 2타임 이상 대기 발생
+      }
       for (const sp of selectedPairs) pairRem[sp.i]--;
 
       const matches = [];
@@ -3173,32 +3282,51 @@ function generateBracket(goTab) {
       const d = Math.abs((pairCount[c.key] || 0) - c.games);
       if (d > 0) { pairMiss += d; shortfall += d * 3; }
     }
-    return { bracket: roundsOut, penalty: totalPenalty, shortfall: shortfall, personalMiss: personalMiss, pairMiss: pairMiss };
+    return { bracket: roundsOut, penalty: totalPenalty, shortfall: shortfall, personalMiss: personalMiss, pairMiss: pairMiss, consecByeCount: consecByeCount };
   }
 
   // 여러 시드/탐색 시도 중 조건 만족도가 가장 높고 품질이 좋은 대진 채택
+  // 후보 비교: ① 연속 2타임 대기 0건 최우선(0건 해가 있으면 연속 대기가 있는 해는 절대 고르지 않음)
+  //            ② 조건 미달(shortfall) 최소 ③ 연속 대기 횟수 ④ penalty(밸런스·중복 등 품질)
+  function isBetterCandidate(res, cur) {
+    if (!cur) return true;
+    const resZero = res.consecByeCount === 0, curZero = cur.consecByeCount === 0;
+    if (resZero !== curZero) return resZero;
+    if (res.shortfall !== cur.shortfall) return res.shortfall < cur.shortfall;
+    if (res.consecByeCount !== cur.consecByeCount) return res.consecByeCount < cur.consecByeCount;
+    return res.penalty < cur.penalty;
+  }
   const maxAttempts = pairConds.length ? 32 : 8;
   let best = null;
   let zeroShort = 0;
   for (let a = 0; a < maxAttempts; a++) {
     const target = buildTargets();
     if (!target) continue;
-    const res = tryAttempt(target, false);
+    const res = tryAttempt(target, false, false);   // 연속 2타임 휴식 금지(강제)
     if (!res) continue;
-    if (!best || res.shortfall < best.shortfall || (res.shortfall === best.shortfall && res.penalty < best.penalty)) best = res;
+    if (isBetterCandidate(res, best)) best = res;
     if (res.shortfall === 0) {
       zeroShort++;
       if (pairConds.length && zeroShort >= 6) break;
     }
   }
-  // 모든 조건을 딱 맞추는 대진이 없으면, 최대한 만족하는 대진(일부 미달)을 시도
-  if (!best && pairConds.length) {
+  // 강제 규칙과 조건이 수학적으로 부딪혀 해를 못 찾는 경우에만 완화 단계로 내려간다
+  //   ① 페어 조건만 완화(연속 대기 금지는 강제 유지) → ② 연속 대기 규칙을 소프트 가중치(restStreak*100)로 완화 → ③ 둘 다 완화
+  const fallbackStages = [
+    { relaxed: true, relaxConsec: false, onlyWithPairs: true },
+    { relaxed: false, relaxConsec: true, onlyWithPairs: false },
+    { relaxed: true, relaxConsec: true, onlyWithPairs: false }
+  ];
+  for (const stage of fallbackStages) {
+    if (best && best.consecByeCount === 0 && (best.shortfall === 0 || !pairConds.length)) break;
+    if (stage.onlyWithPairs && !pairConds.length) continue;
     for (let a = 0; a < 12; a++) {
       const target = buildTargets();
       if (!target) continue;
-      const res = tryAttempt(target, true);
+      const res = tryAttempt(target, stage.relaxed, stage.relaxConsec);
       if (!res) continue;
-      if (!best || res.shortfall < best.shortfall || (res.shortfall === best.shortfall && res.penalty < best.penalty)) best = res;
+      if (isBetterCandidate(res, best)) best = res;
+      if (best && best.consecByeCount === 0 && best.shortfall === 0) break;
     }
   }
 
@@ -3428,6 +3556,7 @@ function renderBracket() {
     bar.innerHTML = '';
     saveCard.style.display = 'none';
     document.getElementById('constraintStatus').innerHTML = '';
+    renderConsecByeWarn(null);
     body.innerHTML = '';
     const cd = document.getElementById('revealCountdown');
     if (cd) cd.textContent = formatRevealRemain(revealAtMs(ymd) - Date.now());
@@ -3439,6 +3568,7 @@ function renderBracket() {
     bar.style.display = 'none';
     saveCard.style.display = 'none';
     document.getElementById('constraintStatus').innerHTML = '';
+    renderConsecByeWarn(null);
     body.innerHTML = isMember
       ? `<div class="card empty-state">아직 대진표가 없어요.<br>관리자가 대진표를 만들면 여기에 바로 표시돼요!</div>`
       : `<div class="card empty-state">아직 대진표가 없어요.<br>설정·인원 탭에서 <strong>대진표 만들기</strong>를 눌러 주세요!</div>`;
@@ -3472,6 +3602,10 @@ function renderBracket() {
   // 대진 형식(라운드·복식·밸런스·남복·여복) 설명은 더 이상 대진 날짜 카드에 적지 않는다 — 항상 '전일 17시 발표'
   renderConstraintStatus();
 
+  // 연속 2타임 대기 선수 경고 (관리자 화면 전용 — 승인 회원 화면에는 DOM에 아예 그리지 않는다)
+  const consecInfo = isMember ? { count: 0, runs: [], byRound: {} } : analyzeConsecutiveByes(bracket);
+  renderConsecByeWarn(consecInfo);
+
   body.innerHTML = bracket.map((rnd, rIdx) => `
     <div class="card">
       <div class="round-head">
@@ -3479,7 +3613,8 @@ function renderBracket() {
         ${rnd.byes.length
           ? `<div class="bye-list"><span class="bye-chip">대기:</span>${rnd.byes.map((id, bIdx) => {
               const p = getPlayer(id);
-              return `<span class="p-chip ${isSwapSel(rIdx, 'bye', -1, '', bIdx) ? 'selected' : ''}" onclick="pickSwap(${rIdx},'bye',-1,'',${bIdx})"><span class="g-dot ${p.gender}">${p.gender === 'M' ? '남' : '여'}</span>${esc(p.name)}${gradeBadgeForName(p.name, 'sm')}</span>`;
+              const cbFrom = (!isMember && consecInfo.byRound[rnd.round] && consecInfo.byRound[rnd.round][id] != null) ? consecInfo.byRound[rnd.round][id] : null;
+              return `<span class="p-chip ${isSwapSel(rIdx, 'bye', -1, '', bIdx) ? 'selected' : ''}${cbFrom != null ? ' consec-bye' : ''}" onclick="pickSwap(${rIdx},'bye',-1,'',${bIdx})"${cbFrom != null ? ` title="R${cbFrom}→R${rnd.round} 연속 2타임 대기"` : ''}>${cbFrom != null ? '<span class="cb-chip-tag">⚠️</span>' : ''}<span class="g-dot ${p.gender}">${p.gender === 'M' ? '남' : '여'}</span>${esc(p.name)}${gradeBadgeForName(p.name, 'sm')}</span>`;
             }).join('')}</div>`
           : '<span class="bye-chip">전원 출전</span>'}
       </div>
