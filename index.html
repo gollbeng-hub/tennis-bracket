@@ -1696,24 +1696,27 @@
 
       <div class="sec-title" style="margin-top:14px;">
         <span>등급 매칭 방식</span>
+        <span class="sec-sub">중복 선택 가능</span>
       </div>
-      <div class="seg" style="margin-top:0;">
-        <button class="seg-btn active" id="modeBalance" onclick="setMode('balance')">⚖️ 밸런스</button>
-        <button class="seg-btn" id="modeTier" onclick="setMode('tier')">🎯 비슷끼리</button>
-        <button class="seg-btn" id="modeRandom" onclick="setMode('random')">🎲 랜덤 믹스</button>
+      <div class="seg" style="margin-top:0;" role="group" aria-label="등급 매칭 방식 (중복 선택 가능)">
+        <button type="button" class="seg-btn active" id="modeBalance" aria-pressed="true" onclick="setMode('balance')">⚖️ 밸런스</button>
+        <button type="button" class="seg-btn" id="modeTier" aria-pressed="false" onclick="setMode('tier')">🎯 비슷끼리</button>
+        <button type="button" class="seg-btn" id="modeRandom" aria-pressed="false" onclick="setMode('random')">🎲 랜덤 믹스</button>
       </div>
       <div class="mode-desc" id="modeDesc">
-        자동 등급(S=4·A=3·B=2·C=1, 신규=2) 합을 맞춰 박빙 경기를 만들어요 (예: S+B vs A+A)
+        자동 등급(S=4·A=3·B=2·C=1 · 신규는 기본값 2) 합을 맞춰 박빙 경기를 만들어요 (예: S+B vs A+A)
       </div>
 
       <div class="sec-title" style="margin-top:14px;">
         <span>남녀 성별 매칭</span>
+        <span class="sec-sub">중복 선택 가능</span>
       </div>
-      <div class="seg" style="margin-top:0;">
-        <button class="seg-btn active" id="gAny" onclick="setGenderMode('any')">성별 무관</button>
-        <button class="seg-btn" id="gMixed" onclick="setGenderMode('mixed')">🤝 혼복 우선</button>
-        <button class="seg-btn" id="gSame" onclick="setGenderMode('same')">👫 남복·여복</button>
+      <div class="seg" style="margin-top:0;" role="group" aria-label="남녀 성별 매칭 (중복 선택 가능)">
+        <button type="button" class="seg-btn active" id="gAny" aria-pressed="true" onclick="setGenderMode('any')">성별 무관</button>
+        <button type="button" class="seg-btn" id="gMixed" aria-pressed="false" onclick="setGenderMode('mixed')">🤝 혼복 우선</button>
+        <button type="button" class="seg-btn" id="gSame" aria-pressed="false" onclick="setGenderMode('same')">👫 남복·여복</button>
       </div>
+      <div class="mode-desc" id="genderDesc">남녀 구분 없이 실력·균형 기준으로 편성해요</div>
     </div>
 
     <div class="card">
@@ -1871,8 +1874,103 @@ const MODE_DESC = {
   tier: '비슷한 등급끼리 같은 코트에 배정해 수준별 경기를 해요',
   random: '등급 무관하게 겹치지 않도록 골고루 섞어서 배정해요'
 };
+const MATCH_MODES = ['balance', 'tier', 'random'];
+const GENDER_MODES = ['any', 'mixed', 'same'];
+const MODE_LABEL = { balance: '⚖️ 밸런스', tier: '🎯 비슷끼리', random: '🎲 랜덤 믹스' };
+// 성별 매칭 '혼복 우선 + 남복·여복' 동시 선택 시 쓰는 가중치
+//  · 라운드 목표(혼복 라운드 ↔ 남복·여복 라운드)와 어긋난 '허용' 매치: 완만하게 감점해 라운드별로 번갈아 섞는다
+//  · MM vs FF(팀만 같은 성별)나 3:1 잡복처럼 혼복·남복·여복 어디에도 안 맞는 매치: 강하게 감점
+const GENDER_BOTH_PREF_PENALTY = 12;
+const GENDER_BOTH_INVALID_PENALTY = 60;
 
-let cfg = { courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', genderMode: 'any', matchDate: '', revealNow: false };
+// ===== 등급·성별 매칭 방식 (중복 선택 + 구버전 단일 문자열 호환) =====
+// 새 저장 형식: cfg.matchModes(배열) · cfg.genderModes(배열)
+// 구버전 형식: cfg.mode / cfg.matchMode 문자열 · cfg.genderMode 문자열
+// 헬퍼는 둘 다 읽어 항상 정규화된 새 배열을 돌려준다.
+function getMatchModes(c) {
+  const src = (c && typeof c === 'object') ? c : cfg;
+  let arr = [];
+  if (Array.isArray(src.matchModes)) {
+    arr = MATCH_MODES.filter(function (m) { return src.matchModes.indexOf(m) >= 0; });
+  }
+  const sm = (typeof src.mode === 'string' && MATCH_MODES.indexOf(src.mode) >= 0) ? src.mode : '';
+  const sb = (typeof src.matchMode === 'string' && MATCH_MODES.indexOf(src.matchMode) >= 0) ? src.matchMode : '';
+  if (arr.length) {
+    // 배열이 있는데 구버전 단일 필드가 배열의 첫 값과 다르다면 → 직접 덮어쓴 단일 값으로 본다
+    const dm = (sm && sm !== arr[0]) ? sm : '';
+    const db = (sb && sb !== arr[0]) ? sb : '';
+    if (dm || db) return [db || dm];
+    return arr.slice();
+  }
+  if (sb) return [sb];
+  if (sm) return [sm];
+  return ['balance'];
+}
+function getGenderModes(c) {
+  const src = (c && typeof c === 'object') ? c : cfg;
+  let arr = [];
+  if (Array.isArray(src.genderModes)) {
+    if (src.genderModes.indexOf('any') >= 0) arr = ['any'];
+    else {
+      if (src.genderModes.indexOf('mixed') >= 0) arr.push('mixed');
+      if (src.genderModes.indexOf('same') >= 0) arr.push('same');
+    }
+  }
+  const sg = (typeof src.genderMode === 'string' && GENDER_MODES.indexOf(src.genderMode) >= 0) ? src.genderMode : '';
+  const sb = (typeof src.genderModes === 'string' && GENDER_MODES.indexOf(src.genderModes) >= 0) ? src.genderModes : '';
+  if (arr.length > 1) return arr.slice();   // 혼복 + 남복·여복 동시 선택은 그대로
+  if (arr.length === 1) {
+    // 단일 배열과 다른 구버전 단일 필드가 있으면 그쪽 우선 (기존 데이터·직접 할당 호환)
+    if (sg && sg !== arr[0]) return [sg];
+    return arr.slice();
+  }
+  if (sg) return [sg];
+  if (sb) return [sb];
+  return ['any'];
+}
+function normalizeCfgModes(c) {
+  if (!c || typeof c !== 'object') return c;
+  const mm = getMatchModes(c);
+  const gm = getGenderModes(c);
+  c.matchModes = mm.slice();
+  c.mode = mm[0];
+  c.matchMode = mm[0];
+  c.genderModes = gm.slice();
+  c.genderMode = gm[0];
+  return c;
+}
+function matchModeDescText(modes) {
+  const list = Array.isArray(modes) ? MATCH_MODES.filter(function (m) { return modes.indexOf(m) >= 0; }) : [];
+  if (!list.length) return MODE_DESC.balance;
+  if (list.length === 1) return MODE_DESC[list[0]];
+  const title = list.map(function (m) { return MODE_LABEL[m]; }).join(' + ');
+  if (list.length === 3) return title + ' — 라운드·매치마다 세 방식을 고르게 번갈아 섞어 편성해요';
+  const pair = list.join('+');
+  if (pair === 'balance+tier') return title + ' — 라운드·매치마다 두 방식을 번갈아 섞어, 등급 합은 맞추면서 비슷한 등급끼리도 붙게 해요';
+  if (pair === 'balance+random') return title + ' — 라운드·매치마다 두 방식을 번갈아 섞어, 박빙 경기와 무작위 믹스를 함께 반영해요';
+  if (pair === 'tier+random') return title + ' — 라운드·매치마다 두 방식을 번갈아 섞어, 수준별 경기와 무작위 믹스를 함께 반영해요';
+  return title + ' — 선택한 방식을 라운드·매치마다 번갈아 섞어 편성해요';
+}
+function genderModeDescText(modes) {
+  const list = Array.isArray(modes) ? modes : [];
+  if (list.length > 1) return '🤝 혼복 + 👫 남복·여복을 섞어서 편성해요';
+  const m = list[0] || 'any';
+  if (m === 'mixed') return '남1·여1 팀끼리 붙는 혼복(남녀 vs 남녀)을 우선 편성해요';
+  if (m === 'same') return '남복(남남 vs 남남)·여복(여여 vs 여여) 위주로 편성해요';
+  return '남녀 구분 없이 실력·균형 기준으로 편성해요';
+}
+// 등급 매칭 방식이 여러 개면 전체 매치 슬롯(0-based)에 골고루 번갈아 배분한다 (단일 선택이면 항상 그 모드)
+function slotLevelMode(modes, slot) {
+  const list = (Array.isArray(modes) && modes.length) ? modes : ['balance'];
+  return list[((slot % list.length) + list.length) % list.length];
+}
+// 성별 매칭이 '혼복 우선 + 남복·여복'이면 라운드마다 혼복 라운드/남복·여복 라운드를 번갈아 목표로 준다 (그 외 null)
+function roundGenderTarget(gModes, roundNo) {
+  if (!Array.isArray(gModes) || gModes.length < 2) return null;
+  return ((Math.max(1, roundNo || 1) - 1) % 2 === 0) ? 'mixed' : 'same';
+}
+
+let cfg = { courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', matchMode: 'balance', matchModes: ['balance'], genderMode: 'any', genderModes: ['any'], matchDate: '', revealNow: false };
 let players = [];
 let bracket = [];
 let history = [];
@@ -2059,6 +2157,7 @@ function loadAll() {
     const h = localStorage.getItem(K_HISTORY);
     if (h) history = JSON.parse(h);
   } catch (e) {}
+  normalizeCfgModes(cfg);   // 구버전 mode/genderMode 문자열 → matchModes/genderModes 배열로 정규화
   players.forEach((p, i) => { if (!p.gender) p.gender = i % 2 === 0 ? 'M' : 'F'; });
   syncPlayerCount();
   loadConstraints();
@@ -2070,7 +2169,7 @@ function mirrorPlayers() { try { localStorage.setItem(K_PLAYERS, JSON.stringify(
 function mirrorBracket() { try { localStorage.setItem(K_BRACKET, JSON.stringify(bracket)); } catch (e) {} }
 function mirrorHistory() { try { localStorage.setItem(K_HISTORY, JSON.stringify(history)); } catch (e) {} }
 // 로컬에 바로 저장(미러)하고, 로그인 상태면 Supabase 공유 대진표(bracket_state id=1)로도 동기화한다.
-function saveCfg() { mirrorCfg(); queueSync(); }
+function saveCfg() { normalizeCfgModes(cfg); mirrorCfg(); queueSync(); }
 function savePlayers() { mirrorPlayers(); queueSync(); }
 function saveBracket() { mirrorBracket(); queueSync(); }
 function saveHistory() { mirrorHistory(); queueSync(); }
@@ -2125,14 +2224,48 @@ function setType(t) {
   renderSetup();
 }
 
+// 등급 매칭 방식: 토글(중복 선택). 마지막 1개는 해제할 수 없다.
 function setMode(m) {
-  cfg.mode = m;
+  if (MATCH_MODES.indexOf(m) < 0) return;
+  const cur = getMatchModes(cfg);
+  const sel = {};
+  cur.forEach(function (x) { sel[x] = true; });
+  if (sel[m]) {
+    if (cur.length === 1) {
+      showToast('최소 1개는 선택해야 해요.');
+      return;
+    }
+    delete sel[m];
+  } else {
+    sel[m] = true;
+  }
+  const next = MATCH_MODES.filter(function (x) { return !!sel[x]; });
+  cfg.matchModes = next;
+  cfg.mode = next[0];
+  cfg.matchMode = next[0];
   saveCfg();
   renderSetup();
 }
 
+// 남녀 성별 매칭: '성별 무관'은 단독 선택 · '혼복 우선'과 '남복·여복'은 동시 선택 가능
+// · 성별 무관 상태에서 혼복/남복·여복을 누르면 성별 무관은 자동 해제
+// · 혼복/남복·여복 중 마지막 하나를 끄면 성별 무관으로 자동 복귀
 function setGenderMode(gm) {
-  cfg.genderMode = gm;
+  if (GENDER_MODES.indexOf(gm) < 0) return;
+  const cur = getGenderModes(cfg);
+  let next;
+  if (gm === 'any') {
+    next = ['any'];
+  } else if (cur.length === 1 && cur[0] === 'any') {
+    next = [gm];
+  } else if (cur.indexOf(gm) >= 0) {
+    if (cur.length === 1) next = ['any'];
+    else next = cur.filter(function (x) { return x !== gm; });
+  } else {
+    next = ['mixed', 'same'].filter(function (x) { return x === gm || cur.indexOf(x) >= 0; });
+  }
+  cfg.genderModes = next;
+  cfg.genderMode = next[0];
   saveCfg();
   renderSetup();
 }
@@ -2156,14 +2289,25 @@ function renderSetup() {
   document.getElementById('valRounds').textContent = cfg.rounds;
   document.getElementById('typeDoubles').classList.toggle('active', cfg.type === 'doubles');
   document.getElementById('typeSingles').classList.toggle('active', cfg.type === 'singles');
-  document.getElementById('modeBalance').classList.toggle('active', cfg.mode === 'balance');
-  document.getElementById('modeTier').classList.toggle('active', cfg.mode === 'tier');
-  document.getElementById('modeRandom').classList.toggle('active', cfg.mode === 'random');
-  document.getElementById('modeDesc').textContent = MODE_DESC[cfg.mode];
+  const mMods = getMatchModes(cfg);
+  const gMods = getGenderModes(cfg);
+  const setSegState = function (id, on) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('active', on);
+    if (typeof el.setAttribute === 'function') el.setAttribute('aria-pressed', on ? 'true' : 'false');
+  };
+  setSegState('modeBalance', mMods.indexOf('balance') >= 0);
+  setSegState('modeTier', mMods.indexOf('tier') >= 0);
+  setSegState('modeRandom', mMods.indexOf('random') >= 0);
+  const modeDescEl = document.getElementById('modeDesc');
+  if (modeDescEl) modeDescEl.textContent = matchModeDescText(mMods);
 
-  document.getElementById('gAny').classList.toggle('active', cfg.genderMode === 'any');
-  document.getElementById('gMixed').classList.toggle('active', cfg.genderMode === 'mixed');
-  document.getElementById('gSame').classList.toggle('active', cfg.genderMode === 'same');
+  setSegState('gAny', gMods.indexOf('any') >= 0);
+  setSegState('gMixed', gMods.indexOf('mixed') >= 0);
+  setSegState('gSame', gMods.indexOf('same') >= 0);
+  const genderDescEl = document.getElementById('genderDesc');
+  if (genderDescEl) genderDescEl.textContent = genderModeDescText(gMods);
 
   const mCnt = players.filter(p => p.gender === 'M').length;
   const fCnt = players.length - mCnt;
@@ -2542,6 +2686,9 @@ function shuffle(arr) {
 
 function generateBracket(goTab) {
   if (!tbIsAdmin()) return;   // 대진 생성·다시 짜기는 관리자만
+  normalizeCfgModes(cfg);     // 구버전 단일 문자열도 배열로 읽어 둔다
+  const levelModes = getMatchModes(cfg);     // 예: ['balance'] · ['balance','tier'] · 3개 전체
+  const genderModes = getGenderModes(cfg);   // ['any'] · ['mixed'] · ['same'] · ['mixed','same']
   const perCourt = cfg.type === 'doubles' ? 4 : 2;
   const activeCourts = Math.min(cfg.courts, Math.floor(players.length / perCourt));
   if (activeCourts < 1) return;
@@ -2611,12 +2758,15 @@ function generateBracket(goTab) {
     return target;
   }
 
-  function matchScore(tA, tB, partnerHist, oppHist, matchHist) {
+  // levelModeOverride: 매치 슬롯에 배정된 등급 모드 (단일 선택이면 항상 cfg.mode와 같다)
+  // genderPref: ['mixed','same'] 조합일 때 라운드 목표 { modes, target: 'mixed'|'same' }, 그 외 null
+  function matchScore(tA, tB, partnerHist, oppHist, matchHist, levelModeOverride, genderPref) {
     const doubles = tA.length === 2;
     let strA = 0, strB = 0;
     for (let i = 0; i < tA.length; i++) strA += gradeStrengthOf((byId[tA[i]] || {}).name);
     for (let i = 0; i < tB.length; i++) strB += gradeStrengthOf((byId[tB[i]] || {}).name);
-    const lvWeight = cfg.mode === 'random' ? 0.2 : 10;
+    const levelMode = (typeof levelModeOverride === 'string' && levelModeOverride) ? levelModeOverride : cfg.mode;
+    const lvWeight = levelMode === 'random' ? 0.2 : 10;
     let score = Math.abs(strA - strB) * lvWeight;
 
     if (doubles) {
@@ -2642,8 +2792,20 @@ function generateBracket(goTab) {
       if (byId[tB[0]].gender === 'M') mB++;
       if (byId[tB[1]].gender === 'M') mB++;
       const totalM = mA + mB;
+      const gBoth = genderModes.length > 1;     // ['mixed','same'] → 혼복·남복·여복 모두 허용
+      const gSingle = gBoth ? '' : genderModes[0];
+      const gTarget = gBoth && genderPref ? genderPref.target : '';
       if (totalM === 2) {
-        if (cfg.genderMode === 'same') {
+        if (gBoth) {
+          const isMixedMatch = (mA === 1 && mB === 1);   // 혼복(1M1F vs 1M1F)
+          if (!isMixedMatch) {
+            // 2M2F를 MM vs FF 로 짠 '혼합'은 혼복도 남복·여복도 아니므로 강하게 피한다
+            score += GENDER_BOTH_INVALID_PENALTY;
+          } else if (gTarget === 'same') {
+            // 혼복도 허용되지만 '남복·여복 라운드' 목표와 어긋나므로 완만한 가중치
+            score += GENDER_BOTH_PREF_PENALTY;
+          }
+        } else if (gSingle === 'same') {
           if (mA === 1) score += 25;
           if (mB === 1) score += 25;
           if (mA !== mB) score += 40;
@@ -2651,14 +2813,17 @@ function generateBracket(goTab) {
           score += 100;
         }
       } else if (totalM === 0 || totalM === 4) {
-        if (cfg.genderMode === 'mixed') score += 20;
+        if (gBoth) {
+          // 전원 같은 성별 = 남복/여복 매치(허용). 목표가 혼복 라운드면 완만하게 감점해 섞이게 한다
+          if (gTarget === 'mixed') score += GENDER_BOTH_PREF_PENALTY;
+        } else if (gSingle === 'mixed') score += 20;
       } else {
         // 3M+1F / 1M+3F 잡복
         score += 90;
       }
     }
 
-    if (cfg.mode === 'tier') {
+    if (levelMode === 'tier') {
       let mn = 99, mx = 0;
       for (let i = 0; i < tA.length; i++) { const str = gradeStrengthOf((byId[tA[i]] || {}).name); if (str < mn) mn = str; if (str > mx) mx = str; }
       for (let i = 0; i < tB.length; i++) { const str = gradeStrengthOf((byId[tB[i]] || {}).name); if (str < mn) mn = str; if (str > mx) mx = str; }
@@ -2667,10 +2832,122 @@ function generateBracket(goTab) {
     return score;
   }
 
-  function arrangeRound(activeIds, lockedPairs, partnerHist, oppHist, matchHist) {
+  // 성별 매칭이 '혼복 우선 + 남복·여복' 동시 선택일 때, 라운드 목표에 맞는 코트 구성을 직접 만들어 후보로 낸다.
+  //  · 'mixed' 라운드: 2M2F 코트를 최대한 만들고 팀을 1M1F(혼복)로 짠다
+  //  · 'same'  라운드: 4M / 4F 코트(남복·여복)를 최대한 먼저 만들고, 남는 2M2F 인원은 혼복 코트로 채운다
+  function buildGenderAwareMatches(activeIds, target) {
+    const mPool = [], fPool = [];
+    for (const id of shuffle(activeIds)) {
+      if ((byId[id] || {}).gender === 'M') mPool.push(id); else fPool.push(id);
+    }
+    const out = [];
+    function splitTeam(ids) {
+      const t = shuffle(ids);
+      return [t.slice(0, 2), t.slice(2, 4)];
+    }
+    function mixedCourt() {
+      const m1 = mPool.shift(), m2 = mPool.shift();
+      const f1 = fPool.shift(), f2 = fPool.shift();
+      const flip = Math.random() < 0.5;
+      out.push(flip ? [[m1, f1], [m2, f2]] : [[m1, f2], [m2, f1]]);
+    }
+    function fillCourtFromPools() {
+      if (mPool.length >= 4) {
+        out.push(splitTeam([mPool.shift(), mPool.shift(), mPool.shift(), mPool.shift()]));
+        return true;
+      }
+      if (fPool.length >= 4) {
+        out.push(splitTeam([fPool.shift(), fPool.shift(), fPool.shift(), fPool.shift()]));
+        return true;
+      }
+      if (mPool.length + fPool.length < 4) return false;
+      const ms = mPool.splice(0, Math.min(4, mPool.length));
+      const fs = fPool.splice(0, 4 - ms.length);
+      if (ms.length === 2 && fs.length === 2) {
+        const flip = Math.random() < 0.5;
+        out.push(flip ? [[ms[0], fs[0]], [ms[1], fs[1]]] : [[ms[0], fs[1]], [ms[1], fs[0]]]);
+      } else {
+        out.push(splitTeam(ms.concat(fs)));
+      }
+      return true;
+    }
+    if (target === 'same') {
+      while (out.length < activeCourts && (mPool.length >= 4 || fPool.length >= 4)) {
+        const mCan = Math.floor(mPool.length / 4), fCan = Math.floor(fPool.length / 4);
+        if (mCan >= fCan && mCan > 0) {
+          out.push(splitTeam([mPool.shift(), mPool.shift(), mPool.shift(), mPool.shift()]));
+        } else if (fCan > 0) {
+          out.push(splitTeam([fPool.shift(), fPool.shift(), fPool.shift(), fPool.shift()]));
+        } else break;
+      }
+    }
+    while (out.length < activeCourts) {
+      if (mPool.length >= 2 && fPool.length >= 2) mixedCourt();
+      else if (!fillCourtFromPools()) return null;
+    }
+    if (mPool.length || fPool.length) return null;
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = out[i]; out[i] = out[j]; out[j] = tmp;
+    }
+    return out;
+  }
+
+  function arrangeRound(activeIds, lockedPairs, partnerHist, oppHist, matchHist, roundNo) {
     const formations = perCourt === 2 ? 5 : 8;
     let bestMatches = null;
     let bestScore = Infinity;
+    // 선택한 등급 모드는 전체 매치 슬롯(라운드×코트)에 골고루 번갈아 배분
+    const slotBase = (Math.max(1, roundNo || 1) - 1) * activeCourts;
+    const courtLevelModes = [];
+    for (let c = 0; c < activeCourts; c++) courtLevelModes.push(slotLevelMode(levelModes, slotBase + c));
+    // 성별 '혼복+남복·여복' 조합: 라운드마다 혼복 라운드 ↔ 남복·여복 라운드를 번갈아 목표로 준다
+    const gTarget = roundGenderTarget(genderModes, roundNo);
+    const roundGenderPref = gTarget ? { modes: genderModes, target: gTarget } : null;
+
+    function evaluateFormation(matches) {
+      let score = 0;
+      for (let c = 0; c < activeCourts; c++) score += matchScore(matches[c][0], matches[c][1], partnerHist, oppHist, matchHist, courtLevelModes[c], roundGenderPref);
+
+      // 코트 배치 지역 개선(팀 스왑)
+      for (let pass = 0; pass < 3; pass++) {
+        let improved = false;
+        const pairsToTry = [];
+        if (activeCourts <= 6) {
+          for (let i = 0; i < activeCourts; i++) for (let j = i + 1; j < activeCourts; j++) pairsToTry.push([i, j]);
+        } else {
+          for (let q = 0; q < 24; q++) {
+            const i = Math.floor(Math.random() * activeCourts);
+            const j = Math.floor(Math.random() * activeCourts);
+            if (i !== j) pairsToTry.push([i, j]);
+          }
+        }
+        for (const pr of pairsToTry) {
+          const i = pr[0], j = pr[1];
+          const oldPair = matchScore(matches[i][0], matches[i][1], partnerHist, oppHist, matchHist, courtLevelModes[i], roundGenderPref) + matchScore(matches[j][0], matches[j][1], partnerHist, oppHist, matchHist, courtLevelModes[j], roundGenderPref);
+          let bestDelta = -0.0001, bestA = null, bestB = null;
+          for (let si = 0; si < 2; si++) {
+            for (let sj = 0; sj < 2; sj++) {
+              const a = matches[i].slice(), b = matches[j].slice();
+              const tmp = a[si]; a[si] = b[sj]; b[sj] = tmp;
+              const delta = matchScore(a[0], a[1], partnerHist, oppHist, matchHist, courtLevelModes[i], roundGenderPref) + matchScore(b[0], b[1], partnerHist, oppHist, matchHist, courtLevelModes[j], roundGenderPref) - oldPair;
+              if (delta < bestDelta) { bestDelta = delta; bestA = a; bestB = b; }
+            }
+          }
+          if (bestA) {
+            matches[i] = bestA; matches[j] = bestB;
+            score += bestDelta;
+            improved = true;
+          }
+        }
+        if (!improved) break;
+      }
+      return { matches: matches, score: score };
+    }
+    function consider(matches) {
+      const res = evaluateFormation(matches);
+      if (res.score < bestScore) { bestScore = res.score; bestMatches = res.matches; }
+    }
 
     for (let f = 0; f < formations; f++) {
       let teams = [];
@@ -2692,49 +2969,19 @@ function generateBracket(goTab) {
       const shTeams = shuffle(teams);
       const matches = [];
       for (let c = 0; c < activeCourts; c++) matches.push([shTeams[c * 2], shTeams[c * 2 + 1]]);
-      let score = 0;
-      for (let c = 0; c < activeCourts; c++) score += matchScore(matches[c][0], matches[c][1], partnerHist, oppHist, matchHist);
+      consider(matches);
+    }
 
-      // 코트 배치 지역 개선(팀 스왑)
-      for (let pass = 0; pass < 3; pass++) {
-        let improved = false;
-        const pairsToTry = [];
-        if (activeCourts <= 6) {
-          for (let i = 0; i < activeCourts; i++) for (let j = i + 1; j < activeCourts; j++) pairsToTry.push([i, j]);
-        } else {
-          for (let q = 0; q < 24; q++) {
-            const i = Math.floor(Math.random() * activeCourts);
-            const j = Math.floor(Math.random() * activeCourts);
-            if (i !== j) pairsToTry.push([i, j]);
-          }
-        }
-        for (const pr of pairsToTry) {
-          const i = pr[0], j = pr[1];
-          const oldPair = matchScore(matches[i][0], matches[i][1], partnerHist, oppHist, matchHist) + matchScore(matches[j][0], matches[j][1], partnerHist, oppHist, matchHist);
-          let bestDelta = -0.0001, bestA = null, bestB = null;
-          for (let si = 0; si < 2; si++) {
-            for (let sj = 0; sj < 2; sj++) {
-              const a = matches[i].slice(), b = matches[j].slice();
-              const tmp = a[si]; a[si] = b[sj]; b[sj] = tmp;
-              const delta = matchScore(a[0], a[1], partnerHist, oppHist, matchHist) + matchScore(b[0], b[1], partnerHist, oppHist, matchHist) - oldPair;
-              if (delta < bestDelta) { bestDelta = delta; bestA = a; bestB = b; }
-            }
-          }
-          if (bestA) {
-            matches[i] = bestA; matches[j] = bestB;
-            score += bestDelta;
-            improved = true;
-          }
-        }
-        if (!improved) break;
+    // 혼복+남복·여복 동시 선택: 지정 페어가 없는 라운드에서는 성별 제약을 만족하는 후보를 직접 만들어 평가한다
+    if (gTarget && perCourt === 4 && lockedPairs.length === 0) {
+      for (let g = 0; g < 3; g++) {
+        const ga = buildGenderAwareMatches(activeIds, gTarget);
+        if (ga) consider(ga);
       }
-
-      if (score < bestScore) { bestScore = score; bestMatches = matches; }
     }
     if (!bestMatches) return null;
     return { matches: bestMatches, score: bestScore };
   }
-
   function tryAttempt(target, relaxed) {
     const rem = {}, restStreak = {}, partnerHist = {}, oppHist = {}, matchHist = {};
     players.forEach(p => { rem[p.id] = target[p.id] || 0; restStreak[p.id] = 0; partnerHist[p.id] = {}; oppHist[p.id] = {}; });
@@ -2865,7 +3112,7 @@ function generateBracket(goTab) {
       }
 
       // 5) 팀·코트 배정
-      const arr = arrangeRound(activeIds, selectedPairs, partnerHist, oppHist, matchHist);
+      const arr = arrangeRound(activeIds, selectedPairs, partnerHist, oppHist, matchHist, r);
       if (!arr) return null;
 
       // 6) 확정 반영
@@ -4889,6 +5136,7 @@ function applySharedState(remote, opts) {
     const r = (remote && typeof remote === 'object') ? remote : {};
     const c = (r.cfg && typeof r.cfg === 'object') ? r.cfg : {};
     cfg = Object.assign({}, TB_CFG_DEFAULTS, c);
+    normalizeCfgModes(cfg);   // 구버전 단일 문자열 · 새 배열 모두 안전하게 정규화·복사
     players = Array.isArray(r.players) ? r.players.filter(p => p && typeof p === 'object').map(p => Object.assign({}, p)) : [];
     bracket = Array.isArray(r.bracket) ? r.bracket : [];
     history = Array.isArray(r.history) ? r.history : [];
@@ -4973,6 +5221,7 @@ async function pullRemoteState(opts) {
         const rc = (remote.cfg && typeof remote.cfg === 'object') ? remote.cfg : null;
         if (rc) {
           const nextCfg = Object.assign({}, TB_CFG_DEFAULTS, rc);
+          normalizeCfgModes(nextCfg);
           if (tbStableStringify(nextCfg) !== tbStableStringify(cfg)) {
             cfg = nextCfg;
             writeLocalMirror();
@@ -5153,6 +5402,7 @@ function flushSyncNow() {
 }
 
 function buildSharedPayload() {
+  normalizeCfgModes(cfg);   // 항상 배열(matchModes·genderModes) + 호환 단일 필드를 함께 저장
   return {
     v: 1,
     cfg: cfg,
@@ -5205,7 +5455,7 @@ async function flushSync() {
     syncRetryCount = 0;
 
     // 다른 사람이 바꾼 내용이 병합됐으면 이 화면에도 반영
-    const mergedDiffers = JSON.stringify(payload.cfg) !== JSON.stringify(cfg)
+    const mergedDiffers = tbStableStringify(payload.cfg) !== tbStableStringify(cfg)
       || JSON.stringify(payload.players) !== JSON.stringify(players)
       || JSON.stringify(payload.bracket) !== JSON.stringify(bracket)
       || JSON.stringify(payload.history) !== JSON.stringify(history)
@@ -5250,6 +5500,8 @@ function mergeWithRemote(remoteData, localPayload) {
         out[k] = (localChanged || remoteData[k] === undefined) ? localPayload[k] : remoteData[k];
       });
     }
+    // 원격 cfg가 구버전 단일 필드 형식이어도 배열 형식으로 정규화해 돌려준다
+    if (out.cfg && typeof out.cfg === 'object') out.cfg = normalizeCfgModes(Object.assign({}, out.cfg));
     const bBase = tbStableStringify(base.bracket);
     const bLocal = tbStableStringify(localPayload.bracket);
     const bRemote = tbStableStringify(remoteData.bracket);
