@@ -1307,6 +1307,40 @@
   }
   .md-admin-status.open { border-style: solid; border-color: var(--court); color: var(--court); }
   body.tb-member .md-admin-status { display: none !important; }
+  /* 관리자 전용 수동 공개 버튼 (대진 날짜 박스 안, 승인 회원에게는 절대 노출하지 않음) */
+  .md-admin-actions {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    margin-top: 8px;
+  }
+  .md-admin-actions:empty { display: none !important; }
+  .md-reveal-btn {
+    padding: 9px 16px; border-radius: 999px;
+    border: 1px solid transparent;
+    background: var(--court); color: #fff;
+    font-family: inherit; font-size: 13px; font-weight: 800;
+    cursor: pointer; white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(17, 101, 60, 0.22);
+  }
+  .md-reveal-btn.is-revert {
+    background: var(--surface-2); color: var(--text-2);
+    border-color: var(--border); box-shadow: none;
+  }
+  .md-reveal-btn:active { transform: translateY(1px); }
+  body.tb-member .md-admin-actions { display: none !important; }
+  /* 토스트 안내 */
+  .tb-toast {
+    position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    transform: translate(-50%, 12px);
+    max-width: min(92vw, 440px);
+    padding: 10px 16px; border-radius: 12px;
+    background: var(--court-dark); color: #fff;
+    font-size: 13px; font-weight: 700; line-height: 1.4; text-align: center;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
+    opacity: 0; pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+    z-index: 9999;
+  }
+  .tb-toast.show { opacity: 1; transform: translate(-50%, 0); }
   /* 대진 공개 잠금 카드 (승인 회원 · 전일 17시 이전) */
   .reveal-lock-card {
     text-align: center; padding: 28px 16px 24px;
@@ -1714,6 +1748,7 @@
       </div>
       <div class="sec-sub md-meta" id="bracketMeta">전일 17시 발표</div>
       <div class="md-admin-status" id="revealAdminStatus" style="display:none;"></div>
+      <div class="md-admin-actions" id="revealAdminActions" style="display:none;"></div>
     </div>
     <div id="revealLockCard"></div>
     <div id="constraintStatus"></div>
@@ -1756,6 +1791,7 @@
 </div>
 
 <!-- 통산 누적 승점 : 선수 상세 바텀시트 -->
+<div class="tb-toast" id="tbToast" role="status" aria-live="polite"></div>
 <div class="pd-backdrop" id="pdBackdrop" aria-hidden="true" onclick="onPdBackdropClick(event)">
   <div class="pd-sheet" id="pdSheet" role="dialog" aria-modal="true" aria-labelledby="pdName" tabindex="-1">
     <div class="pd-grab" aria-hidden="true"></div>
@@ -1797,7 +1833,7 @@ const MODE_DESC = {
   random: '등급 무관하게 겹치지 않도록 골고루 섞어서 배정해요'
 };
 
-let cfg = { courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', genderMode: 'any', matchDate: '' };
+let cfg = { courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', genderMode: 'any', matchDate: '', revealNow: false };
 let players = [];
 let bracket = [];
 let history = [];
@@ -1859,7 +1895,14 @@ function formatRevealLabel(ymd) {
   const k = new Date(at + REVEAL_KST_OFFSET_MS);   // KST 달력 기준으로 읽기
   return `${k.getUTCMonth() + 1}월 ${k.getUTCDate()}일(${WD_KO[k.getUTCDay()]}) ${String(REVEAL_HOUR_KST).padStart(2, '0')}:00`;
 }
+// 관리자가 '지금 바로 공개'를 눌러 켠 수동 공개 플래그 (cfg 안 → bracket_state JSON 에 저장 · DB 변경 없음)
+function isRevealNowOn() {
+  return !!(cfg && cfg.revealNow === true);
+}
+// 공개 여부를 판단하는 단일 헬퍼: 수동 공개(revealNow) 또는 전일 17:00(KST) 자동 공개 시각 도달
+// → 대진표 탭 렌더·'오늘 순위' 잠금·오늘 상세 시트·카운트다운 타이머가 모두 이 함수만 사용한다.
 function isBracketRevealed(nowMs) {
+  if (isRevealNowOn()) return true;
   const at = revealAtMs(currentMatchDate());
   if (!isFinite(at)) return true;   // 날짜를 읽을 수 없으면 잠그지 않는다
   const now = (typeof nowMs === 'number' && isFinite(nowMs)) ? nowMs : Date.now();
@@ -1882,7 +1925,27 @@ function adminRevealStatusText(ymd, nowMs) {
   if (!isFinite(at)) return '';
   const now = (typeof nowMs === 'number' && isFinite(nowMs)) ? nowMs : Date.now();
   if (now >= at) return '🟢 회원 공개됨';
+  if (isRevealNowOn()) return '🟢 회원 수동 공개됨';
   return `🔒 회원 비공개 · ${formatRevealLabel(ymd)} 자동 공개 · ${formatRevealRemain(at - now)}`;
+}
+// 관리자 전용 수동 공개 버튼 HTML — 승인 회원에게는 이 문자열을 DOM 에 넣지 않는다 (CSS 로도 숨김)
+function adminRevealActionsHtml(ymd, nowMs) {
+  const at = revealAtMs(ymd);
+  const now = (typeof nowMs === 'number' && isFinite(nowMs)) ? nowMs : Date.now();
+  if (!isFinite(at) || now >= at) return '';   // 이미 전일 17시가 지나 자동 공개됨 → 버튼 없음
+  if (isRevealNowOn()) {
+    return '<button type="button" class="md-reveal-btn is-revert" id="btnRevealRevert" onclick="setRevealNow(false)">🔒 17시 대기로 되돌리기</button>';
+  }
+  return '<button type="button" class="md-reveal-btn is-open" id="btnRevealNow" onclick="setRevealNow(true)">🔓 지금 바로 공개</button>';
+}
+let tbToastTimer = null;
+function showToast(text) {
+  const el = document.getElementById('tbToast');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.add('show');
+  if (tbToastTimer) clearTimeout(tbToastTimer);
+  tbToastTimer = setTimeout(function () { el.classList.remove('show'); tbToastTimer = null; }, 2800);
 }
 
 // 카운트다운·자동 공개용 단일 타이머 (다시 그릴 때·로그아웃 때 정리)
@@ -1911,6 +1974,31 @@ function tickReveal() {
   const adm = document.getElementById('revealAdminStatus');
   if (adm && adm.style.display !== 'none') adm.textContent = adminRevealStatusText(ymd, now);
   return true;
+}
+// 관리자: 수동 공개 켜기(true) / 전일 17시 대기로 되돌리기(false)
+function setRevealNow(on) {
+  if (document.body.classList.contains('tb-member')) return;   // 승인 회원 가드 (버튼·함수 양쪽)
+  const next = !!on;
+  const ymd = currentMatchDate();
+  const at = revealAtMs(ymd);
+  if (!isFinite(at) || Date.now() >= at) { renderBracket(); return; }   // 이미 자동 공개 시각 이후
+  if (cfg.revealNow === next) { renderBracket(); return; }
+  let ok = false;
+  try {
+    ok = window.confirm(next
+      ? '지금 회원들에게 대진표를 바로 공개할까요?'
+      : '대진표를 다시 잠그고 전일 17시 자동 공개 대기로 되돌릴까요?\n(회원 화면에서 대진표·오늘 순위가 다시 숨겨집니다)');
+  } catch (e) { ok = true; }
+  if (!ok) return;
+  cfg.revealNow = next;
+  saveCfg();          // localStorage 미러 + Supabase 동기화 예약
+  flushSyncNow();     // 디바운스(600ms) 기다리지 않고 바로 Supabase에 올린다
+  renderBracket();
+  const stPanel = document.getElementById('panel-standings');
+  if (stPanel && stPanel.style.display !== 'none') renderStandings();
+  showToast(next
+    ? '🔓 대진표를 지금 바로 공개했어요 · 회원 화면에 바로 보여요'
+    : '🔒 전일 17시 자동 공개 대기로 되돌렸어요');
 }
 function startRevealTimer() {
   stopRevealTimer();
@@ -2969,12 +3057,21 @@ function renderMatchDate() {
 function onMatchDateChange(val) {
   if (!tbIsAdmin()) { renderMatchDate(); return; }   // 승인 회원은 읽기 전용
   if (!parseYmd(val)) { renderMatchDate(); return; }
+  const prevDate = cfg.matchDate;
   cfg.matchDate = val;
+  // 안전장치: 경기 날짜를 바꾸면 이전 경기에서 켜 둔 수동 공개를 꺼서 다음 경기 대진표가 실수로 미리 공개되지 않게 한다
+  let revealReset = false;
+  if (val !== prevDate && cfg.revealNow === true) {
+    cfg.revealNow = false;
+    revealReset = true;
+  }
   saveCfg();
+  if (revealReset) flushSyncNow();
   // 공개 시각·카운트다운·관리자 상태 배지·잠금 상태를 날짜 변경과 동시에 갱신
   renderBracket();
   const stPanel = document.getElementById('panel-standings');
   if (stPanel && stPanel.style.display !== 'none') renderStandings();
+  if (revealReset) showToast('수동 공개가 초기화되어 전일 17시 자동 공개 대기로 바뀌었습니다.');
 }
 
 function renderBracket() {
@@ -2990,11 +3087,14 @@ function renderBracket() {
   const revealed = isBracketRevealed();
   const ymd = currentMatchDate();
   const authLocked = document.body.classList.contains('auth-locked');
+  const revealAt = revealAtMs(ymd);
+  const beforeRevealAt = isFinite(revealAt) && Date.now() < revealAt;   // 아직 전일 17:00 전(수동 공개와 무관)
 
   // 대진 날짜 카드 아래 문구: 항상 '전일 17시 발표' (라운드·복식 같은 형식 설명은 노출하지 않는다)
   if (meta) meta.textContent = '전일 17시 발표';
 
-  // 관리자 전용 공개 상태 배지 (회원에게는 CSS·JS 모두에서 숨김)
+  // 관리자 전용 공개 상태 배지 + 수동 공개 버튼 (회원에게는 CSS·JS 모두에서 숨김)
+  const admActions = document.getElementById('revealAdminActions');
   if (admStatus) {
     if (isMember) {
       admStatus.style.display = 'none';
@@ -3003,6 +3103,16 @@ function renderBracket() {
       admStatus.style.display = '';
       admStatus.classList.toggle('open', revealed);
       admStatus.textContent = adminRevealStatusText(ymd);
+    }
+  }
+  if (admActions) {
+    if (isMember) {
+      admActions.style.display = 'none';
+      admActions.innerHTML = '';
+    } else {
+      const actionsHtml = adminRevealActionsHtml(ymd);
+      admActions.innerHTML = actionsHtml;
+      admActions.style.display = actionsHtml ? '' : 'none';
     }
   }
 
@@ -3037,8 +3147,8 @@ function renderBracket() {
     body.innerHTML = isMember
       ? `<div class="card empty-state">아직 대진표가 없어요.<br>관리자가 대진표를 만들면 여기에 바로 표시돼요!</div>`
       : `<div class="card empty-state">아직 대진표가 없어요.<br>설정·인원 탭에서 <strong>대진표 만들기</strong>를 눌러 주세요!</div>`;
-    // 관리자는 공개 시각에 배지가 🟢 로 바뀌도록 타이머를 유지
-    if (!authLocked && !revealed && !isMember) startRevealTimer();
+    // 관리자는 공개 시각(17:00)에 배지가 🟢 로 바뀌고 수동 공개 버튼이 사라지도록 타이머를 유지
+    if (!authLocked && !isMember && beforeRevealAt) startRevealTimer();
     return;
   }
   saveCard.style.display = 'block';
@@ -3139,7 +3249,7 @@ function renderBracket() {
     </div>
   `).join('');
   // 관리자 전용 상태 배지의 남은 시간·자동 공개를 매초 갱신 (회원은 공개 후이므로 여기 오지 않는다)
-  if (!authLocked && !revealed) startRevealTimer();
+  if (!authLocked && !isMember && beforeRevealAt) startRevealTimer();
 }
 
 function saveDayRecord() {
@@ -4611,7 +4721,7 @@ function applySharedState(remote) {
   try {
     const r = (remote && typeof remote === 'object') ? remote : {};
     const c = (r.cfg && typeof r.cfg === 'object') ? r.cfg : {};
-    cfg = Object.assign({ courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', genderMode: 'any', matchDate: '' }, c);
+    cfg = Object.assign({ courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', genderMode: 'any', matchDate: '', revealNow: false }, c);
     players = Array.isArray(r.players) ? r.players.filter(p => p && typeof p === 'object').map(p => Object.assign({}, p)) : [];
     bracket = Array.isArray(r.bracket) ? r.bracket : [];
     history = Array.isArray(r.history) ? r.history : [];
@@ -4715,6 +4825,24 @@ function queueSync() {
   setSyncState('saving', '저장 중…');
   if (syncTimer) clearTimeout(syncTimer);
   syncTimer = setTimeout(function () { syncTimer = null; flushSync(); }, TB_SYNC_DEBOUNCE_MS);
+}
+// 예약된 디바운스를 건너뛰고 지금 바로 Supabase 로 올린다 (수동 공개 버튼·날짜 변경용)
+function flushSyncNow() {
+  if (!currentUser || !currentProfile) return;
+  if (applyingRemote) return;
+  if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+  // 다른 저장이 진행 중이면 끝난 직후에 다시 올린다 (동시에 겹쳐 진짜 변경이 빠지지 않게)
+  let tries = 0;
+  const attempt = function () {
+    if (!currentUser || !currentProfile) return;
+    if (syncInFlight) {
+      if (tries++ > 25) { syncDirty = true; return; }
+      syncTimer = setTimeout(function () { syncTimer = null; attempt(); }, 150);
+      return;
+    }
+    flushSync();
+  };
+  attempt();
 }
 
 function buildSharedPayload() {
