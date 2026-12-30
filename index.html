@@ -223,6 +223,42 @@
     border-radius: 9px;
   }
 
+  /* 여복 게임 수 지정 (관리자 설정 · #panel-setup 안에서만 노출) */
+  .wd-set-row {
+    margin-top: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 9px 10px;
+  }
+  .wd-set-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 7px;
+  }
+  .wd-set-title { font-size: 12.5px; font-weight: 800; color: var(--text); }
+  .wd-set-hint { font-size: 11.5px; color: var(--text-3); font-weight: 600; text-align: right; }
+  .wd-set-ctrl { display: flex; align-items: center; gap: 8px; }
+  .wd-auto-btn {
+    flex: 1;
+    padding: 8px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-2);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .wd-auto-btn.active { background: var(--court); color: #fff; border-color: var(--court); }
+  .wd-auto-btn:disabled, .wd-stepper .step-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .wd-stepper { flex: 1.2; }
+  .wd-stepper .step-val { flex: 1; text-align: center; font-size: 13.5px; }
+
   .player-list {
     display: grid;
     grid-template-columns: 1fr;
@@ -1788,6 +1824,20 @@
         <button type="button" class="seg-btn" id="gSame" aria-pressed="false" onclick="setGenderMode('same')">👫 남복·여복</button>
       </div>
       <div class="mode-desc" id="genderDesc">남녀 구분 없이 실력·균형 기준으로 편성해요</div>
+      <div class="wd-set-row" id="wdSetRow">
+        <div class="wd-set-head">
+          <span class="wd-set-title">👭 여복 게임 수</span>
+          <span class="wd-set-hint" id="wdHint">여 4명 이상일 때 지정 가능</span>
+        </div>
+        <div class="wd-set-ctrl" role="group" aria-label="여복 게임 수 지정">
+          <button type="button" class="wd-auto-btn active" id="wdAuto" aria-pressed="true" onclick="setWdTarget(null)">자동</button>
+          <div class="stepper wd-stepper">
+            <button type="button" class="step-btn" id="wdMinus" onclick="adjWd(-1)" aria-label="여복 게임 수 줄이기">−</button>
+            <span class="step-val" id="wdVal">자동</span>
+            <button type="button" class="step-btn" id="wdPlus" onclick="adjWd(1)" aria-label="여복 게임 수 늘리기">+</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="card">
@@ -1957,6 +2007,8 @@ const GENDER_BOTH_INVALID_PENALTY = 60;
 // 복식 '남남 vs 여여'(또는 '여여 vs 남남') 대진은 모든 성별 매칭 모드에서 하드 금지.
 // 지정 페어 충돌로 도저히 피할 수 없을 때만 이 큰 페널티로 건수를 최소화한다.
 const MM_VS_FF_PENALTY = 100000;
+// 여복 게임 수 지정(cfg.wdTarget) 시 목표 여복 수와 다른 라운드 구성에 주는 페널티 (남남 vs 여여 금지보다는 낮게)
+const WD_MISMATCH_PENALTY = 30000;
 // 복식 매치의 두 팀이 '남남 vs 여여' / '여여 vs 남남'인지 (팀 순서 무관)
 function isMmVsFf(tA, tB, byId) {
   if (!Array.isArray(tA) || !Array.isArray(tB) || tA.length !== 2 || tB.length !== 2) return false;
@@ -1981,6 +2033,101 @@ function countMmVsFfMatches(matches, byId) {
     if (m && isMmVsFf(m[0], m[1], byId)) n++;
   }
   return n;
+}
+
+// ===== 여복 게임 수 지정 (cfg.wdTarget) =====
+// cfg.wdTarget: null = 자동(기존 동작과 100% 동일) · 0 이상 정수 = 여복(여자 4명 전원) 게임 수 목표
+function getWdTarget(c) {
+  const src = (c && typeof c === 'object') ? c : cfg;
+  const v = src.wdTarget;
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  if (!isFinite(n) || n < 0) return null;
+  return Math.floor(n);
+}
+// 여복 매치: 복식 코트의 4명이 전부 여자인 매치 (여여 vs 여여)
+function isWdMatch(tA, tB, byId) {
+  if (!Array.isArray(tA) || !Array.isArray(tB) || tA.length !== 2 || tB.length !== 2) return false;
+  function gf(id) {
+    if (byId && byId[id]) return byId[id].gender === 'F';
+    if (typeof players !== 'undefined' && players) {
+      for (let i = 0; i < players.length; i++) if (players[i].id === id) return players[i].gender === 'F';
+    }
+    return false;
+  }
+  return gf(tA[0]) && gf(tA[1]) && gf(tB[0]) && gf(tB[1]);
+}
+// 매치 배열( [teamA, teamB] 쌍 또는 {teamA, teamB} 객체 · bracket 라운드 matches)에서 여복 매치 수
+function countWdMatches(matches, byId) {
+  let n = 0;
+  if (!Array.isArray(matches)) return 0;
+  for (let i = 0; i < matches.length; i++) {
+    const m = matches[i];
+    if (!m) continue;
+    if (Array.isArray(m.teamA) || Array.isArray(m.teamB)) {
+      if (isWdMatch(m.teamA, m.teamB, byId)) n++;
+    } else if (isWdMatch(m[0], m[1], byId)) n++;
+  }
+  return n;
+}
+// 지금 설정(복식·코트·라운드·여자 인원)에서 지정할 수 있는 여복 게임 수 상한
+function wdMaxGames() {
+  if (!cfg || cfg.type !== 'doubles') return 0;
+  const activeCourts = Math.min(cfg.courts, Math.floor(players.length / 4));
+  const femaleCount = players.filter(p => p.gender === 'F').length;
+  if (activeCourts < 1 || femaleCount < 4) return 0;
+  return Math.min(Math.floor(femaleCount / 4) * cfg.rounds, cfg.rounds * activeCourts);
+}
+function setWdTarget(v) {
+  if (v === null) { cfg.wdTarget = null; }
+  else {
+    const max = wdMaxGames();
+    const n = parseInt(v, 10);
+    cfg.wdTarget = Math.max(0, Math.min(max, isNaN(n) ? 0 : n));
+  }
+  saveCfg();
+  renderSetup();
+}
+function adjWd(delta) {
+  const max = wdMaxGames();
+  if (max <= 0) { showToast('여복 게임 수는 복식 · 여자 4명 이상일 때 지정할 수 있어요.'); return; }
+  const cur = getWdTarget(cfg);
+  let next;
+  if (cur === null) next = delta > 0 ? 1 : 0;
+  else next = cur + delta;
+  cfg.wdTarget = Math.max(0, Math.min(max, next));
+  saveCfg();
+  renderSetup();
+}
+function renderWdSetting() {
+  const valEl = document.getElementById('wdVal');
+  const hintEl = document.getElementById('wdHint');
+  const autoEl = document.getElementById('wdAuto');
+  const minusEl = document.getElementById('wdMinus');
+  const plusEl = document.getElementById('wdPlus');
+  if (!valEl && !hintEl) return;
+  const target = getWdTarget(cfg);
+  const max = wdMaxGames();
+  const femaleCount = players.filter(p => p.gender === 'F').length;
+  const singles = cfg.type !== 'doubles';
+  let hint;
+  if (singles) hint = '단식에서는 지정할 수 없어요 (복식 전용)' + (target !== null ? ' · 저장된 지정값은 무시' : '');
+  else if (femaleCount < 4) hint = '여 4명 이상일 때 지정 가능' + (target !== null ? ' · 저장된 지정값은 무시' : '');
+  else if (max <= 0) hint = '코트·라운드를 늘리면 지정할 수 있어요';
+  else {
+    hint = `자동 또는 0~${max}게임`;
+    if (target !== null && target > max) hint += ` · 최대 ${max}게임까지만 반영`;
+  }
+  if (valEl) valEl.textContent = target === null ? '자동' : `${target}게임`;
+  if (hintEl) hintEl.textContent = hint;
+  const usable = max > 0;
+  if (autoEl) {
+    autoEl.classList.toggle('active', target === null);
+    if (typeof autoEl.setAttribute === 'function') autoEl.setAttribute('aria-pressed', target === null ? 'true' : 'false');
+    autoEl.disabled = !usable;
+  }
+  if (minusEl) minusEl.disabled = !usable;
+  if (plusEl) plusEl.disabled = !usable;
 }
 
 // ===== 등급·성별 매칭 방식 (중복 선택 + 구버전 단일 문자열 호환) =====
@@ -2070,7 +2217,7 @@ function roundGenderTarget(gModes, roundNo) {
   return ((Math.max(1, roundNo || 1) - 1) % 2 === 0) ? 'mixed' : 'same';
 }
 
-let cfg = { courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', matchMode: 'balance', matchModes: ['balance'], genderMode: 'any', genderModes: ['any'], matchDate: '', revealNow: false };
+let cfg = { courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', matchMode: 'balance', matchModes: ['balance'], genderMode: 'any', genderModes: ['any'], matchDate: '', revealNow: false, wdTarget: null };
 let players = [];
 let bracket = [];
 let history = [];
@@ -2408,6 +2555,7 @@ function renderSetup() {
   setSegState('gSame', gMods.indexOf('same') >= 0);
   const genderDescEl = document.getElementById('genderDesc');
   if (genderDescEl) genderDescEl.textContent = genderModeDescText(gMods);
+  renderWdSetting();
 
   const mCnt = players.filter(p => p.gender === 'M').length;
   const fCnt = players.length - mCnt;
@@ -2751,6 +2899,15 @@ function computeConstraintStatus() {
       const actual = pairCount[k] || 0;
       rows.push({ kind: 'pair', ok: actual === c.games, label: `${getPlayer(c.a).name} + ${getPlayer(c.b).name} 페어 ${c.games}게임`, actual: actual, target: c.games });
     });
+    // 여복 게임 수 지정(cfg.wdTarget) 시: 지정값과 실제 편성된 여복 게임 수를 배지로 보여 준다
+    // (여자 4명 미만은 생성 시 지정값을 무시하므로 배지도 붙이지 않는다)
+    const wdTarget = getWdTarget(cfg);
+    const wdFemales = players.filter(p => p.gender === 'F').length;
+    if (wdTarget !== null && wdFemales >= 4) {
+      let wdActual = 0;
+      bracket.forEach(rnd => { if (rnd && Array.isArray(rnd.matches)) wdActual += countWdMatches(rnd.matches, null); });
+      rows.push({ kind: 'wd', ok: wdActual === wdTarget, label: `여복 ${wdTarget}게임 지정`, actual: wdActual, target: wdTarget });
+    }
   }
   return rows;
 }
@@ -2771,7 +2928,9 @@ function renderConstraintStatus() {
         <span class="sec-sub">조건 ${okCount}/${rows.length} 반영</span>
       </div>
       <div class="c-badges">
-        ${rows.map(r => `<span class="c-badge ${r.ok ? 'ok' : 'miss'}">${r.ok ? '✓' : '✕'} ${esc(r.label)}${r.ok ? '' : ` · 실제 ${r.actual}게임`}</span>`).join('')}
+        ${rows.map(r => r.kind === 'wd'
+          ? `<span class="c-badge ${r.ok ? 'ok' : 'miss'}">${r.ok ? '✅' : '⚠️'} ${esc(r.label)} · 실제 ${r.actual}게임</span>`
+          : `<span class="c-badge ${r.ok ? 'ok' : 'miss'}">${r.ok ? '✓' : '✕'} ${esc(r.label)}${r.ok ? '' : ` · 실제 ${r.actual}게임`}</span>`).join('')}
       </div>
       ${allOk ? '' : `<div class="c-status-note">미달 항목은 조건이 서로 겹치거나 라운드·자리 제약 때문일 수 있어요. 조건을 조정하거나 <strong>다시 짜기</strong>를 눌러 보세요.</div>`}
     </div>`;
@@ -2852,6 +3011,19 @@ function generateBracket(goTab) {
   const need = activeCourts * perCourt;
   const R = cfg.rounds;
 
+  // ===== 여복 게임 수 지정(cfg.wdTarget) =====
+  // wdTarget: null = 자동(기존 동작 그대로) · 0 이상 정수 = 여복(여자 4명 전원) 게임 수 목표
+  // 단식이거나 여자가 4명 미만이면 무시하고, 수학적으로 가능한 상한으로 클램프한다
+  const wdReq = getWdTarget(cfg);
+  const femaleCount = players.filter(p => p.gender === 'F').length;
+  const wdMax = (cfg.type === 'doubles' && femaleCount >= 4)
+    ? Math.min(Math.floor(femaleCount / 4) * R, R * activeCourts) : 0;
+  // 여자 선수들이 실제로 뛸 수 있는 경기 자리(여성 몫 슬롯)로도 상한을 좁힌다 (예: 여 4명 · 코트 2 · 라운드 6이면 여성 슬롯 16 → 최대 4게임)
+  const estFemaleSlots = Math.min(femaleCount * R, Math.round(need * R * femaleCount / Math.max(1, players.length)));
+  const wdMaxFeasible = Math.min(wdMax, Math.floor(estFemaleSlots / 4));
+  const wdGoal = (wdReq !== null && wdMaxFeasible > 0) ? Math.min(wdReq, wdMaxFeasible) : null;
+  const wdOn = wdGoal !== null;
+
   const analysis = analyzeConstraints();
   if (analysis.errors.length) {
     refreshConstraintMsg(analysis);
@@ -2882,6 +3054,8 @@ function generateBracket(goTab) {
     const kB = tB.slice().sort().join('|');
     return kA < kB ? kA + '::' + kB : kB + '::' + kA;
   }
+
+  function wdOfMatch(m) { return (m && isWdMatch(m[0], m[1], byId)) ? 1 : 0; }
 
   // 조건에서 정한 목표 경기 수(개인 조건은 정확히, 나머지 선수는 남은 자리를 균등하게)
   function buildTargets() {
@@ -3052,7 +3226,71 @@ function generateBracket(goTab) {
     return out;
   }
 
-  function arrangeRound(activeIds, lockedPairs, partnerHist, oppHist, matchHist, roundNo) {
+  // 여복 게임 수 지정(wdTarget) 시: 이번 라운드에 정확히 wdCourts개의 여복 코트(여여 vs 여여)를 만드는 후보
+  //  · 잠긴 지정 페어(여여 팀)는 여복 코트에 우선 배치하고, 남은 자리는 자유 여자 선수로 채운다
+  //  · 나머지 코트는 혼복 → 남복 → 불가피한 잡복 순으로 묶어 '남남 vs 여여' 금지와 추가 여복을 피한다
+  function buildWdRoundMatches(activeIds, wdCourts, lockedPairs) {
+    const fPool = [], mPool = [];
+    for (const id of shuffle(activeIds)) {
+      if ((byId[id] || {}).gender === 'F') fPool.push(id); else mPool.push(id);
+    }
+    const lockedFF = [], lockedRest = [];
+    for (const sp of (lockedPairs || [])) {
+      const isFF = byId[sp.a] && byId[sp.b] && byId[sp.a].gender === 'F' && byId[sp.b].gender === 'F';
+      if (isFF) lockedFF.push([sp.a, sp.b]); else lockedRest.push([sp.a, sp.b]);
+      for (const pool of [fPool, mPool]) {
+        let ix = pool.indexOf(sp.a); if (ix >= 0) pool.splice(ix, 1);
+        ix = pool.indexOf(sp.b); if (ix >= 0) pool.splice(ix, 1);
+      }
+    }
+    const out = [];
+    const wdTeamsNeeded = wdCourts * 2;
+    if (lockedFF.length > wdTeamsNeeded) return null;
+    const wdTeams = lockedFF.slice();
+    while (wdTeams.length < wdTeamsNeeded) {
+      if (fPool.length < 2) return null;
+      wdTeams.push([fPool.pop(), fPool.pop()]);
+    }
+    const wdShuf = shuffle(wdTeams);
+    for (let c = 0; c < wdCourts; c++) out.push([wdShuf[c * 2], wdShuf[c * 2 + 1]]);
+
+    const restCourts = activeCourts - wdCourts;
+    if (restCourts < 0) return null;
+    if (restCourts === 0) return (fPool.length === 0 && mPool.length === 0 && lockedRest.length === 0) ? out : null;
+    const teams = lockedRest.slice();
+    while (fPool.length > 0 && mPool.length > 0) teams.push([fPool.pop(), mPool.pop()]);
+    while (mPool.length >= 2) teams.push([mPool.pop(), mPool.pop()]);
+    while (fPool.length >= 2) teams.push([fPool.pop(), fPool.pop()]);
+    if (fPool.length || mPool.length) return null;
+    if (teams.length !== restCourts * 2) return null;
+    function tFem(t) { return (byId[t[0]].gender === 'F' ? 1 : 0) + (byId[t[1]].gender === 'F' ? 1 : 0); }
+    function pairCost(a, b) {
+      const fa = tFem(a), fb = tFem(b);
+      if (fa === 1 && fb === 1) return 0;          // 혼복 (MF vs MF)
+      if (fa === 0 && fb === 0) return 1;          // 남복
+      if (fa === 2 && fb === 2) return 50;         // 여복 코트가 하나 더 생김
+      if ((fa === 2 && fb === 0) || (fa === 0 && fb === 2)) return 99999;   // 남남 vs 여여 금지
+      return 2;                                    // 잡복 (3:1)
+    }
+    const pool2 = shuffle(teams);
+    const rest = [];
+    while (pool2.length) {
+      const t1 = pool2.shift();
+      let bc = Infinity, ties = [];
+      for (let i = 0; i < pool2.length; i++) {
+        const cst = pairCost(t1, pool2[i]);
+        if (cst < bc) { bc = cst; ties = [i]; }
+        else if (cst === bc) ties.push(i);
+      }
+      const bi = ties[Math.floor(Math.random() * ties.length)];
+      const t2 = pool2.splice(bi, 1)[0];
+      rest.push([t1, t2]);
+    }
+    for (const r of shuffle(rest)) out.push(r);
+    return out;
+  }
+
+  function arrangeRound(activeIds, lockedPairs, partnerHist, oppHist, matchHist, roundNo, wdNeed) {
     const formations = perCourt === 2 ? 5 : 8;
     let bestMatches = null;
     let bestScore = Infinity;
@@ -3094,12 +3332,22 @@ function generateBracket(goTab) {
             }
           }
           if (bestA) {
+            if (typeof wdNeed === 'number') {
+              const wdBefore = wdOfMatch(matches[i]) + wdOfMatch(matches[j]);
+              const wdAfter = wdOfMatch(bestA) + wdOfMatch(bestB);
+              if (wdBefore !== wdAfter) continue;   // 여복 수를 바꾸는 스왑은 허용하지 않는다
+            }
             matches[i] = bestA; matches[j] = bestB;
             score += bestDelta;
             improved = true;
           }
         }
         if (!improved) break;
+      }
+      // 이번 라운드 목표 여복 코트 수(wdNeed)와 다른 여복 수는 큰 페널티 — 목표 여복 수를 정확히 맞춘 후보가 항상 이기게 한다
+      if (typeof wdNeed === 'number') {
+        const wdNow = countWdMatches(matches, byId);
+        if (wdNow !== wdNeed) score += Math.abs(wdNow - wdNeed) * WD_MISMATCH_PENALTY;
       }
       return { matches: matches, score: score };
     }
@@ -3146,6 +3394,13 @@ function generateBracket(goTab) {
         if (ga) consider(ga);
       }
     }
+    // 여복 게임 수 지정: 이번 라운드 목표 여복 코트 수(wdNeed)에 맞는 후보를 직접 만들어 평가한다
+    if (typeof wdNeed === 'number' && perCourt === 4) {
+      for (let g = 0; g < 4; g++) {
+        const wa = buildWdRoundMatches(activeIds, wdNeed, lockedPairs);
+        if (wa) consider(wa);
+      }
+    }
     if (bestMatches) return { matches: bestMatches, score: bestScore };
     if (fallbackMatches) return { matches: fallbackMatches, score: fallbackScore, mmFallback: fallbackMm };   // 불가피 폴백(페어 조건 충돌)
     return null;
@@ -3160,6 +3415,31 @@ function generateBracket(goTab) {
     let totalPenalty = 0;
     let consecByeCount = 0;
     let mmVsFfCount = 0;
+
+    // 여복 게임 수 지정(wdTarget): 이번 시도에서 어느 라운드에 여복 코트를 몇 개 만들지 미리 나눠 둔다 (합 = wdWant)
+    let wdPlan = null, sufMin = null, sufMax = null;
+    let wdWant = 0;
+    if (wdOn) {
+      const maxPer = Math.min(Math.floor(femaleCount / 4), activeCourts);
+      // 이번 목표 배분에서 여자 선수들이 실제로 뛸 수 있는 경기 수(목표 합)로도 상한을 좁힌다
+      let fTargetSum = 0;
+      for (const p of players) if (p.gender === 'F') fTargetSum += (target[p.id] || 0);
+      wdWant = Math.min(wdGoal, Math.floor(fTargetSum / 4), maxPer * R);
+      const W = wdWant;
+      wdPlan = [];
+      const wdBase = Math.floor(W / R), wdExtra = W % R;
+      for (let rr = 0; rr < R; rr++) wdPlan.push(wdBase);
+      const wdOrder = shuffle(Array.from({ length: R }, function (_, i) { return i; }));
+      for (let i = 0; i < wdExtra; i++) wdPlan[wdOrder[i]]++;
+      // 라운드별 수용 가능 여성 출전 자리 수의 접미 합 (여자 4명 = 여복 코트 1개 · 여복 없는 라운드는 최대 3명)
+      sufMin = new Array(R + 2).fill(0); sufMax = new Array(R + 2).fill(0);
+      for (let rr = R; rr >= 1; rr--) {
+        const pp = wdPlan[rr - 1];
+        sufMin[rr] = sufMin[rr + 1] + 4 * pp;
+        const mx = pp > 0 ? 4 * pp + 3 : 3;
+        sufMax[rr] = sufMax[rr + 1] + Math.min(need, mx);
+      }
+    }
 
     for (let r = 1; r <= R; r++) {
       const remRounds = R - r + 1;
@@ -3252,15 +3532,48 @@ function generateBracket(goTab) {
         return kb - ka;
       });
 
+      let pickedIds;
+      if (wdOn) {
+        // 이번 라운드 목표 여복 코트 수에 맞춰 출전 여자 수를 먼저 정하고, 그다음 남자 수를 채운다
+        const pNeed = wdPlan[r - 1];
+        let fRemNow = 0;
+        for (const p of players) if (p.gender === 'F') fRemNow += (rem[p.id] || 0);
+        let fForced = 0;
+        for (const pid in forced) if (byId[pid] && byId[pid].gender === 'F') fForced++;
+        const optFem = [], optMal = [];
+        for (const p of optional) { if (p.gender === 'F') optFem.push(p.id); else optMal.push(p.id); }
+        const aLo = Math.max(fForced, fForced + k - optMal.length);
+        const aHi = Math.min(fForced + k, fForced + optFem.length);
+        const avgF = fRemNow / Math.max(1, remRounds);
+        const fMinR = pNeed > 0 ? 4 * pNeed : 0;
+        const fMaxR = pNeed > 0 ? 4 * pNeed + 3 : 3;
+        let bestSc = Infinity, tiesF = [];
+        for (let fA = aLo; fA <= aHi; fA++) {
+          const e = fA - 4 * pNeed;
+          let sc = Math.abs(fA - avgF) + ((e % 2 !== 0) ? 2.5 : 0);     // 홀수 잔여 인원 → 3:1 잡복이 생기므로 살짝 감점
+          const after = fRemNow - fA;
+          if (fA < fMinR || fA > fMaxR || after < sufMin[r + 1] || after > sufMax[r + 1]) sc += 1000;
+          if (sc < bestSc - 1e-9) { bestSc = sc; tiesF = [fA]; }
+          else if (Math.abs(sc - bestSc) <= 1e-9) tiesF.push(fA);
+        }
+        const fA = tiesF.length ? tiesF[Math.floor(Math.random() * tiesF.length)] : aLo;
+        const fAdd = Math.max(0, Math.min(optFem.length, fA - fForced));
+        const mAdd = k - fAdd;
+        pickedIds = optFem.slice(0, fAdd).concat(optMal.slice(0, Math.max(0, mAdd)));
+        if (pickedIds.length < k) pickedIds = optional.slice(0, k).map(function (p) { return p.id; });   // 성별 선택이 막히면 기존 방식으로
+      } else {
+        pickedIds = [];
+        for (let i = 0; i < k; i++) pickedIds.push(optional[i].id);
+      }
       const activeIds = [];
       for (const pid in forced) activeIds.push(pid);
-      for (let i = 0; i < k; i++) activeIds.push(optional[i].id);
+      for (const id of pickedIds) activeIds.push(id);
       const activeMap = {};
       for (const id of activeIds) activeMap[id] = true;
       const byeIds = players.filter(p => !activeMap[p.id]).map(p => p.id);
 
-      // 3) 여유가 있으면 3:1 잡복이 생기지 않도록 성별 맞춤 스왑 (기존 로직 유지)
-      if (perCourt === 4 && byeIds.length > 0) {
+      // 3) 여유가 있으면 3:1 잡복이 생기지 않도록 성별 맞춤 스왑 (기존 로직 유지 · 여복 수 지정 시에는 위 성별 선택을 유지하도록 생략)
+      if (perCourt === 4 && byeIds.length > 0 && !wdOn) {
         let mActive = 0;
         for (const id of activeIds) if (byId[id].gender === 'M') mActive++;
         if (mActive % 2 === 1) {
@@ -3308,7 +3621,7 @@ function generateBracket(goTab) {
       }
 
       // 5) 팀·코트 배정
-      const arr = arrangeRound(activeIds, selectedPairs, partnerHist, oppHist, matchHist, r);
+      const arr = arrangeRound(activeIds, selectedPairs, partnerHist, oppHist, matchHist, r, wdOn ? wdPlan[r - 1] : null);
       if (!arr) return null;
       const arrMm = countMmVsFfMatches(arr.matches, byId);
       if (arrMm > 0) { mmVsFfCount += arrMm; totalPenalty += arrMm * MM_VS_FF_PENALTY; }   // 불가피 폴백: 건수 최소화용 큰 페널티
@@ -3370,25 +3683,34 @@ function generateBracket(goTab) {
       const d = Math.abs((pairCount[c.key] || 0) - c.games);
       if (d > 0) { pairMiss += d; shortfall += d * 3; }
     }
-    return { bracket: roundsOut, penalty: totalPenalty, shortfall: shortfall, personalMiss: personalMiss, pairMiss: pairMiss, consecByeCount: consecByeCount, mmVsFfCount: mmVsFfCount };
+    // 여복 게임 수 집계 (지정 시 목표와의 차이를 후보 비교에 쓴다)
+    let wdCount = 0;
+    if (wdOn) {
+      for (const rnd of roundsOut) for (const m of rnd.matches) if (isWdMatch(m.teamA, m.teamB, byId)) wdCount++;
+    }
+    const wdDiff = wdOn ? Math.abs(wdCount - wdWant) : 0;
+    return { bracket: roundsOut, penalty: totalPenalty, shortfall: shortfall, personalMiss: personalMiss, pairMiss: pairMiss, consecByeCount: consecByeCount, mmVsFfCount: mmVsFfCount, wdCount: wdCount, wdDiff: wdDiff };
   }
 
   // 여러 시드/탐색 시도 중 조건 만족도가 가장 높고 품질이 좋은 대진 채택
   // 후보 비교: ① 연속 2타임 대기 0건 최우선(0건 해가 있으면 연속 대기가 있는 해는 절대 고르지 않음)
   //            ② 조건 미달(shortfall) 최소 ③ 연속 대기 횟수 ④ penalty(밸런스·중복 등 품질)
   // 후보 비교: ⓪ 남남 vs 여여 0건 최우선(0건 해가 있으면 절대 고르지 않음 · 없으면 건수 최소)
-  //            ① 연속 2타임 대기 0건 최우선(0건 해가 있으면 연속 대기가 있는 해는 절대 고르지 않음)
+  //            ① 여복 게임 수 지정 시 목표와의 차이(wdDiff) 최소 — 정확 일치 최우선
+  //            ② 연속 2타임 대기 0건 최우선 ③ 조건 미달(shortfall) 최소 ④ 연속 대기 횟수 ⑤ penalty(밸런스·중복 등 품질)
   function isBetterCandidate(res, cur) {
     if (!cur) return true;
     const resMm = res.mmVsFfCount || 0, curMm = cur.mmVsFfCount || 0;
     if (resMm !== curMm) return resMm < curMm;
+    const resWd = res.wdDiff || 0, curWd = cur.wdDiff || 0;
+    if (resWd !== curWd) return resWd < curWd;
     const resZero = res.consecByeCount === 0, curZero = cur.consecByeCount === 0;
     if (resZero !== curZero) return resZero;
     if (res.shortfall !== cur.shortfall) return res.shortfall < cur.shortfall;
     if (res.consecByeCount !== cur.consecByeCount) return res.consecByeCount < cur.consecByeCount;
     return res.penalty < cur.penalty;
   }
-  const maxAttempts = pairConds.length ? 32 : 8;
+  const maxAttempts = pairConds.length ? 32 : (wdOn ? 12 : 8);
   let best = null;
   let zeroShort = 0;
   for (let a = 0; a < maxAttempts; a++) {
@@ -3397,9 +3719,9 @@ function generateBracket(goTab) {
     const res = tryAttempt(target, false, false);   // 연속 2타임 휴식 금지(강제)
     if (!res) continue;
     if (isBetterCandidate(res, best)) best = res;
-    if (res.shortfall === 0 && res.mmVsFfCount === 0) {
+    if (res.shortfall === 0 && res.mmVsFfCount === 0 && res.wdDiff === 0) {
       zeroShort++;
-      if (pairConds.length && zeroShort >= 6) break;
+      if ((pairConds.length || wdOn) && zeroShort >= 6) break;
     }
   }
   // 강제 규칙과 조건이 수학적으로 부딪혀 해를 못 찾는 경우에만 완화 단계로 내려간다
@@ -3410,7 +3732,7 @@ function generateBracket(goTab) {
     { relaxed: true, relaxConsec: true, onlyWithPairs: false }
   ];
   for (const stage of fallbackStages) {
-    if (best && best.mmVsFfCount === 0 && best.consecByeCount === 0 && (best.shortfall === 0 || !pairConds.length)) break;
+    if (best && best.mmVsFfCount === 0 && best.wdDiff === 0 && best.consecByeCount === 0 && (best.shortfall === 0 || !pairConds.length)) break;
     if (stage.onlyWithPairs && !pairConds.length) continue;
     for (let a = 0; a < 12; a++) {
       const target = buildTargets();
@@ -3418,7 +3740,7 @@ function generateBracket(goTab) {
       const res = tryAttempt(target, stage.relaxed, stage.relaxConsec);
       if (!res) continue;
       if (isBetterCandidate(res, best)) best = res;
-      if (best && best.mmVsFfCount === 0 && best.consecByeCount === 0 && best.shortfall === 0) break;
+      if (best && best.mmVsFfCount === 0 && best.wdDiff === 0 && best.consecByeCount === 0 && best.shortfall === 0) break;
     }
   }
 
@@ -5416,7 +5738,7 @@ function writeLocalMirror() {
   } catch (e) {}
 }
 
-const TB_CFG_DEFAULTS = { courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', genderMode: 'any', matchDate: '', revealNow: false };
+const TB_CFG_DEFAULTS = { courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', genderMode: 'any', matchDate: '', revealNow: false, wdTarget: null };
 
 // 키 순서와 무관하게 같은 내용이면 항상 같은 문자열 (Postgres jsonb 는 키 순서를 바꿔 돌려준다)
 function tbStableStringify(v) {
