@@ -1364,6 +1364,22 @@
     font-family: inherit; font-size: 13.5px; font-weight: 700; min-height: 36px;
   }
   .md-hint { font-size: 11.5px; color: var(--text-3); margin-top: 5px; }
+  /* 누적 저장 날짜: 승인 회원(임시 대진수정 권한 포함)은 날짜를 바꿀 수 없다 (관리자만 날짜 선택 가능) */
+  .save-date-ro {
+    flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface-2); color: var(--text-2);
+    font-family: inherit; font-size: 13.5px; font-weight: 700; line-height: 1.25;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    pointer-events: none; -webkit-user-select: none; user-select: none;
+  }
+  .save-date-ro:empty { display: none; }
+  /* 회원에게는 날짜 입력칸 자체를 숨기고 읽기 전용 표시만 보여 준다 (iOS Safari 에서도 날짜 선택창이 뜨지 않음) */
+  body.tb-member #saveDate {
+    display: none !important; pointer-events: none !important;
+    opacity: 0.72; background: var(--surface-2); color: var(--text-2);
+  }
+  body.tb-member #saveDateReadonly { display: flex !important; }
   .md-meta {
     display: inline-block; margin-top: 6px;
     padding: 3px 11px; border-radius: 999px;
@@ -1924,7 +1940,8 @@
         <span class="sec-sub">승 3점 · 무 1점 · 패 0점</span>
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
-        <input type="date" id="saveDate" style="flex:1;min-width:0;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text);font-family:inherit;font-size:13.5px;font-weight:600;">
+        <input type="date" id="saveDate" aria-label="누적 저장 날짜" style="flex:1;min-width:0;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text);font-family:inherit;font-size:13.5px;font-weight:600;">
+        <div class="save-date-ro" id="saveDateReadonly" style="display:none;" aria-live="polite"></div>
         <button class="primary-btn" onclick="saveDayRecord()" style="width:auto;padding:9px 14px;font-size:13.5px;margin:0;white-space:nowrap;">💾 누적 저장</button>
       </div>
       <div class="sec-sub" id="saveDayMsg" style="margin-top:7px;"></div>
@@ -3926,10 +3943,61 @@ function renderMatchDate() {
   // 맨 처음 renderBracket()은 Supabase 인증 변수(currentProfile 등) 초기화보다 먼저 실행되므로
   // tbIsAdmin() 대신 body.tb-member 클래스로 판단한다 (applyAuthUI가 로그인 후 다시 호출함)
   if (editRow) editRow.style.display = document.body.classList.contains('tb-member') ? 'none' : '';
-  // 누적 저장 날짜도 대진 날짜와 자동으로 맞춘다 (날짜가 새로 바뀐 경우에만 덮어씀)
+  // 누적 저장 날짜: 승인 회원(임시 대진수정 권한 포함)은 대진 날짜로 고정 · 관리자만 날짜를 바꿀 수 있다
+  syncSaveDateLock();
+  // 관리자: 날짜가 새로 바뀐 경우에만 누적 저장 날짜를 대진 날짜로 맞춘다 (직접 고른 날짜는 유지)
   const saveIn = document.getElementById('saveDate');
-  if (saveIn && lastMatchDateShown !== mDate) saveIn.value = mDate;
+  if (saveIn && !tbSaveDateLocked() && lastMatchDateShown !== mDate) saveIn.value = mDate;
   lastMatchDateShown = mDate;
+}
+
+// 누적 저장 날짜의 읽기 전용 표시 문구 (📅 대진 날짜 카드와 같은 형식)
+function formatMatchDateReadonly(ymd) {
+  const dt = parseYmd(ymd);
+  if (!dt) return String(ymd || '');
+  return `${dt.getFullYear()}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일 (${WD_KO[dt.getDay()]})`;
+}
+
+// 승인 회원(임시 대진수정 권한 회원 포함)은 누적 저장 날짜를 바꿀 수 없다 — 관리자만 가능
+function tbSaveDateLocked() {
+  return document.body.classList.contains('tb-member');
+}
+
+// 누적 저장 날짜 입력칸을 회원·관리자 상태에 맞춘다:
+// - 회원: disabled·readonly·aria-disabled·tabindex=-1 + 값은 항상 대진 날짜로 강제 동기화, 화면에는 읽기 전용 날짜 표시
+// - 관리자: 편집 가능(잠금 해제)
+function syncSaveDateLock() {
+  const locked = tbSaveDateLocked();
+  const mDate = currentMatchDate();
+  const saveIn = document.getElementById('saveDate');
+  if (saveIn) {
+    if (locked) {
+      saveIn.disabled = true;
+      saveIn.readOnly = true;
+      saveIn.setAttribute('disabled', 'disabled');
+      saveIn.setAttribute('readonly', 'readonly');
+      saveIn.setAttribute('aria-disabled', 'true');
+      saveIn.setAttribute('tabindex', '-1');
+      if (saveIn.value !== mDate) saveIn.value = mDate;   // 변조된 DOM 값도 항상 대진 날짜로 되돌린다
+    } else {
+      saveIn.disabled = false;
+      saveIn.readOnly = false;
+      if (typeof saveIn.removeAttribute === 'function') {
+        saveIn.removeAttribute('disabled');
+        saveIn.removeAttribute('readonly');
+        saveIn.removeAttribute('aria-disabled');
+        saveIn.removeAttribute('tabindex');
+      } else {
+        saveIn.setAttribute('aria-disabled', 'false');
+        saveIn.setAttribute('tabindex', '0');
+      }
+    }
+  }
+  const ro = document.getElementById('saveDateReadonly');
+  if (ro) {
+    ro.style.display = locked ? 'flex' : 'none';
+    if (locked) ro.textContent = formatMatchDateReadonly(mDate);
+  }
 }
 
 function onMatchDateChange(val) {
@@ -4042,7 +4110,7 @@ function renderBracket() {
   }
   saveCard.style.display = 'block';
   const dateIn = document.getElementById('saveDate');
-  if (!dateIn.value) dateIn.value = currentMatchDate();
+  if (dateIn && (!dateIn.value || tbSaveDateLocked())) dateIn.value = currentMatchDate();
   const { matchMap, pairMap } = findDuplicates();
   const dupMatchCount = Object.values(matchMap).filter(rs => rs.length > 1).length;
   const dupPairCount = Object.values(pairMap).filter(arr => arr.length > 1).length;
@@ -4157,7 +4225,15 @@ function renderBracket() {
 }
 
 function saveDayRecord() {
-  const dateVal = document.getElementById('saveDate').value || todayStr();
+  // 승인 회원(임시 대진수정 권한 포함): 날짜 입력칸은 잠겨 있고, 변조된 DOM 값도 무시 — 항상 대진 날짜(cfg.matchDate)로만 저장한다
+  const dateLocked = tbSaveDateLocked();
+  const dateVal = dateLocked
+    ? currentMatchDate()
+    : (document.getElementById('saveDate').value || todayStr());
+  if (dateLocked) {
+    const saveIn = document.getElementById('saveDate');
+    if (saveIn && saveIn.value !== dateVal) saveIn.value = dateVal;   // 저장 직후 화면 값도 대진 날짜로 되돌린다
+  }
   const msgEl = document.getElementById('saveDayMsg');
   const matches = [];
   bracket.forEach(rnd => {
