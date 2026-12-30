@@ -791,6 +791,23 @@
   .pd-note { margin: 9px 2px 0; font-size: 11.5px; line-height: 1.55; color: var(--text-3); }
   .pd-note strong { color: var(--text-2); }
 
+  /* ---- 선수 상세 : 출석률 카드 ---- */
+  .pd-attend {
+    margin-top: 12px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 11px 13px 12px; box-shadow: var(--shadow);
+  }
+  .pd-attend-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .pd-attend-title { font-size: 12.5px; font-weight: 800; color: var(--text); white-space: nowrap; }
+  .pd-attend-meta { font-size: 11px; font-weight: 600; color: var(--text-3); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pd-attend-main { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 4px; }
+  .pd-attend-val { font-family: 'JetBrains Mono', monospace; font-size: 29px; font-weight: 800; line-height: 1.05; letter-spacing: -0.5px; color: var(--court); }
+  @media (prefers-color-scheme: dark) { .pd-attend-val { color: #7ee2ac; } }
+  .pd-attend.is-empty .pd-attend-val { color: var(--text-3); }
+  .pd-attend-count { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 700; color: var(--text-2); white-space: nowrap; }
+  .pd-attend-bar { margin-top: 8px; height: 7px; border-radius: 999px; background: var(--surface-2); overflow: hidden; box-shadow: inset 0 0 0 1px var(--border); }
+  .pd-attend-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--court) 0%, #2fb979 100%); }
+  .pd-attend-hint { margin-top: 6px; font-size: 11px; line-height: 1.45; color: var(--text-3); }
+
   .pd-sec { margin-top: 16px; }
   .pd-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 7px; }
   .pd-sec-title { margin: 0; font-size: 14px; font-weight: 800; }
@@ -3354,7 +3371,7 @@ function renderStandings() {
       </div>`;
     el.innerHTML = `
       ${guideHtml}
-      <div class="pd-open-hint">👆 선수 이름을 누르면 함께 뛴 페어와 경기 기록을 볼 수 있어요</div>
+      <div class="pd-open-hint">👆 선수 이름을 누르면 출석률·함께 뛴 페어·경기 기록을 볼 수 있어요</div>
       <table class="stat-table">
         <thead>
           <tr>
@@ -3412,7 +3429,7 @@ function renderStandings() {
   if (today.pendingCount > 0) todayNotes.push('⏳ 점수 입력 전 대기 경기 ' + today.pendingCount + '건은 아직 승·무·패·득실·승점에 반영되지 않았어요. (경기 수는 완료/배정으로 미리 표시 · 선수 이름을 누르면 대기 경기까지 확인할 수 있어요)');
   el.innerHTML = `
     <div class="pd-open-hint">경기: <strong>완료/배정</strong> — 점수 입력 전에도 배정된 경기 수를 미리 표시해요 (예: 0/3 = 3경기 중 0경기 완료, 다 치면 숫자만)</div>
-    <div class="pd-open-hint">👆 선수 이름을 누르면 오늘 함께 뛴 페어와 경기 기록을 볼 수 있어요</div>
+    <div class="pd-open-hint">👆 선수 이름을 누르면 출석률·오늘 함께 뛴 페어·경기 기록을 볼 수 있어요</div>
     <table class="stat-table">
       <thead>
         <tr>
@@ -3725,6 +3742,84 @@ function pdRateText(w, g) {
   return Math.round((w / g) * 100) + '%';
 }
 
+// ===== 출석률 : 누적 저장된 날짜별 기록(tb_history_v1) 기준 =====
+// · totalDays   : 날짜 키 중복을 합쳐 1일로 세고, 선수가 1명 이상 기록된 유효 모임일만 센다.
+// · attendedDays: 그 날짜 기록(경기 팀 명단)에 선수 이름이 있는 날짜 수.
+// · 출석률 = attendedDays ÷ totalDays × 100 (소수점 1자리 · .0이면 정수 · 기록 없으면 '—')
+function calcAttendanceStats(name, hist) {
+  const key = (name == null) ? '' : String(name).trim();
+  const src = Array.isArray(hist) ? hist : (Array.isArray(history) ? history : []);
+  const dayMap = {};      // 날짜 키 → { 선수명: true }
+  const dayKeys = [];
+  src.forEach((h, hi) => {
+    if (!h) return;
+    const matches = Array.isArray(h.matches) ? h.matches : [];
+    const names = {};
+    let hasPlayer = false;
+    matches.forEach(m => {
+      if (!m) return;
+      ['teamA', 'teamB'].forEach(side => {
+        (Array.isArray(m[side]) ? m[side] : []).forEach(p => {
+          const raw = p && (typeof p === 'string' ? p : p.name);
+          const nm = (raw == null) ? '' : String(raw).trim();
+          if (!nm) return;
+          names[nm] = true;
+          hasPlayer = true;
+        });
+      });
+    });
+    if (!hasPlayer) return;      // 선수 기록이 없는 날(0경기·빈 기록)은 모임일로 세지 않는다
+    const rawDate = (h.date == null) ? '' : String(h.date).trim();
+    const dateKey = rawDate || ('~nodate:' + hi);   // 날짜가 비어 있으면 따로 1일로 센다
+    if (!dayMap[dateKey]) { dayMap[dateKey] = {}; dayKeys.push(dateKey); }
+    Object.keys(names).forEach(n => { dayMap[dateKey][n] = true; });
+  });
+  let attendedDays = 0;
+  let recentDate = null;
+  dayKeys.forEach(dk => {
+    if (key && dayMap[dk][key]) {
+      attendedDays++;
+      if (dk.charAt(0) !== '~' && (!recentDate || dk > recentDate)) recentDate = dk;
+    }
+  });
+  const totalDays = dayKeys.length;
+  const hasRate = totalDays > 0;
+  const rate = hasRate ? Math.round((attendedDays / totalDays) * 1000) / 10 : null;
+  const rateNum = (rate == null) ? '' : (Number.isInteger(rate) ? String(rate) : rate.toFixed(1));
+  return {
+    totalDays: totalDays,
+    attendedDays: attendedDays,
+    rate: rate,
+    rateText: hasRate ? (rateNum + '%') : '—',
+    barPct: hasRate ? rate : 0,
+    countText: attendedDays + ' / ' + totalDays + '회',
+    recentDate: recentDate,
+    hasRate: hasRate
+  };
+}
+
+// 선수 상세 시트 공용 출석률 카드 (통산 · 오늘 상세 모두 history 기반이라 공개 전에도 안전)
+function attendanceCardHtml(input) {
+  const a = (input && typeof input === 'object') ? input : calcAttendanceStats(input);
+  const meta = a.hasRate
+    ? ('저장된 모임 기준' + (a.recentDate ? (' · 최근 출석 ' + esc(a.recentDate)) : ' · 출석 기록 없음'))
+    : '저장된 모임 없음';
+  const w = a.hasRate ? (a.barPct + '%') : '0%';
+  return `
+    <div class="pd-attend${a.hasRate ? '' : ' is-empty'}">
+      <div class="pd-attend-head">
+        <div class="pd-attend-title">📅 출석률</div>
+        <div class="pd-attend-meta">${meta}</div>
+      </div>
+      <div class="pd-attend-main">
+        <div class="pd-attend-val">${a.rateText}</div>
+        <div class="pd-attend-count">${a.hasRate ? a.countText : ''}</div>
+      </div>
+      <div class="pd-attend-bar" role="progressbar" aria-label="출석률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${a.hasRate ? a.barPct : 0}"><span class="pd-attend-fill" style="width:${w}"></span></div>
+      <div class="pd-attend-hint">누적 저장된 모임 날짜 중 이 선수가 기록된 날의 비율이에요.</div>
+    </div>`;
+}
+
 function buildPlayerDetail(name, hist) {
   const historyList = Array.isArray(hist) ? hist : history;
   const rows = computeTotalStandings(historyList);
@@ -3800,7 +3895,7 @@ function buildPlayerDetail(name, hist) {
   const gradeKey = (gradeRec && gradeRec.grade) ? gradeRec.grade : 'NEW';
   const ratingVal = gradeRec ? gradeRec.rating : null;
 
-  return { name: summary.name, summary, rank, totalPlayers: rows.length, matches, pairs, gradeKey, rating: ratingVal };
+  return { name: summary.name, summary, rank, totalPlayers: rows.length, matches, pairs, gradeKey, rating: ratingVal, attendance: calcAttendanceStats(name, historyList) };
 }
 
 let pdOpen = false;
@@ -4012,7 +4107,7 @@ function renderPlayerDetail(data) {
     `;
   }
 
-  document.getElementById('pdBody').innerHTML = heroHtml + pairsHtml + matchesHtml;
+  document.getElementById('pdBody').innerHTML = heroHtml + attendanceCardHtml(data.attendance || s.name) + pairsHtml + matchesHtml;
 }
 
 // ===== 오늘 순위 : 선수 상세(오늘 함께 뛴 페어 · 오늘 경기 기록) =====
@@ -4131,7 +4226,8 @@ function buildTodayPlayerDetail(pid) {
     bracketPending: today.pendingCount,
     gradeKey: gradeKey,
     rating: ratingVal,
-    gradeGames: gradeGames
+    gradeGames: gradeGames,
+    attendance: calcAttendanceStats(name)
   };
 }
 
@@ -4295,7 +4391,7 @@ function renderTodayPlayerDetail(data) {
     `;
   }
 
-  document.getElementById('pdBody').innerHTML = heroHtml + pairsHtml + matchesHtml;
+  document.getElementById('pdBody').innerHTML = heroHtml + attendanceCardHtml(data.attendance || s.name) + pairsHtml + matchesHtml;
 }
 
 function esc(s) {
