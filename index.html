@@ -62,28 +62,45 @@
     margin: 0 auto;
     padding: 14px 14px calc(32px + env(safe-area-inset-bottom));
   }
+  /* 상단 히어로 카드 — 로그인한 본인 프로필 요약 (이름 · 본인 등급 · 승점 · 순위 · 전적 · 출석률 · 구력) */
   .hero {
     background: linear-gradient(135deg, var(--court) 0%, var(--court-dark) 100%);
     color: #fff;
     border-radius: 18px;
-    padding: 16px 18px;
+    padding: 14px 16px 15px;
     margin-bottom: 12px;
     box-shadow: var(--shadow);
+  }
+  .hero-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .hero-who { min-width: 0; }
+  .hero-club {
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    opacity: 0.85;
+    margin-bottom: 2px;
+    white-space: nowrap;
+  }
+  .hero-name-line {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 7px;
   }
-  .hero-title {
+  .hero-name {
     font-family: 'Do Hyeon', Pretendard, sans-serif;
     font-size: 22px;
+    line-height: 1.15;
     letter-spacing: 0.2px;
-    margin: 0 0 2px;
+    overflow-wrap: anywhere;
   }
-  .hero-sub {
-    font-size: 12.5px;
-    opacity: 0.88;
-  }
+  .hero-lv { display: inline-flex; align-items: center; gap: 4px; }
+  .hero-lv .grade-badge { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.88); }
   .hero-badge {
     background: var(--ball);
     color: var(--ball-text);
@@ -92,6 +109,49 @@
     padding: 6px 11px;
     border-radius: 999px;
     white-space: nowrap;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .hero-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .hero-stats:empty { display: none; }
+  .hero-stat {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .hero-stat .hs-label {
+    font-size: 10.5px;
+    font-weight: 800;
+    opacity: 0.8;
+    letter-spacing: 0.1px;
+  }
+  .hero-stat .hs-val { font-weight: 800; }
+  .hero-stat.is-pts {
+    background: var(--ball);
+    border-color: transparent;
+    color: var(--ball-text);
+  }
+  .hero-stat.is-pts .hs-label { opacity: 0.72; }
+  .hero-stat.is-muted { opacity: 0.85; }
+  .hero.hero-anon .hero-club {
+    font-family: 'Do Hyeon', Pretendard, sans-serif;
+    font-size: 22px;
+    letter-spacing: 0.2px;
+    opacity: 1;
+    margin-bottom: 0;
   }
 
   .tabs {
@@ -1973,12 +2033,18 @@
   </div>
   <div class="sync-line" id="syncLine" style="display:none"><span class="sync-dot" id="syncDot"></span><span id="syncText"></span></div>
   <div class="temp-editor-badge" id="tempEditorBadge" style="display:none" role="status" aria-live="polite"></div>
-  <div class="hero">
-    <div>
-      <div class="hero-title">🎾 서브에이스</div>
-      <div class="hero-sub">코트 · 인원 · 남녀 · 자동 등급으로 생성</div>
+  <div class="hero" id="heroCard">
+    <div class="hero-head">
+      <div class="hero-who">
+        <div class="hero-club" id="heroClub">🎾 서브에이스</div>
+        <div class="hero-name-line" id="heroNameLine" style="display:none">
+          <span class="hero-name" id="heroName"></span>
+          <span class="hero-lv" id="heroLevel"></span>
+        </div>
+      </div>
+      <div class="hero-badge" id="heroSummary">2코트 · 8명</div>
     </div>
-    <div class="hero-badge" id="heroSummary">2코트 · 8명</div>
+    <div class="hero-stats" id="heroStats"></div>
   </div>
 
   <div class="tabs">
@@ -2815,6 +2881,107 @@ function toggleGender(idx) {
   renderSetup();
 }
 
+/* ---------- 상단 히어로 카드 — 로그인한 본인 프로필 요약 (이름 · 본인 등급 · 승점 · 순위 · 전적 · 출석률 · 구력) ----------
+   · 로그인한 회원(body.tb-member 포함)에게는 '본인' 정보만 보여 준다 — 다른 회원의 등급·조건은 여기서도 만들지 않는다.
+   · 등급 배지(.grade-badge)는 히어로 카드(패널 바깥)에 본인 것 하나뿐 — #panel-bracket · #panel-standings · #pdBackdrop 숨김 규칙과 별개.
+   · 통산 승점·순위·전적은 누적 저장 기록(tb_history_v1 = history)만으로 계산한다 (computeTotalStandings · computeAutoGrades).
+   · 로그아웃 상태(authGate)에서는 클럽 이름만 보여 준다. */
+function tbHeroDisplayName() {
+  if (!currentProfile) return '';
+  const nm = normalizeNameKey(currentProfile.name);
+  if (nm) return nm;
+  return normalizeNameKey(currentProfile.username);
+}
+
+// 프로필 이름과 누적 기록의 선수 이름을 맞춘다 — 공백 정리 후 정확히 같은 이름 우선, 없으면 username 순.
+function tbHeroMatchName(rows) {
+  const cands = [];
+  const nm = normalizeNameKey(currentProfile && currentProfile.name);
+  const un = normalizeNameKey(currentProfile && currentProfile.username);
+  if (nm) cands.push(nm);
+  if (un && un !== nm) cands.push(un);
+  const list = Array.isArray(rows) ? rows : [];
+  for (let i = 0; i < cands.length; i++) {
+    for (let j = 0; j < list.length; j++) {
+      if (normalizeNameKey(list[j] && list[j].name) === cands[i]) return cands[i];
+    }
+  }
+  return cands.length ? cands[0] : '';
+}
+
+// 프로필의 테니스 시작 달(YYYY-MM) — profiles.tennis_start 우선, 없으면 회원목록(memberDirectory)에서 본인 이름으로 찾는다.
+function tbHeroTennisStart() {
+  const p = currentProfile || {};
+  if (typeof p.tennis_start === 'string' && p.tennis_start.trim()) return p.tennis_start.trim();
+  const me = normalizeNameKey(p.name || p.username || '');
+  if (me && typeof memberDirectory !== 'undefined' && Array.isArray(memberDirectory)) {
+    for (let i = 0; i < memberDirectory.length; i++) {
+      const m = memberDirectory[i];
+      if (m && normalizeNameKey(m.display_name) === me && m.tennis_start) return String(m.tennis_start).trim();
+    }
+  }
+  return '';
+}
+
+function tbHeroStatHtml(label, value, extraCls) {
+  const cls = 'hero-stat' + (extraCls ? ' ' + extraCls : '');
+  if (!label) return '<span class="' + cls + '"><span class="hs-val">' + esc(value) + '</span></span>';
+  return '<span class="' + cls + '"><span class="hs-label">' + esc(label) + '</span> <span class="hs-val">' + esc(value) + '</span></span>';
+}
+
+function renderHero() {
+  const card = document.getElementById('heroCard');
+  if (!card) return;
+  const nameLine = document.getElementById('heroNameLine');
+  const nameEl = document.getElementById('heroName');
+  const lvEl = document.getElementById('heroLevel');
+  const statsEl = document.getElementById('heroStats');
+  const loggedIn = !!(tbAuthStateReady && currentUser && currentProfile);
+  if (!loggedIn) {
+    card.classList.add('hero-anon');
+    if (nameLine) nameLine.style.display = 'none';
+    if (nameEl) nameEl.textContent = '';
+    if (lvEl) { lvEl.innerHTML = ''; lvEl.style.display = 'none'; }
+    if (statsEl) { statsEl.innerHTML = ''; statsEl.style.display = 'none'; }
+    return;
+  }
+  card.classList.remove('hero-anon');
+  const dispName = tbHeroDisplayName();
+  const rows = computeTotalStandings(history);
+  const matchName = tbHeroMatchName(rows);
+  let rec = null;
+  for (let i = 0; i < rows.length; i++) {
+    if (normalizeNameKey(rows[i] && rows[i].name) === matchName) { rec = rows[i]; break; }
+  }
+  const recName = rec ? rec.name : matchName;
+  const hasRec = !!(rec && rec.games > 0);
+  if (nameLine) nameLine.style.display = '';
+  if (nameEl) nameEl.textContent = dispName || '회원';
+  if (lvEl) {
+    lvEl.style.display = '';
+    lvEl.innerHTML = gradeBadgeHtml(hasRec ? gradeKeyOf(recName) : 'NEW', 'lg');   // 본인 등급 하나만 (기록 없으면 신규)
+  }
+  const chips = [];
+  if (hasRec) {
+    const rank = rows.indexOf(rec) + 1;
+    chips.push(tbHeroStatHtml('승점', String(rec.pts) + '점', 'is-pts'));
+    chips.push(tbHeroStatHtml('순위', rank + '위'));
+    chips.push(tbHeroStatHtml('전적', rec.w + '승 ' + rec.d + '무 ' + rec.l + '패'));
+  } else {
+    chips.push(tbHeroStatHtml('승점', '0점', 'is-pts'));
+    chips.push(tbHeroStatHtml('', '경기 기록 없음', 'is-muted'));
+  }
+  const att = calcAttendanceStats(recName, history);
+  if (att && att.hasRate && (hasRec || att.attendedDays > 0)) chips.push(tbHeroStatHtml('출석', att.rateText));
+  const tsVal = tbHeroTennisStart();
+  const expTxt = tsVal ? formatTennisExp(tsVal) : '';
+  if (expTxt) chips.push(tbHeroStatHtml('', expTxt));
+  if (statsEl) {
+    statsEl.style.display = '';
+    statsEl.innerHTML = chips.join('');
+  }
+}
+
 function renderSetup() {
   document.getElementById('valCourts').textContent = cfg.courts;
   document.getElementById('valPlayers').textContent = cfg.players;
@@ -2846,6 +3013,7 @@ function renderSetup() {
   const fCnt = players.length - mCnt;
   document.getElementById('genderCount').textContent = `남 ${mCnt} · 여 ${fCnt}`;
   document.getElementById('heroSummary').textContent = `${cfg.courts}코트 · ${cfg.players}명 · 남${mCnt}/여${fCnt}`;
+  renderHero();   // 코트·인원이 바뀌면 히어로 카드(본인 프로필 요약)도 다시 그린다
 
   const perCourt = cfg.type === 'doubles' ? 4 : 2;
   const maxActive = Math.min(cfg.players, cfg.courts * perCourt);
@@ -4757,6 +4925,7 @@ function renderMatchDate() {
   const saveIn = document.getElementById('saveDate');
   if (saveIn && !tbSaveDateLocked() && lastMatchDateShown !== mDate) saveIn.value = mDate;
   lastMatchDateShown = mDate;
+  renderHero();   // 날짜·대진 다시 그리기 때도 히어로 카드(구력 등)를 최신으로
 }
 
 // 누적 저장 날짜의 읽기 전용 표시 문구 (📅 대진 날짜 카드와 같은 형식)
@@ -5479,6 +5648,7 @@ function computeAutoGrades(hist) {
 
 function refreshGrades() {
   gradeBook = computeAutoGrades(history);
+  if (tbAuthStateReady) renderHero();   // 누적 기록(history)이 바뀌면 히어로 카드(내 승점·순위·전적·등급)도 바로 갱신
   return gradeBook;
 }
 
@@ -6448,6 +6618,7 @@ function applyAuthUI() {
     renderBracketCheckpointBar();   // 로그아웃·승인 해제 시 저장본 바 DOM 비움
     renderLiveModeBar();            // 로그아웃·승인 해제 시 🏁 경기 진행 바 DOM 비움
     renderDirectoryUI();
+    renderHero();                   // 로그아웃 상태면 히어로 카드는 클럽 이름만
     return;
   }
 
@@ -6479,6 +6650,7 @@ function applyAuthUI() {
   const stPanel = document.getElementById('panel-standings');
   if (stPanel && stPanel.style.display !== 'none') renderStandings();
   renderDirectoryUI();
+  renderHero();   // 로그인·프로필 변경 시 내 이름·등급·승점·순위·전적·출석률·구력으로 히어로 카드 갱신
 }
 
 function clearSessionState() {
@@ -6601,11 +6773,20 @@ async function initAuth() {
 async function onSignedIn(user) {
   let prof = null;
   try {
-    const res = await supabaseClient
+    const cols = 'user_id, username, name, birth, role, status, created_at, approved_at';
+    let res = await supabaseClient
       .from('profiles')
-      .select('user_id, username, name, birth, role, status, created_at, approved_at')
+      .select(cols + ', tennis_start')
       .eq('user_id', user.id)
       .maybeSingle();
+    // tennis_start 패치(supabase-tennis-start-patch.sql)를 아직 실행하지 않았어도 로그인은 그대로 되게
+    if (res.error && isMissingColumnError(res.error, 'tennis_start')) {
+      res = await supabaseClient
+        .from('profiles')
+        .select(cols)
+        .eq('user_id', user.id)
+        .maybeSingle();
+    }
     if (res.error) throw res.error;
     prof = res.data;
   } catch (err) {
@@ -7403,6 +7584,7 @@ async function loadMemberDirectory(opts) {
   }
   lastDirectoryAt = Date.now();
   renderDirectoryUI();
+  renderHero();   // 회원목록의 tennis_start(구력)를 받아오면 히어로 카드도 다시 그린다
   if (directoryLoaded && tbIsAdmin()) {
     autoFillPlayersFromDirectory(opts && opts.silent === false ? false : true);
   }
