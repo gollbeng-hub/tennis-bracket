@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light">
 <title>서브에이스</title>
 <style>
   :root {
-    --bg: #f4f7f5;
+    color-scheme: light;
+    --bg: #ffffff;
     --surface: #ffffff;
-    --surface-2: #edf2ee;
-    --border: #dce5df;
+    --surface-2: #f3f6f4;
+    --border: #d2ddd6;
     --text: #111c16;
-    --text-2: #4a5c52;
-    --text-3: #76887e;
+    --text-2: #46584e;
+    --text-3: #6e8076;
     --court: #11653c;
     --court-dark: #0a4227;
     --ball: #d9f94b;
@@ -26,28 +28,9 @@
     --lv3: #10b981;
     --lv4: #f59e0b;
     --lv5: #ef4444;
-    --shadow: 0 2px 10px rgba(17, 28, 22, 0.06);
+    --shadow: 0 3px 14px rgba(17, 28, 22, 0.08);
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0c1410;
-      --surface: #14201a;
-      --surface-2: #1c2c24;
-      --border: #283c31;
-      --text: #eef5f0;
-      --text-2: #b4c7bc;
-      --text-3: #7e9688;
-      --court: #187a4a;
-      --court-dark: #0c4d2d;
-      --ball: #d9f94b;
-      --ball-text: #142608;
-      --male: #60a5fa;
-      --male-bg: rgba(96, 165, 250, 0.18);
-      --female: #f472b6;
-      --female-bg: rgba(244, 114, 182, 0.18);
-      --shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
-    }
-  }
+
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0;
@@ -396,10 +379,7 @@
   .grade-badge.grade-C, .grade-dot.grade-C { background: #475569; color: #ffffff; }
   .grade-badge.grade-new { background: #e2e8f0; color: #1e293b; border: 1px dashed #64748b; }
   .grade-dot.grade-new { background: #cbd5e1; border: 1px dashed #64748b; }
-  @media (prefers-color-scheme: dark) {
-    .grade-badge.grade-new { background: #334155; color: #e2e8f0; border-color: #94a3b8; }
-    .grade-dot.grade-new { background: #334155; border-color: #94a3b8; }
-  }
+
   .grade-dot {
     width: 9px;
     height: 9px;
@@ -536,10 +516,7 @@
     background: rgba(245, 158, 11, 0.16);
     color: #b45309;
   }
-  @media (prefers-color-scheme: dark) {
-    .dup-alert.match { color: #fca5a5; }
-    .dup-alert.pair { color: #fcd34d; }
-  }
+
   .court-box:last-child { margin-bottom: 0; }
   .court-top {
     display: flex;
@@ -678,9 +655,7 @@
     border-color: var(--court);
     background: rgba(17, 101, 60, 0.08);
   }
-  @media (prefers-color-scheme: dark) {
-    .score-in[data-set="1"] { background: rgba(24, 122, 74, 0.24); }
-  }
+
   .score-in:active { transform: scale(0.94); }
   .score-in:focus-visible { outline: 2px solid var(--court); outline-offset: 1px; }
   .score-in:disabled { opacity: 0.72; background: var(--surface-2); cursor: default; transform: none; }
@@ -703,6 +678,7 @@
   .sp-sheet {
     width: 100%; max-width: 460px;
     background: var(--bg); color: var(--text);
+    border: 1px solid var(--border);
     border-radius: 20px 20px 0 0;
     box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.28);
     display: flex; flex-direction: column; overflow: hidden;
@@ -746,9 +722,7 @@
   }
   .sp-num:active { transform: scale(0.95); background: var(--surface-2); }
   .sp-num.is-cur { border-color: var(--court); color: var(--court); box-shadow: inset 0 0 0 1px var(--court); background: rgba(17, 101, 60, 0.10); }
-  @media (prefers-color-scheme: dark) {
-    .sp-num.is-cur { color: #7ee2ac; background: rgba(24, 122, 74, 0.24); }
-  }
+
   .sp-note { padding: 6px 16px 2px; font-size: 11.5px; color: var(--text-3); text-align: center; }
 
   .stat-table {
@@ -793,7 +767,7 @@
   }
   .c-add-btn:active { transform: scale(0.97); }
   .c-add-btn:disabled { opacity: 0.35; cursor: default; }
-  @media (prefers-color-scheme: dark) { .c-add-btn { color: #7ee2ac; border-color: #2f8f5e; } }
+
   #personalCondList, #pairCondList { display: flex; flex-direction: column; gap: 6px; }
   .c-empty {
     font-size: 12px; color: var(--text-3); background: var(--surface-2);
@@ -838,10 +812,6 @@
     background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35);
     color: #92400e; font-size: 12px; font-weight: 600; line-height: 1.5;
   }
-  @media (prefers-color-scheme: dark) {
-    .c-msg-err { color: #fca5a5; }
-    .c-msg-warn { color: #fcd34d; }
-  }
 
   /* ---- 대진 조건 반영 결과 배지 ---- */
   .c-status-card {
@@ -862,10 +832,7 @@
   }
   .c-badge.ok { background: rgba(16, 185, 129, 0.14); color: #047857; }
   .c-badge.miss { background: rgba(239, 68, 68, 0.14); color: #b91c1c; border: 1px solid rgba(239, 68, 68, 0.35); }
-  @media (prefers-color-scheme: dark) {
-    .c-badge.ok { color: #6ee7b7; }
-    .c-badge.miss { color: #fca5a5; }
-  }
+
   .c-status-note { margin-top: 7px; font-size: 11.5px; color: var(--text-3); line-height: 1.45; }
 
   /* ---- 연속 2타임 대기 경고 (관리자 화면 전용) ---- */
@@ -886,9 +853,6 @@
   .cb-warn-note { margin-top: 7px; font-size: 11.5px; color: var(--text-3); line-height: 1.45; }
   .p-chip.consec-bye { border-color: #f59e0b; background: rgba(245, 158, 11, 0.16); color: #b45309; }
   .cb-chip-tag { font-size: 10px; font-weight: 800; margin-right: 1px; }
-  @media (prefers-color-scheme: dark) {
-    .cb-warn-head, .cb-warn-badge, .p-chip.consec-bye { color: #fcd34d; }
-  }
 
   /* ---- 통산 누적 승점 : 선수 이름 눌러 상세 보기 ---- */
   .pd-open-hint {
@@ -921,6 +885,7 @@
     width: 100%; max-width: 680px;
     max-height: 88vh; max-height: 88dvh;
     background: var(--bg); color: var(--text);
+    border: 1px solid var(--border);
     border-radius: 20px 20px 0 0;
     box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.28);
     display: flex; flex-direction: column; overflow: hidden;
@@ -954,7 +919,7 @@
     background: var(--surface-2); border: 1px solid var(--border);
     padding: 3px 8px; border-radius: 999px; white-space: nowrap;
   }
-  @media (prefers-color-scheme: dark) { .pd-rank-chip { color: #7ee2ac; } }
+
   .pd-head-sub { margin-top: 3px; font-size: 11.5px; color: var(--text-3); }
   .pd-close {
     flex-shrink: 0; width: 44px; height: 44px; margin: -6px -6px 0 0;
@@ -1004,7 +969,7 @@
   .pd-attend-meta { font-size: 11px; font-weight: 600; color: var(--text-3); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pd-attend-main { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 4px; }
   .pd-attend-val { font-family: 'JetBrains Mono', monospace; font-size: 29px; font-weight: 800; line-height: 1.05; letter-spacing: -0.5px; color: var(--court); }
-  @media (prefers-color-scheme: dark) { .pd-attend-val { color: #7ee2ac; } }
+
   .pd-attend.is-empty .pd-attend-val { color: var(--text-3); }
   .pd-attend-count { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 700; color: var(--text-2); white-space: nowrap; }
   .pd-attend-bar { margin-top: 8px; height: 7px; border-radius: 999px; background: var(--surface-2); overflow: hidden; box-shadow: inset 0 0 0 1px var(--border); }
@@ -1032,10 +997,7 @@
   }
   .pd-pair-rate.hot { background: rgba(16, 185, 129, 0.15); color: #047857; }
   .pd-pair-rate.cold { background: rgba(239, 68, 68, 0.12); color: #b91c1c; }
-  @media (prefers-color-scheme: dark) {
-    .pd-pair-rate.hot { color: #6ee7b7; }
-    .pd-pair-rate.cold { color: #fca5a5; }
-  }
+
   .pd-pair-hint { margin: 6px 2px 0; font-size: 11px; color: var(--text-3); }
 
   .pd-match {
@@ -1051,11 +1013,7 @@
   .pd-res.win { background: rgba(16, 185, 129, 0.15); color: #047857; }
   .pd-res.draw { background: rgba(245, 158, 11, 0.16); color: #92400e; }
   .pd-res.loss { background: rgba(239, 68, 68, 0.12); color: #b91c1c; }
-  @media (prefers-color-scheme: dark) {
-    .pd-res.win { color: #6ee7b7; }
-    .pd-res.draw { color: #fcd34d; }
-    .pd-res.loss { color: #fca5a5; }
-  }
+
   .pd-team {
     display: flex; align-items: center; gap: 7px;
     padding: 5px 7px; border-radius: 9px; font-size: 13px; font-weight: 600;
@@ -1064,7 +1022,7 @@
   .pd-team.mine { background: var(--surface-2); }
   .pd-side { flex-shrink: 0; width: 34px; font-size: 10.5px; font-weight: 800; color: var(--text-3); }
   .pd-team.mine .pd-side { color: #11653c; }
-  @media (prefers-color-scheme: dark) { .pd-team.mine .pd-side { color: #7ee2ac; } }
+
   .pd-names { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 3px; color: var(--text-2); }
   .pd-team.mine .pd-names { color: var(--text); }
   .pd-names .pd-me { font-weight: 800; }
@@ -1076,7 +1034,7 @@
   .pd-team.mine .pd-score { color: var(--text); }
   .pd-team.winner .pd-score { color: #11653c; }
   .pd-team.loser .pd-score { color: var(--text-3); }
-  @media (prefers-color-scheme: dark) { .pd-team.winner .pd-score { color: #7ee2ac; } }
+
   .pd-empty {
     background: var(--surface); border: 1px dashed var(--border); border-radius: 14px;
     padding: 18px 12px; text-align: center; font-size: 12.5px; color: var(--text-3); line-height: 1.55;
@@ -1084,7 +1042,7 @@
 
   /* ---- 오늘 순위 상세 : 승점 셀 · 점수 미입력 대기 경기 ---- */
   .pd-pts { color: var(--court); font-weight: 800; }
-  @media (prefers-color-scheme: dark) { .pd-pts { color: #7ee2ac; } }
+
   /* 오늘 순위 '경기' 열: 미입력 경기가 남았을 때 완료/배정 (예: 0/3) */
   .pd-games-sep, .pd-games-sched { color: var(--text-2); }
   .pd-row:active .pd-games-sep, .pd-row:active .pd-games-sched { color: var(--ball-text); }
@@ -1222,10 +1180,7 @@
   .auth-msg.show { display: block; }
   .auth-msg.err { background: rgba(239, 68, 68, 0.12); color: #dc2626; }
   .auth-msg.ok { background: rgba(16, 185, 129, 0.14); color: #047857; }
-  @media (prefers-color-scheme: dark) {
-    .auth-msg.err { color: #fca5a5; }
-    .auth-msg.ok { color: #6ee7b7; }
-  }
+
   .auth-note {
     margin: 12px 2px 0;
     font-size: 11.5px;
@@ -1402,9 +1357,7 @@
     border-color: rgba(220, 38, 38, 0.35);
     background: rgba(220, 38, 38, 0.06);
   }
-  @media (prefers-color-scheme: dark) {
-    .adm-btn.danger { color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); }
-  }
+
   .adm-empty {
     font-size: 12.5px;
     color: var(--text-3);
@@ -1428,10 +1381,6 @@
   }
   .adm-mini-msg.ok { color: #047857; }
   .adm-mini-msg.err { color: #dc2626; }
-  @media (prefers-color-scheme: dark) {
-    .adm-mini-msg.ok { color: #6ee7b7; }
-    .adm-mini-msg.err { color: #fca5a5; }
-  }
 
   /* ===== 독립 웹사이트(Supabase) 추가 UI : 설정 배너 · 동기화 상태 · 회원 권한 안내 ===== */
   .setup-banner {
@@ -1593,10 +1542,7 @@
   .cp-btn:active { transform: translateY(1px); }
   /* 대진 완성 체크 · 첫 대진 복원은 관리자 전용 — 승인 회원(임시 대진수정 권한 회원 포함)에게는 DOM 도 CSS 로도 절대 보이지 않는다 */
   body.tb-member #bracketCheckpointBar { display: none !important; }
-  @media (prefers-color-scheme: dark) {
-    .cp-pill.is-saved { color: #6ee7b7; background: rgba(24, 122, 74, 0.22); }
-    .cp-pill.is-dirty { color: #fcd34d; background: rgba(245, 158, 11, 0.18); }
-  }
+
   /* 🏁 경기 진행(라이브) 모드 — 시작 바 · 상태 배너(진행 중/완료) · 코트별 확인 버튼 · 다음 경기 미리보기 */
   .lv-bar {
     display: flex; flex-direction: column; gap: 7px;
@@ -1632,11 +1578,7 @@
   .lv-btn:active { transform: translateY(1px); }
   .lv-hint { font-size: 11.5px; line-height: 1.45; color: var(--text-3); }
   body.tb-member #liveModeBar .lv-actions, body.tb-member #liveModeBar .lv-hint { display: none !important; }
-  @media (prefers-color-scheme: dark) {
-    .lv-progress { color: #6ee7b7; background: rgba(24, 122, 74, 0.22); }
-    .lv-banner.is-done .lv-progress { color: #fcd34d; background: rgba(245, 158, 11, 0.18); }
-    .lv-btn.is-end { border-color: #fcd34d; color: #fcd34d; }
-  }
+
   /* 경기 진행 중: 점수 입력 아래 '확인' 버튼 / 확인되면 '✅ 확인됨' + '수정' */
   .live-match-foot { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 8px; }
   .live-confirm-btn {
@@ -1670,11 +1612,7 @@
   .live-next-tag { font-size: 10.5px; font-weight: 800; color: var(--text-3); }
   .live-next-vs { font-size: 11px; font-weight: 800; color: var(--text-3); }
   .live-next-chip { font-size: 12px; padding: 3px 8px; }
-  @media (prefers-color-scheme: dark) {
-    .live-conf-badge { color: #6ee7b7; border-color: #2f9a63; background: rgba(24, 122, 74, 0.22); }
-    .live-next-title { color: #6ee7b7; }
-    .live-next-prev.is-final .live-next-title { color: #fcd34d; }
-  }
+
   /* 토스트 안내 */
   .tb-toast {
     position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px));
@@ -1855,10 +1793,6 @@
   .dir-pick-msg.err { color: #dc2626; }
   .dir-pick .dir-hint { font-size: 11.5px; line-height: 1.5; color: var(--text-3); }
   .dir-pick .dir-hint b { color: var(--text-2); }
-  @media (prefers-color-scheme: dark) {
-    .dir-pick-msg.ok { color: #6ee7b7; }
-    .dir-pick-msg.err { color: #fca5a5; }
-  }
 
   /* 승인된 일반 회원: 대진표 점수 입력·누적 저장은 가능, 설정·대진 생성·기록 삭제는 관리자 전용 */
   /* 승인된 일반 회원에게는 '설정·인원' 탭과 패널 자체를 숨김 (관리자만 보임) */
@@ -1908,9 +1842,7 @@
     text-align: center;
     letter-spacing: -0.1px;
   }
-  @media (prefers-color-scheme: dark) {
-    .temp-editor-badge { color: #6ee7b7; border-color: #2f9a63; background: rgba(24, 122, 74, 0.22); }
-  }
+
   /* 회원관리 모달 — 승인 회원 행의 임시 대진수정 권한 토글 */
   .adm-temp-box {
     flex-basis: 100%;
@@ -1930,9 +1862,7 @@
   }
   .adm-btn.temp-grant { background: var(--court); border-color: transparent; color: #fff; }
   .adm-btn.temp-revoke { background: var(--surface-2); color: var(--text-2); }
-  @media (prefers-color-scheme: dark) {
-    .adm-temp-badge { color: #6ee7b7; }
-  }
+
 </style>
 </head>
 <body class="auth-locked">
