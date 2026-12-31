@@ -1418,6 +1418,40 @@
   }
   .md-reveal-btn:active { transform: translateY(1px); }
   body.tb-member .md-admin-actions { display: none !important; }
+  /* 대진 완성 체크(첫 대진 저장본) 바 — 관리자 전용: 저장·갱신·복원·해제 / 승인 회원(임시 대진수정 권한 회원 포함): DOM 자체를 만들지 않고 CSS 로도 숨김 */
+  .cp-bar {
+    display: flex; flex-direction: column; gap: 8px;
+    margin: 10px 0;
+    padding: 11px 13px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .cp-bar.is-dirty { border-color: #f59e0b; background: rgba(245, 158, 11, 0.10); }
+  .cp-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  .cp-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 800; white-space: nowrap;
+  }
+  .cp-pill.is-saved { color: var(--court); background: rgba(17, 101, 60, 0.10); }
+  .cp-pill.is-dirty { color: #b45309; background: rgba(245, 158, 11, 0.16); }
+  .cp-hint { font-size: 11.5px; line-height: 1.45; color: var(--text-3); }
+  .cp-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cp-btn {
+    padding: 6px 11px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+    font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  .cp-btn.is-check { border-color: transparent; background: var(--court); color: #fff; }
+  .cp-btn.is-restore { border-color: transparent; background: #b45309; color: #fff; padding: 8px 14px; font-size: 13px; }
+  .cp-btn:active { transform: translateY(1px); }
+  /* 대진 완성 체크 · 첫 대진 복원은 관리자 전용 — 승인 회원(임시 대진수정 권한 회원 포함)에게는 DOM 도 CSS 로도 절대 보이지 않는다 */
+  body.tb-member #bracketCheckpointBar { display: none !important; }
+  @media (prefers-color-scheme: dark) {
+    .cp-pill.is-saved { color: #6ee7b7; background: rgba(24, 122, 74, 0.22); }
+    .cp-pill.is-dirty { color: #fcd34d; background: rgba(245, 158, 11, 0.18); }
+  }
   /* 토스트 안내 */
   .tb-toast {
     position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px));
@@ -1936,6 +1970,7 @@
       <div class="md-admin-actions" id="revealAdminActions" style="display:none;"></div>
     </div>
     <div id="revealLockCard"></div>
+    <div id="bracketCheckpointBar"></div>
     <div id="constraintStatus"></div>
     <div id="consecByeWarn"></div>
     <div class="swap-bar" id="swapBar">선수 두 명을 차례로 누르면 페어·코트·대기를 서로 바꿀 수 있어요</div>
@@ -2277,7 +2312,7 @@ function roundGenderTarget(gModes, roundNo) {
   return ((Math.max(1, roundNo || 1) - 1) % 2 === 0) ? 'mixed' : 'same';
 }
 
-let cfg = { courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', matchMode: 'balance', matchModes: ['balance'], genderMode: 'any', genderModes: ['any'], matchDate: '', revealNow: false, wdTarget: null };
+let cfg = { courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', matchMode: 'balance', matchModes: ['balance'], genderMode: 'any', genderModes: ['any'], matchDate: '', savedSnapshot: null, revealNow: false, wdTarget: null };
 let players = [];
 let bracket = [];
 let history = [];
@@ -3870,6 +3905,189 @@ function cancelSwap() {
   renderBracket();
 }
 
+/* ---------- 대진 완성 체크 · 첫 대진으로 복원 (cfg.savedSnapshot) ----------
+   관리자가 '완성 체크'를 누르면 지금 대진(bracket)의 깊은 복사본을 공유 대진표 JSON(cfg.savedSnapshot)에 저장해 둔다.
+   · 관리자 전용: 완성 체크 · 저장 배지/수정됨 상태 · '↩️ 첫 대진으로 복원' · 갱신 · 해제 (모두 관리자만)
+   · 승인 회원(임시 대진수정 권한 회원 포함): DOM 자체를 만들지 않고 CSS 로도 숨김 + 함수 진입도 차단
+   · 일반 승인 회원: 동일하게 완전 비노출
+   · SQL 스키마 변경 없음 — bracket_state JSON 의 cfg.savedSnapshot 으로 모든 관리자·임시 편집자 화면에 동기화된다.
+   · 대진 날짜(cfg.matchDate)를 다른 날로 바꾸면 savedSnapshot 자동 해제 (다른 날 경기에 섞이지 않게).
+   · 대진을 다시 짜기(generateBracket)해도 savedSnapshot 은 유지 → 실수로 다시 짜도 저장본으로 복원 가능. */
+function tbCloneJson(v) { try { return JSON.parse(JSON.stringify(v)); } catch (e) { return null; } }
+
+function tbSnapValid(s) {
+  return !!(s && typeof s === 'object' && Array.isArray(s.bracket) && s.savedAt !== null && s.savedAt !== undefined && s.savedAt !== '' && isFinite(Number(s.savedAt)));
+}
+
+// 지금 대진 날짜에 적용되는 저장본만 돌려준다 (다른 날짜 저장본은 무시)
+function tbActiveSavedSnapshot() {
+  const s = (cfg && cfg.savedSnapshot && typeof cfg.savedSnapshot === 'object') ? cfg.savedSnapshot : null;
+  if (!tbSnapValid(s)) return null;
+  if (String(s.matchDate || '') !== currentMatchDate()) return null;
+  return s;
+}
+
+// 저장 시각 표시: MM/DD HH:MM (Asia/Seoul 기준 — 기기 타임존과 무관하게 같게)
+function tbFormatSnapTime(ms) {
+  const t = Number(ms);
+  if (!isFinite(t)) return '';
+  const k = new Date(t + 9 * 60 * 60 * 1000);
+  const p = n => String(n).padStart(2, '0');
+  return p(k.getUTCMonth() + 1) + '/' + p(k.getUTCDate()) + ' ' + p(k.getUTCHours()) + ':' + p(k.getUTCMinutes());
+}
+
+// 대진 구조 서명 (점수 제외 — 라운드·대기·코트·팀 구성이 저장본과 같은지 비교)
+function tbBracketStructureSig(b) {
+  if (!Array.isArray(b)) return '';
+  return JSON.stringify(b.map(rnd => {
+    const r = (rnd && typeof rnd === 'object') ? rnd : {};
+    return {
+      round: r.round,
+      byes: Array.isArray(r.byes) ? r.byes : [],
+      matches: (Array.isArray(r.matches) ? r.matches : []).map(m => {
+        const mm = (m && typeof m === 'object') ? m : {};
+        return {
+          court: mm.court,
+          teamA: Array.isArray(mm.teamA) ? mm.teamA : [],
+          teamB: Array.isArray(mm.teamB) ? mm.teamB : []
+        };
+      })
+    };
+  }));
+}
+
+// 현재 대진이 저장본과 다른지 (선수 자리 바꾸기 · 다시 짜기 · 대기 변경 등)
+function tbCheckpointDiffers(snap) {
+  if (!snap) return false;
+  return tbBracketStructureSig(bracket) !== tbBracketStructureSig(snap.bracket);
+}
+
+function tbSavedByDisplay() {
+  if (currentProfile && (currentProfile.name || currentProfile.username)) return String(currentProfile.name || currentProfile.username);
+  return '관리자';
+}
+
+// ✅ 대진 완성 체크 — 관리자만: 지금 대진을 첫 대진 저장본으로 저장(또는 현재 상태로 갱신)
+function saveBracketCheckpoint() {
+  if (!tbIsAdmin()) return;
+  if (document.body.classList.contains('tb-member')) return;   // 승인 회원(임시 대진수정 권한 포함) 진입 차단 — 관리자 전용
+  if (!Array.isArray(bracket) || !bracket.length) { showToast('대진표가 없어 완성본을 저장할 수 없어요.'); return; }
+  const snap = tbCloneJson(bracket);
+  if (!Array.isArray(snap)) return;
+  const had = tbSnapValid(cfg.savedSnapshot);
+  cfg.savedSnapshot = {
+    savedAt: Date.now(),
+    savedBy: tbSavedByDisplay(),
+    matchDate: currentMatchDate(),
+    bracket: snap
+  };
+  saveCfg();
+  flushSyncNow();
+  renderBracket();
+  showToast(had ? '✅ 완성본을 현재 대진으로 갱신했어요' : '✅ 대진 완성 체크 저장 완료 · 나중에 대진을 바꿔도 첫 대진으로 복원할 수 있어요');
+}
+
+// 저장본 해제 — 관리자만
+function clearBracketCheckpoint() {
+  if (!tbIsAdmin()) return;
+  if (document.body.classList.contains('tb-member')) return;   // 승인 회원(임시 대진수정 권한 포함) 진입 차단 — 관리자 전용
+  if (!tbSnapValid(cfg.savedSnapshot)) return;
+  cfg.savedSnapshot = null;
+  saveCfg();
+  flushSyncNow();
+  renderBracket();
+  showToast('저장해 둔 완성본을 해제했어요');
+}
+
+function tbSameTeamSet(a, b) {
+  const x = (Array.isArray(a) ? a : []).slice().sort();
+  const y = (Array.isArray(b) ? b : []).slice().sort();
+  if (x.length !== y.length) return false;
+  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
+  return true;
+}
+
+// ↩️ 첫 대진으로 복원 — 관리자 전용 (승인 회원 · 임시 대진수정 권한 회원 모두 차단)
+function restoreBracketCheckpoint() {
+  if (!tbIsAdmin()) return;
+  if (document.body.classList.contains('tb-member')) return;   // 승인 회원(임시 대진수정 권한 포함) 진입 차단 — 관리자 전용
+  const snap = tbActiveSavedSnapshot();
+  if (!snap) { showToast('저장해 둔 첫 대진(완성본)이 없어요.'); return; }
+  const label = tbFormatSnapTime(snap.savedAt);
+  let ok = true;
+  try {
+    ok = window.confirm('저장해 둔 첫 대진(' + label + ')으로 되돌릴까요?\n\n현재 바뀐 선수 배치가 저장본으로 복원됩니다.\n점수는 선수 구성이 그대로인 경기만 유지되고, 선수가 바뀐 경기는 비워져요.');
+  } catch (e) { ok = true; }
+  if (!ok) return;
+  const savedB = tbCloneJson(snap.bracket);
+  if (!Array.isArray(savedB)) return;
+  const curAt = {};
+  (Array.isArray(bracket) ? bracket : []).forEach((rnd, r) => {
+    ((rnd && rnd.matches) || []).forEach((m, mi) => { curAt[r + ':' + mi] = m; });
+  });
+  bracket = savedB.map((rnd, r) => {
+    const out = (rnd && typeof rnd === 'object') ? rnd : {};
+    const list = Array.isArray(out.matches) ? out.matches : [];
+    out.matches = list.map((m, mi) => {
+      const cur = curAt[r + ':' + mi];
+      const sameTeams = !!(cur && tbSameTeamSet(cur.teamA, m.teamA) && tbSameTeamSet(cur.teamB, m.teamB));
+      const sA = sameTeams ? (cur.sA == null ? '' : cur.sA) : '';
+      const sB = sameTeams ? (cur.sB == null ? '' : cur.sB) : '';
+      return Object.assign({}, m, { sA: sA, sB: sB });
+    });
+    return out;
+  });
+  swapSel = null;
+  saveBracket();
+  flushSyncNow();
+  renderBracket();
+  showToast('↩️ 저장해 둔 첫 대진으로 되돌렸어요');
+}
+
+function bracketCheckpointBarHtml() {
+  if (!tbAuthStateReady) return '';
+  const memberView = document.body.classList.contains('tb-member');
+  if (memberView) return '';                     // 승인 회원(임시 대진수정 권한 포함) — DOM 자체를 만들지 않는다 (관리자 전용)
+  const admin = tbIsAdmin();
+  if (!admin) return '';                         // 관리자로 확인되지 않으면 아무것도 그리지 않는다
+  const snap = tbActiveSavedSnapshot();
+  if (!snap) {
+    if (!Array.isArray(bracket) || !bracket.length) return '';
+    return `<div class="cp-bar" id="cpBarEmpty">
+      <div class="cp-actions"><button type="button" class="cp-btn is-check" id="btnCheckpointSave" onclick="saveBracketCheckpoint()">✅ 대진 완성 체크</button></div>
+      <div class="cp-hint">완성본을 저장해 두면 나중에 대진을 수정해도 한 번에 복원할 수 있어요.</div>
+    </div>`;
+  }
+  const label = tbFormatSnapTime(snap.savedAt);
+  const differs = tbCheckpointDiffers(snap);
+  const adminBtns = (differs
+        ? `<button type="button" class="cp-btn" id="btnCheckpointUpdate" onclick="saveBracketCheckpoint()">현재 상태로 갱신</button>`
+        : `<button type="button" class="cp-btn" id="btnCheckpointUpdate" onclick="saveBracketCheckpoint()">갱신</button>`)
+      + `<button type="button" class="cp-btn" id="btnCheckpointClear" onclick="clearBracketCheckpoint()">해제</button>`;
+  const restoreBtn = differs
+    ? `<div class="cp-actions"><button type="button" class="cp-btn is-restore" id="btnCheckpointRestore" onclick="restoreBracketCheckpoint()">↩️ 첫 대진으로 복원</button></div>`
+    : '';
+  const pill = differs
+    ? `<span class="cp-pill is-dirty" id="cpStatusPill">✏️ 수정됨 · 저장본 (${esc(label)})</span>`
+    : `<span class="cp-pill is-saved" id="cpStatusPill">✅ 완성본 저장됨 (${esc(label)})</span>`;
+  const hint = differs
+    ? `<div class="cp-hint">지금 대진은 저장해 둔 첫 대진과 달라요. 복원하면 저장 시점의 선수 배치로 돌아가고, 선수가 바뀐 경기의 점수는 비워져요.</div>`
+    : `<div class="cp-hint">완성본을 저장해 두면 나중에 대진을 수정해도 한 번에 복원할 수 있어요.</div>`;
+  const adminActions = adminBtns ? `<div class="cp-actions">${adminBtns}</div>` : '';
+  return `<div class="cp-bar${differs ? ' is-dirty' : ''}" id="cpBarSaved">
+    <div class="cp-top">${pill}</div>
+    ${hint}
+    ${restoreBtn}
+    ${adminActions}
+  </div>`;
+}
+
+function renderBracketCheckpointBar() {
+  const el = document.getElementById('bracketCheckpointBar');
+  if (!el) return;
+  el.innerHTML = bracketCheckpointBarHtml();
+}
+
 function isSwapSel(rIdx, loc, mIdx, side, pIdx) {
   return swapSel && swapSel.rIdx === rIdx && swapSel.loc === loc && swapSel.mIdx === mIdx && swapSel.side === side && swapSel.pIdx === pIdx;
 }
@@ -4014,19 +4232,28 @@ function onMatchDateChange(val) {
   if (!parseYmd(val)) { renderMatchDate(); return; }
   const prevDate = cfg.matchDate;
   cfg.matchDate = val;
+  const dateChanged = val !== prevDate;
   // 안전장치: 경기 날짜를 바꾸면 이전 경기에서 켜 둔 수동 공개를 꺼서 다음 경기 대진표가 실수로 미리 공개되지 않게 한다
   let revealReset = false;
-  if (val !== prevDate && cfg.revealNow === true) {
+  if (dateChanged && cfg.revealNow === true) {
     cfg.revealNow = false;
     revealReset = true;
   }
+  // 안전장치: 경기 날짜를 바꾸면 저장해 둔 완성본(첫 대진)도 해제 — 어제 저장본을 오늘 대진에 덮어쓰지 않게 한다
+  let snapCleared = false;
+  if (dateChanged && cfg.savedSnapshot) {
+    cfg.savedSnapshot = null;
+    snapCleared = true;
+  }
   saveCfg();
-  if (revealReset) flushSyncNow();
+  if (revealReset || snapCleared) flushSyncNow();
   // 공개 시각·카운트다운·관리자 상태 배지·잠금 상태를 날짜 변경과 동시에 갱신
   renderBracket();
   const stPanel = document.getElementById('panel-standings');
   if (stPanel && stPanel.style.display !== 'none') renderStandings();
-  if (revealReset) showToast('수동 공개가 초기화되어 전일 17시 자동 공개 대기로 바뀌었습니다.');
+  if (revealReset && snapCleared) showToast('대진 날짜가 바뀌어 수동 공개와 저장해 둔 완성본(첫 대진)이 초기화되었습니다.');
+  else if (revealReset) showToast('수동 공개가 초기화되어 전일 17시 자동 공개 대기로 바뀌었습니다.');
+  else if (snapCleared) showToast('대진 날짜가 바뀌어 저장해 둔 완성본(첫 대진)이 해제되었어요.');
 }
 
 function renderBracket() {
@@ -4039,6 +4266,7 @@ function renderBracket() {
   stopRevealTimer();   // 다시 그릴 때마다 타이머를 새로 건다 (중복·누수 방지)
   renderMatchDate();
   const tempEditor = tbApplyTempEditorState();   // 임시 대진수정 권한 상태(body.tb-temp-editor · 상단 배지)를 항상 최신으로 맞춘다
+  renderBracketCheckpointBar();                  // 대진 완성 체크 · 첫 대진 복원 바 (관리자·임시 편집자만 · 일반 회원은 빈 문자열)
   const memberView = document.body.classList.contains('tb-member');   // 승인 회원 화면(임시 편집자 포함) — 관리자 전용 UI·대진 조건 비공개 기준
   const isMember = memberView && !tempEditor;                          // 일반 승인 회원(읽기 전용) — 잠금·연속 대기 경고 비노출 기준
   const canEditBracket = !memberView || tempEditor;                    // 관리자 또는 임시 대진수정 권한 회원만 자리 바꾸기 가능
@@ -5543,6 +5771,7 @@ function applyAuthUI() {
     stopRevealTimer();
     renderMatchDate();
     renderTempEditorBadge();
+    renderBracketCheckpointBar();   // 로그아웃·승인 해제 시 저장본 바 DOM 비움
     renderDirectoryUI();
     return;
   }
@@ -5872,7 +6101,7 @@ function writeLocalMirror() {
   } catch (e) {}
 }
 
-const TB_CFG_DEFAULTS = { courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', genderMode: 'any', matchDate: '', revealNow: false, wdTarget: null };
+const TB_CFG_DEFAULTS = { courts: 2, players: 8, rounds: 4, type: 'doubles', mode: 'balance', genderMode: 'any', matchDate: '', savedSnapshot: null, revealNow: false, wdTarget: null };
 
 // 키 순서와 무관하게 같은 내용이면 항상 같은 문자열 (Postgres jsonb 는 키 순서를 바꿔 돌려준다)
 function tbStableStringify(v) {
