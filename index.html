@@ -592,19 +592,104 @@
     align-items: center;
     gap: 3px;
   }
+  /* 🔢 점수 칸 = 버튼(모바일 키보드 없음) · 안 입력한 경기도 0 : 0 으로 보인다 (data-set="0" 은 살짝 흐린 0 · 입력된 점수는 진한 글씨) */
   .score-in {
-    width: 32px;
-    height: 28px;
+    width: 34px;
+    height: 30px;
     text-align: center;
     border: 1px solid var(--border);
-    border-radius: 7px;
+    border-radius: 8px;
     background: var(--surface);
+    color: var(--text-2);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .score-in[data-set="1"] {
     color: var(--text);
+    font-weight: 900;
+    border-color: var(--court);
+    background: rgba(17, 101, 60, 0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    .score-in[data-set="1"] { background: rgba(24, 122, 74, 0.24); }
+  }
+  .score-in:active { transform: scale(0.94); }
+  .score-in:focus-visible { outline: 2px solid var(--court); outline-offset: 1px; }
+  .score-in:disabled { opacity: 0.72; background: var(--surface-2); cursor: default; transform: none; }
+  .score-colon {
     font-family: 'JetBrains Mono', monospace;
     font-size: 13px;
     font-weight: 800;
-    padding: 0;
+    color: var(--text-3);
   }
+  /* 🔢 점수 숫자 패드 (아래에서 올라오는 바텀시트 · 숫자 한 번 탭 = 바로 기록 · 지우기/백스페이스 없음) */
+  .sp-backdrop {
+    position: fixed; inset: 0; z-index: 1100;
+    background: rgba(5, 14, 9, 0.55);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sp-backdrop.open { display: flex; animation: pdFade 0.16s ease-out; }
+  .sp-sheet {
+    width: 100%; max-width: 460px;
+    background: var(--bg); color: var(--text);
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.28);
+    display: flex; flex-direction: column; overflow: hidden;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    animation: pdUp 0.2s ease-out;
+  }
+  @media (min-width: 700px) {
+    .sp-backdrop { align-items: center; padding: 20px; }
+    .sp-sheet { border-radius: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sp-backdrop.open, .sp-sheet { animation: none; }
+  }
+  .sp-grab {
+    flex-shrink: 0; width: 42px; height: 4px; border-radius: 999px;
+    background: var(--border); margin: 8px auto 0;
+  }
+  .sp-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 16px 6px;
+  }
+  .sp-title {
+    font-family: 'Do Hyeon', Pretendard, sans-serif;
+    font-size: 19px; line-height: 1.2; letter-spacing: 0.2px;
+  }
+  .sp-sub { margin-top: 2px; font-size: 12.5px; font-weight: 700; color: var(--text-2); }
+  .sp-close {
+    flex-shrink: 0; height: 40px; padding: 0 15px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+    font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+  }
+  .sp-close:active { background: var(--surface-2); }
+  .sp-grid { display: flex; flex-direction: column; gap: 8px; padding: 8px 16px 4px; }
+  .sp-grid-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .sp-grid-row-3 { grid-template-columns: repeat(3, 1fr); }
+  .sp-num {
+    height: 54px; border-radius: 13px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text);
+    font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 800; line-height: 1;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .sp-num:active { transform: scale(0.95); background: var(--surface-2); }
+  .sp-num.is-cur { border-color: var(--court); color: var(--court); box-shadow: inset 0 0 0 1px var(--court); background: rgba(17, 101, 60, 0.10); }
+  @media (prefers-color-scheme: dark) {
+    .sp-num.is-cur { color: #7ee2ac; background: rgba(24, 122, 74, 0.24); }
+  }
+  .sp-note { padding: 6px 16px 2px; font-size: 11.5px; color: var(--text-3); text-align: center; }
 
   .stat-table {
     width: 100%;
@@ -1510,7 +1595,7 @@
     background: var(--surface); color: var(--text-2); font-family: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer;
   }
   .live-mini-btn:active { transform: translateY(1px); }
-  .score-in.is-locked { opacity: 0.72; background: var(--surface-2); }
+  .score-in.is-locked, .score-in:disabled { opacity: 0.72; background: var(--surface-2); }
   .court-box.is-confirmed { border-color: var(--court); }
   /* 확인된 코트 카드 아래 '다음 경기 미리보기' (현재 코트의 다음 라운드 같은 코트 경기만) */
   .live-next-prev {
@@ -2109,6 +2194,22 @@
       <button class="pd-close" id="pdCloseBtn" type="button" aria-label="상세 닫기" onclick="closePlayerDetail()">✕</button>
     </div>
     <div class="pd-body" id="pdBody"></div>
+  </div>
+</div>
+
+<!-- 🔢 점수 숫자 패드 (0:0 시작 · 숫자 한 번 탭으로 바로 기록 · 지우기/백스페이스 없음) -->
+<div class="sp-backdrop" id="scorePickerBackdrop" aria-hidden="true" onclick="onScorePickerBackdrop(event)">
+  <div class="sp-sheet" id="spSheet" role="dialog" aria-modal="true" aria-labelledby="spTitle">
+    <div class="sp-grab" aria-hidden="true"></div>
+    <div class="sp-head">
+      <div class="sp-head-text">
+        <div class="sp-title" id="spTitle">점수</div>
+        <div class="sp-sub" id="spSub"></div>
+      </div>
+      <button type="button" class="sp-close" id="spCloseBtn" onclick="closeScorePicker()">닫기</button>
+    </div>
+    <div class="sp-grid" id="spGrid"></div>
+    <div class="sp-note" id="spNote">숫자를 누르면 바로 기록돼요</div>
   </div>
 </div>
 
@@ -3956,9 +4057,96 @@ function setScore(rIdx, mIdx, side, val) {
   const liveNow = tbLiveState();
   // 🏁 경기 진행(라이브) 중 '✅ 확인됨' 된 경기의 점수는 [수정]을 눌러 해제한 뒤에만 바꿀 수 있다
   if (liveNow && liveNow.completed !== true && tbLiveConfirmed(liveNow, rIdx, mIdx)) return;
-  bracket[rIdx].matches[mIdx][side] = val.replace(/[^0-9]/g, '').slice(0, 2);
+  const rnd = (Array.isArray(bracket) && bracket[rIdx]) ? bracket[rIdx] : null;
+  const m = (rnd && Array.isArray(rnd.matches)) ? rnd.matches[mIdx] : null;
+  if (!m || (side !== 'sA' && side !== 'sB')) return;
+  m[side] = String(val == null ? '' : val).replace(/[^0-9]/g, '').slice(0, 2);
   saveBracket();
 }
+
+/* ---------- 🔢 원탭 점수 입력 패드 (0:0 시작 · 숫자 한 번 탭 = 바로 기록 · 지우기 기능 없음) ----------
+   · 화면: 안 친 경기도 0 : 0 으로 보인다 (data-set="0" 은 살짝 흐린 0 · 입력된 점수는 진한 글씨).
+     내부 값은 예전처럼 '' — 실제로 0:0 무승부로 기록된 경기('0')와 구분되므로
+     안 친 경기가 오늘 순위 · 누적 저장 · 라이브 [확인] 에 가짜 0:0 무승부로 섞이지 않는다.
+   · 점수 칸은 <input> 이 아니라 <button> — 모바일 키보드가 뜨지 않는다.
+     누르면 숫자 패드(0~12)가 열리고, 숫자를 한 번 누르면 setScore(r, m, side, n) 로 바로 덮어쓰고 패드를 닫는다.
+   · 지우기 · 백스페이스 · 자유 입력 없음 — 다른 숫자를 누르면 그 숫자로 바로 바뀐다.
+   · 라이브 모드에서 '✅ 확인됨' 된 코트는 [수정] 전까지 점수 버튼이 잠긴다 (setScore 가드와 동일 규칙). */
+const TB_SCORE_PAD_NUMS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+let tbScorePad = null;   // { rIdx, mIdx, side } — 열려 있는 숫자 패드
+
+function tbScoreRaw(v) {
+  return (v === undefined || v === null) ? '' : String(v).trim();
+}
+function tbScoreEntered(v) {
+  return /^\d+$/.test(tbScoreRaw(v));
+}
+// 화면 표시용: 안 입력한 칸('')은 '0' 으로 보인다
+function tbScoreDisplay(v) {
+  const s = tbScoreRaw(v);
+  return /^\d+$/.test(s) ? esc(s) : '0';
+}
+// 라이브 모드에서 '✅ 확인됨' 된 코트는 [수정] 전까지 점수 잠금
+function tbScoreLocked(rIdx, mIdx) {
+  const liveNow = tbLiveState();
+  return !!(liveNow && liveNow.completed !== true && tbLiveConfirmed(liveNow, rIdx, mIdx));
+}
+
+function tbScorePadGridHtml(curVal) {
+  const btn = n => `<button type="button" class="sp-num${String(n) === curVal ? ' is-cur' : ''}" data-score="${n}" onclick="pickScore(${n})">${n}</button>`;
+  const nums = TB_SCORE_PAD_NUMS;
+  const row = list => `<div class="sp-grid-row">${list.map(btn).join('')}</div>`;
+  return row(nums.slice(0, 5)) + row(nums.slice(5, 10)) + `<div class="sp-grid-row sp-grid-row-3">${nums.slice(10, 13).map(btn).join('')}</div>`;
+}
+
+function openScorePicker(rIdx, mIdx, side) {
+  const rnd = (Array.isArray(bracket) && bracket[rIdx]) ? bracket[rIdx] : null;
+  const m = (rnd && Array.isArray(rnd.matches)) ? rnd.matches[mIdx] : null;
+  if (!m || (side !== 'sA' && side !== 'sB')) return;
+  if (tbScoreLocked(rIdx, mIdx)) return;   // ✅ 확인됨 코트는 [수정] 전까지 열리지 않는다
+  tbScorePad = { rIdx: rIdx, mIdx: mIdx, side: side };
+  const curVal = tbScoreRaw(m[side]);
+  const courtNo = (m.court !== undefined && m.court !== null && m.court !== '') ? m.court : (mIdx + 1);
+  const teamIds = Array.isArray(m[side === 'sA' ? 'teamA' : 'teamB']) ? m[side === 'sA' ? 'teamA' : 'teamB'] : [];
+  const names = teamIds.map(id => getPlayer(id).name).join(' · ');
+  const titleEl = document.getElementById('spTitle');
+  const subEl = document.getElementById('spSub');
+  const gridEl = document.getElementById('spGrid');
+  if (titleEl) titleEl.textContent = `ROUND ${rnd.round} · ${courtNo}코트 · 팀 ${side === 'sA' ? 'A' : 'B'}`;
+  if (subEl) subEl.textContent = names;
+  if (gridEl) gridEl.innerHTML = tbScorePadGridHtml(curVal);
+  const bd = document.getElementById('scorePickerBackdrop');
+  if (bd) { bd.classList.add('open'); bd.setAttribute('aria-hidden', 'false'); }
+  document.body.style.overflow = 'hidden';
+}
+
+function closeScorePicker() {
+  const bd = document.getElementById('scorePickerBackdrop');
+  if (bd) { bd.classList.remove('open'); bd.setAttribute('aria-hidden', 'true'); }
+  document.body.style.overflow = '';
+  tbScorePad = null;
+}
+
+function onScorePickerBackdrop(e) {
+  if (e && e.target === document.getElementById('scorePickerBackdrop')) closeScorePicker();
+}
+
+// 숫자 한 번 탭 → 그 팀 점수를 바로 덮어쓰고 패드를 닫는다 (지우기 없음)
+function pickScore(n) {
+  if (!tbScorePad) return;
+  const pad = tbScorePad;
+  const rnd = (Array.isArray(bracket) && bracket[pad.rIdx]) ? bracket[pad.rIdx] : null;
+  const m = (rnd && Array.isArray(rnd.matches)) ? rnd.matches[pad.mIdx] : null;
+  const num = parseInt(n, 10);
+  closeScorePicker();
+  if (!m || !isFinite(num) || num < 0 || num > 12) return;
+  setScore(pad.rIdx, pad.mIdx, pad.side, String(num));
+  renderBracket();
+}
+
+document.addEventListener('keydown', function (e) {
+  if (e && e.key === 'Escape' && tbScorePad) closeScorePicker();
+});
 
 let swapSel = null; // { rIdx, loc: 'team'|'bye', mIdx, side, pIdx }
 
@@ -4854,9 +5042,9 @@ function renderBracket() {
               <div class="vs-col">
                 <span class="vs-txt">VS</span>
                 <div class="score-row">
-                  <input class="score-in${liveConf ? ' is-locked' : ''}" type="text" inputmode="numeric" placeholder="-" value="${esc(m.sA)}" oninput="setScore(${rIdx},${mIdx},'sA',this.value)"${liveConf ? ' disabled' : ''}>
-                  <span>:</span>
-                  <input class="score-in${liveConf ? ' is-locked' : ''}" type="text" inputmode="numeric" placeholder="-" value="${esc(m.sB)}" oninput="setScore(${rIdx},${mIdx},'sB',this.value)"${liveConf ? ' disabled' : ''}>
+                  <button type="button" class="score-in" id="scoreBtn-${rIdx}-${mIdx}-sA" data-set="${tbScoreEntered(m.sA) ? '1' : '0'}" aria-label="ROUND ${rnd.round} ${m.court}번 코트 왼쪽 팀 점수" onclick="openScorePicker(${rIdx},${mIdx},'sA')"${liveConf ? ' disabled' : ''}>${tbScoreDisplay(m.sA)}</button>
+                  <span class="score-colon">:</span>
+                  <button type="button" class="score-in" id="scoreBtn-${rIdx}-${mIdx}-sB" data-set="${tbScoreEntered(m.sB) ? '1' : '0'}" aria-label="ROUND ${rnd.round} ${m.court}번 코트 오른쪽 팀 점수" onclick="openScorePicker(${rIdx},${mIdx},'sB')"${liveConf ? ' disabled' : ''}>${tbScoreDisplay(m.sB)}</button>
                 </div>
               </div>
               <div class="team-box">
