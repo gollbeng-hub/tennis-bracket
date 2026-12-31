@@ -1874,7 +1874,7 @@
         <span class="lv-tag"><span class="grade-dot grade-C"></span>C 하위 20%</span>
         <span class="lv-tag"><span class="grade-dot grade-new"></span>신규 = 기록 없음(등급 전)</span>
       </div>
-      <div class="grade-hint">등급은 <strong>통산 누적 저장 기록</strong>으로 자동 계산한 Elo 레이팅 순으로 매겨져요 · 직접 고를 필요 없어요</div>
+      <div class="grade-hint">등급은 <strong>통산 누적 승점</strong>(승 3 · 무 1 · 패 0)만으로 자동 계산돼요 · 같은 승점은 같은 등급 · 직접 고를 필요 없어요</div>
       <div class="dir-pick" id="dirPick">
         <div class="dir-pick-head">
           <span class="dir-pick-title">👥 승인 회원 불러오기</span>
@@ -2009,11 +2009,14 @@ const K_CONSTRAINTS = 'tb1_constraints_v1';
 
 const GRADE_KEYS = ['S', 'A', 'B', 'C'];
 const GRADE_STRENGTH = { S: 4, A: 3, B: 2, C: 1, NEW: 2 };
-const GRADE_K = 32;          // 한 경기 최대 변동 계수
-const GRADE_INIT = 1000;     // 시작 레이팅
-const GRADE_SCALE = 400;     // Elo 기대 승률 스케일
-const GRADE_MARGIN = 0.1;    // 득실 차 1점당 가중치 (1 + 0.1 × |점수 차|)
-const GRADE_MARGIN_CAP = 8;  // 득실 차 가중 상한
+// 자동 등급은 '누적 승점(승 +3 · 무 +1 · 패 0)'만으로 나눈다 — 같은 승점은 언제나 같은 등급. (Elo 레이팅 없음)
+// 승점이 같은 묶음의 가운데 위치가 상위 20% 이하면 S · 50% 이하면 A · 80% 이하면 B · 그 밖은 C.
+const GRADE_PTS_WIN = 3;
+const GRADE_PTS_DRAW = 1;
+const GRADE_CUT_S = 0.20;   // 묶음 가운데 위치 <= 20% → S
+const GRADE_CUT_A = 0.50;   // <= 50% → A
+const GRADE_CUT_B = 0.80;   // <= 80% → B · 그 밖 → C
+const GRADE_TIED_ALL = 'B'; // 기록 있는 선수 전원이 같은 승점이면 전원 B (기준 등급)
 const MODE_DESC = {
   balance: '자동 등급(S=4·A=3·B=2·C=1 · 신규는 기본값 2) 합을 맞춰 박빙 경기를 만들어요 (예: S+B vs A+A)',
   tier: '비슷한 등급끼리 같은 코트에 배정해 수준별 경기를 해요',
@@ -2638,9 +2641,9 @@ function renderPlayers() {
   el.innerHTML = players.map((p, i) => {
     const rec = gradeRecordOf(p.name);
     const key = (rec && rec.grade) ? rec.grade : 'NEW';
-    const meta = rec ? (Math.round(rec.rating) + '점 · ' + rec.games + '경기') : '기록 없음';
+    const meta = rec ? ('승점 ' + rec.pts + '점 · ' + rec.games + '경기') : '기록 없음';
     const tip = rec
-      ? ('자동 등급 ' + key + ' · Elo 레이팅 ' + Math.round(rec.rating) + ' · ' + rec.games + '경기 ' + rec.w + '승 ' + rec.d + '무 ' + rec.l + '패')
+      ? ('자동 등급 ' + key + ' · 누적 승점 ' + rec.pts + '점 · ' + rec.games + '경기 ' + rec.w + '승 ' + rec.d + '무 ' + rec.l + '패')
       : '신규 · 누적 기록 없음';
     return `
     <div class="player-row">
@@ -4305,11 +4308,11 @@ function renderStandings() {
 
     const rows = computeTotalStandings(history);
     const gb = ensureGrades();
-    const q = gb.quotas;
+    const q = Object.assign({ S: 0, A: 0, B: 0, C: 0 }, gb.counts || gb.quotas || {});
     const guideHtml = `
       <div class="grade-guide">
-        <div>🏷️ <strong>자동 등급 기준</strong> · 누적 기록이 있는 <strong>${gb.ratedCount}명</strong>을 Elo 레이팅 순으로 <strong>S</strong> 상위 20% · <strong>A</strong> 다음 30% · <strong>B</strong> 다음 30% · <strong>C</strong> 하위 20%로 나눠요 (지금 S ${q.S}명 · A ${q.A}명 · B ${q.B}명 · C ${q.C}명).</div>
-        <div class="grade-guide-sub">레이팅은 1000에서 시작 · 복식 팀 평균과 비교해 이기면 상승 / 지면 하락(무=0.5승) · 점수 차가 클수록 더 반영 · 레이팅이 같으면 승률 → 득실 순 · 기록 없는 선수는 <strong>신규</strong>예요.</div>
+        <div>🏷️ <strong>자동 등급 기준</strong> · 누적 기록이 있는 <strong>${gb.ratedCount}명</strong>의 <strong>누적 승점</strong>(승 3 · 무 1 · 패 0)만으로 나눠요 — <strong>S</strong> 상위 20% · <strong>A</strong> 다음 30% · <strong>B</strong> 다음 30% · <strong>C</strong> 하위 20% (지금 S ${q.S}명 · A ${q.A}명 · B ${q.B}명 · C ${q.C}명).</div>
+        <div class="grade-guide-sub">승점이 같으면 득실·승률·경기 수·이름과 상관없이 <strong>항상 같은 등급</strong>으로 묶어요(동점 묶음은 그 묶음의 가운데 위치로 판정 · 승점 내림차순이라 높은 승점이 더 낮은 등급을 받는 일은 없어요) · 기록 있는 선수 전원이 같은 승점이면 모두 <strong>B</strong> · 기록이 없는 선수는 <strong>신규</strong>예요.</div>
       </div>`;
     el.innerHTML = `
       ${guideHtml}
@@ -4506,40 +4509,25 @@ function computeTotalStandings(hist) {
   return Object.values(total).sort((a, b) => (b.pts - a.pts) || (b.diff - a.diff) || (b.w - a.w));
 }
 
-// ===== 경기 기록 기반 자동 등급 (S / A / B / C) — Elo 레이팅 =====
+// ===== 경기 기록 기반 자동 등급 (S / A / B / C) — 누적 승점(pts) 전용 =====
 // 누적 저장된 tb_history_v1만으로 계산한다. (현재 대진표의 미저장 점수는 등급에 들어가지 않음)
-// 레이팅: 시작 1000 · 경기마다 복식 팀 평균 레이팅과 비교한 기대 승률 · 승 1 / 무 0.5 / 패 0 · 득실 차 가중(1 + 0.1×|점수 차|) · K=32.
-// 등급: 기록이 있는 선수를 레이팅 순으로 상위 20% S · 다음 30% A · 다음 30% B · 하위 20% C. (기록 없는 선수는 신규 — 등급을 매기지 않음)
-function gradeQuotas(n) {
-  if (n <= 0) return { S: 0, A: 0, B: 0, C: 0 };
-  if (n === 1) return { S: 1, A: 0, B: 0, C: 0 };
-  if (n === 2) return { S: 1, A: 0, B: 0, C: 1 };
-  if (n === 3) return { S: 1, A: 1, B: 0, C: 1 };
-  let s = Math.max(1, Math.round(n * 0.2));
-  let a = Math.max(1, Math.round(n * 0.3));
-  let c = Math.max(1, Math.round(n * 0.2));
-  let b = n - s - a - c;
-  while (b < 1) {
-    if (a > 1) a--;
-    else if (s > 1) s--;
-    else if (c > 1) c--;
-    else break;
-    b = n - s - a - c;
-  }
-  return { S: s, A: a, B: b, C: c };
-}
-
+// 승점: 승 +3 · 무 +1 · 패 0 — 경기마다 누적. Elo 레이팅은 쓰지 않는다.
+// 등급: '누적 승점'만으로 나눈다 — 같은 승점은 언제나 같은 등급.
+//   1) 기록 있는 선수를 승점이 같은 사람끼리 한 묶음으로 묶는다 (득실·승률·경기 수·이름·경기 순서로 쪼개지 않음).
+//   2) 묶음의 가운데 위치 center = (앞 선수 수 + 묶음 인원/2) / 전체 기록 인원 n.
+//      center <= 20% → S · <= 50% → A · <= 80% → B · 그 밖(하위 20%) → C.
+//   3) 기록 있는 선수가 전부 같은 승점(묶음 1개)이면 나눌 수 없으므로 전원 B (기준 등급).
+//   4) 기록이 있는 선수가 2명뿐이고 승점이 다르면 위 S · 아래 C.
+// 기록이 없는 선수(0경기)는 신규 — 등급을 매기지 않는다.
 function computeAutoGrades(hist) {
   const days = (Array.isArray(hist) ? hist : [])
     .filter(h => h && Array.isArray(h.matches))
     .slice()
     .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-  const ratings = {};
   const stats = {};
   const ensure = name => {
     if (!stats[name]) {
-      ratings[name] = GRADE_INIT;
-      stats[name] = { name: name, rating: GRADE_INIT, rank: null, grade: null, games: 0, w: 0, d: 0, l: 0, diff: 0, pts: 0 };
+      stats[name] = { name: name, rating: 0, rank: null, grade: null, games: 0, w: 0, d: 0, l: 0, diff: 0, pts: 0 };
     }
     return stats[name];
   };
@@ -4551,57 +4539,70 @@ function computeAutoGrades(hist) {
       const teamA = (Array.isArray(m.teamA) ? m.teamA : []).filter(p => p && p.name);
       const teamB = (Array.isArray(m.teamB) ? m.teamB : []).filter(p => p && p.name);
       if (!teamA.length || !teamB.length) return;
-      teamA.forEach(p => ensure(p.name));
-      teamB.forEach(p => ensure(p.name));
-      const rA = teamA.reduce((sum, p) => sum + ratings[p.name], 0) / teamA.length;
-      const rB = teamB.reduce((sum, p) => sum + ratings[p.name], 0) / teamB.length;
-      const expA = 1 / (1 + Math.pow(10, (rB - rA) / GRADE_SCALE));
       const diff = sA - sB;
-      const resA = diff > 0 ? 1 : (diff === 0 ? 0.5 : 0);
-      const mult = 1 + GRADE_MARGIN * Math.min(Math.abs(diff), GRADE_MARGIN_CAP);
-      const delta = GRADE_K * mult * (resA - expA);
       teamA.forEach(p => {
-        const s = stats[p.name];
-        ratings[p.name] += delta;
+        const s = ensure(p.name);
         s.games++; s.diff += diff;
-        if (diff > 0) { s.w++; s.pts += 3; }
-        else if (diff === 0) { s.d++; s.pts += 1; }
+        if (diff > 0) { s.w++; s.pts += GRADE_PTS_WIN; }
+        else if (diff === 0) { s.d++; s.pts += GRADE_PTS_DRAW; }
         else { s.l++; }
       });
       teamB.forEach(p => {
-        const s = stats[p.name];
-        ratings[p.name] -= delta;
+        const s = ensure(p.name);
         s.games++; s.diff -= diff;
-        if (diff < 0) { s.w++; s.pts += 3; }
-        else if (diff === 0) { s.d++; s.pts += 1; }
+        if (diff < 0) { s.w++; s.pts += GRADE_PTS_WIN; }
+        else if (diff === 0) { s.d++; s.pts += GRADE_PTS_DRAW; }
         else { s.l++; }
       });
     });
   });
   // 0경기 선수는 등급을 매기지 않는다 (항상 신규)
   const list = Object.values(stats).filter(s => s.games > 0);
-  list.forEach(s => { s.rating = ratings[s.name]; });
-  const winScore = s => s.games ? (s.w + 0.5 * s.d) / s.games : 0;
+  // 호환용: rating = 누적 승점 (Elo 계산 없음)
+  list.forEach(s => { s.rating = s.pts; });
+  // list 정렬: 승점 내림차순. 동점자는 표시 순서용으로만 득실 → 승 → 경기 수 → 이름 (등급은 이 순서로 가르지 않는다)
   list.sort((a, b) =>
-    (b.rating - a.rating) ||
-    (winScore(b) - winScore(a)) ||
+    (b.pts - a.pts) ||
     (b.diff - a.diff) ||
     (b.w - a.w) ||
     (b.games - a.games) ||
     String(a.name).localeCompare(String(b.name), 'ko')
   );
-  const quotas = gradeQuotas(list.length);
-  let at = 0;
-  GRADE_KEYS.forEach(key => {
-    for (let k = 0; k < quotas[key] && at < list.length; k++) {
-      list[at].rank = at + 1;
-      list[at].grade = key;
-      at++;
+  // 승점이 같은 선수끼리 묶음으로 묶는다 — 등급은 묶음 단위로만 매긴다 (같은 승점 = 같은 등급)
+  const groups = [];
+  list.forEach((s, i) => {
+    const last = groups.length ? groups[groups.length - 1] : null;
+    if (last && last.pts === s.pts) {
+      last.members.push(s);
+      last.end = i;
+    } else {
+      groups.push({ pts: s.pts, start: i, end: i, members: [s], grade: null, center: null });
     }
   });
+  const n = list.length;
+  groups.forEach(g => { g.center = (g.start + g.members.length / 2) / n; });   // 묶음의 가운데 위치 (0 ~ 1)
+  const counts = { S: 0, A: 0, B: 0, C: 0 };
+  const setGroupGrade = (g, key) => {
+    g.grade = key;
+    g.members.forEach(s => { s.grade = key; counts[key]++; });
+  };
+  if (groups.length === 1) {
+    // 기록 있는 선수 전원이 같은 승점 → 나눌 수 없으므로 전원 B (기준 등급)
+    setGroupGrade(groups[0], GRADE_TIED_ALL);
+  } else if (n === 2) {
+    // 기록이 2명뿐이고 승점이 다르면 위 S · 아래 C (20%·80% 컷이 너무 좁아 아무도 S/C가 못 되는 것 방지)
+    setGroupGrade(groups[0], 'S');
+    setGroupGrade(groups[1], 'C');
+  } else {
+    groups.forEach(g => {
+      setGroupGrade(g, g.center <= GRADE_CUT_S ? 'S' : (g.center <= GRADE_CUT_A ? 'A' : (g.center <= GRADE_CUT_B ? 'B' : 'C')));
+    });
+  }
+  list.forEach((s, i) => { s.rank = i + 1; });
   const byName = {};
   list.forEach(s => { byName[s.name] = s; });
-  return { list: list, byName: byName, quotas: quotas, ratedCount: list.length };
+  // quotas = 등급별 인원 (화면 표시용 · 예전 이름 유지), counts = 같은 값
+  return { list: list, byName: byName, quotas: counts, counts: counts, ratedCount: n, distinctPts: groups.length, allTied: groups.length === 1, groups: groups };
 }
 
 function refreshGrades() {
@@ -4841,7 +4842,7 @@ function buildPlayerDetail(name, hist) {
   const gradeRaw = (gb && gb.byName && gb.byName[String(name)]) ? gb.byName[String(name)] : null;
   const gradeRec = (gradeRaw && gradeRaw.games > 0) ? gradeRaw : null;
   const gradeKey = (gradeRec && gradeRec.grade) ? gradeRec.grade : 'NEW';
-  const ratingVal = gradeRec ? gradeRec.rating : null;
+  const ratingVal = gradeRec ? gradeRec.pts : null;   // 누적 승점(pts) — Elo 아님 (호환 필드 이름은 rating 유지)
 
   return { name: summary.name, summary, rank, totalPlayers: rows.length, matches, pairs, gradeKey, rating: ratingVal, attendance: calcAttendanceStats(name, historyList) };
 }
@@ -4941,12 +4942,12 @@ function renderPlayerDetail(data) {
   history.forEach(h => { if (h && Array.isArray(h.matches)) savedMatchCount += h.matches.length; });
   const bx = analyzeBracketVsHistory();
   const noteHtml = '통산 승점은 <strong>누적 저장</strong>된 날짜별 기록 ' + history.length + '일(' + savedMatchCount + '경기)만 합산해요. (승 +3 · 무 +1 · 패 0)<br>승률은 승 ÷ 경기 수 기준이에요.'
-    + '<br>자동 등급은 위 Elo 레이팅 순 — 상위 20% S · 다음 30% A · 다음 30% B · 하위 20% C (기록 없는 선수는 신규).'
+    + '<br>자동 등급은 위 <strong>누적 승점</strong>만으로 — 승점 순 S 상위 20% · A 다음 30% · B 다음 30% · C 하위 20% · 같은 승점은 같은 등급 (전원 동점이면 B · 기록 없는 선수는 신규).'
     + (bx.unrecorded > 0 ? ('<br>대진표 탭에 입력됐지만 아직 누적 저장되지 않은 점수 ' + bx.unrecorded + '경기는 통산 승점에 들어가지 않았어요 — <strong>오늘 순위</strong> 탭에서 따로 집계돼요.') : '')
     + (bx.scored > 0 ? '<br>대진표 탭의 <strong>오늘 순위</strong>는 현재 대진표 기준으로 따로 집계돼요.' : '');
 
   const gradeTxt = (data.rating != null)
-    ? ('자동 등급 <strong>' + esc(gradeLabelOf(gradeKey)) + '</strong> · Elo 레이팅 <strong>' + Math.round(data.rating) + '</strong> (' + s.games + '경기 기준)')
+    ? ('자동 등급 <strong>' + esc(gradeLabelOf(gradeKey)) + '</strong> · 누적 승점 <strong>' + data.rating + '점</strong> (' + s.games + '경기 기준)')
     : '자동 등급 <strong>신규</strong> · 아직 누적 기록이 없어요';
   const heroHtml = `
     <div class="pd-hero">
@@ -5150,7 +5151,7 @@ function buildTodayPlayerDetail(pid) {
   const gradeRaw = (gb && gb.byName && gb.byName[String(name)]) ? gb.byName[String(name)] : null;
   const gradeRec = (gradeRaw && gradeRaw.games > 0) ? gradeRaw : null;
   const gradeKey = (gradeRec && gradeRec.grade) ? gradeRec.grade : 'NEW';
-  const ratingVal = gradeRec ? gradeRec.rating : null;
+  const ratingVal = gradeRec ? gradeRec.pts : null;   // 누적 승점(pts) — Elo 아님 (호환 필드 이름은 rating 유지)
   const gradeGames = gradeRec ? gradeRec.games : 0;
 
   const scoredMatches = matches.filter(m => m.scored).length;
@@ -5216,10 +5217,10 @@ function renderTodayPlayerDetail(data) {
   if (bx.unrecorded > 0) {
     noteHtml += '<br>현재 대진표 점수 ' + bx.unrecorded + '경기는 아직 <strong>누적 저장</strong>되지 않았어요 — 통산 승점·자동 등급에는 들어가지 않고 오늘 순위에만 반영돼요.';
   }
-  noteHtml += '<br>자동 등급은 <strong>통산 누적 저장 기록</strong> 기준이에요.';
+  noteHtml += '<br>자동 등급은 <strong>통산 누적 저장 승점</strong> 기준이에요 (같은 승점은 같은 등급).';
 
   const gradeTxt = (data.rating != null)
-    ? ('자동 등급 <strong>' + esc(gradeLabelOf(gradeKey)) + '</strong> · Elo 레이팅 <strong>' + Math.round(data.rating) + '</strong> (통산 ' + data.gradeGames + '경기 기준)')
+    ? ('자동 등급 <strong>' + esc(gradeLabelOf(gradeKey)) + '</strong> · 누적 승점 <strong>' + data.rating + '점</strong> (통산 ' + data.gradeGames + '경기 기준)')
     : '자동 등급 <strong>신규</strong> · 누적 기록 없음';
   const heroHtml = `
     <div class="pd-hero">
