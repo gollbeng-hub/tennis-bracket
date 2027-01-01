@@ -84,17 +84,6 @@
   }
   .hero-lv { display: inline-flex; align-items: center; gap: 4px; }
   .hero-lv .grade-badge { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.88); }
-  .hero-badge {
-    background: var(--ball);
-    color: var(--ball-text);
-    font-weight: 800;
-    font-size: 12px;
-    padding: 6px 11px;
-    border-radius: 999px;
-    white-space: nowrap;
-    flex-shrink: 0;
-    margin-top: 2px;
-  }
   .hero-stats {
     display: flex;
     flex-wrap: wrap;
@@ -1944,7 +1933,6 @@
   <div class="auth-card">
     <div class="auth-head">
       <div class="auth-title">🎾 서브에이스</div>
-      <div class="auth-sub">승인된 회원만 로그인해서 들어올 수 있어요</div>
     </div>
     <div class="auth-body">
       <div id="setupBanner" class="setup-banner" style="display:none"></div>
@@ -1990,10 +1978,8 @@
         <div class="auth-field">
           <label class="auth-label" for="signupTennisStart">테니스 시작 (연·월)</label>
           <input class="auth-input" id="signupTennisStart" type="month" max="" required>
-          <div class="auth-hint">테니스 구력 계산에 쓰여요 · 이번 달에 처음 시작했다면 이번 달을 골라 주세요</div>
         </div>
         <button class="auth-btn" type="submit">가입 신청</button>
-        <div class="auth-note">가입 신청 후 관리자 승인이 끝나면 로그인할 수 있어요.<br>승인 전에는 로그인할 수 없어요.</div>
       </form>
 
       <div id="authMsg" class="auth-msg"></div>
@@ -2045,7 +2031,6 @@
           <span class="hero-lv" id="heroLevel"></span>
         </div>
       </div>
-      <div class="hero-badge" id="heroSummary">2코트 · 8명</div>
     </div>
     <div class="hero-stats" id="heroStats"></div>
   </div>
@@ -2058,11 +2043,10 @@
 
   <!-- TAB 1: SETUP -->
   <div id="panel-setup">
-    <div class="ro-note" id="roNoteSetup" style="display:none">👀 <strong>설정 변경은 관리자만</strong> 할 수 있어요.<br>승인된 회원은 <strong>📋 대진표</strong> 탭에서 점수를 입력하고, <strong>🏆 순위·경기수</strong> 탭에서 결과를 볼 수 있어요.</div>
     <div class="card">
       <div class="sec-title">
         <span>코트 · 인원 · 라운드</span>
-        <span class="sec-sub" id="capHint">코트당 4명(복식)</span>
+        <span class="sec-sub" id="capHint"></span>
       </div>
       <div class="setup-grid">
         <div class="ctrl-box">
@@ -2100,31 +2084,24 @@
 
       <div class="sec-title" style="margin-top:14px;">
         <span>등급 매칭 방식</span>
-        <span class="sec-sub">중복 선택 가능</span>
       </div>
-      <div class="seg" style="margin-top:0;" role="group" aria-label="등급 매칭 방식 (중복 선택 가능)">
+      <div class="seg" style="margin-top:0;" role="group" aria-label="등급 매칭 방식">
         <button type="button" class="seg-btn active" id="modeBalance" aria-pressed="true" onclick="setMode('balance')">⚖️ 밸런스</button>
         <button type="button" class="seg-btn" id="modeTier" aria-pressed="false" onclick="setMode('tier')">🎯 비슷끼리</button>
         <button type="button" class="seg-btn" id="modeRandom" aria-pressed="false" onclick="setMode('random')">🎲 랜덤 믹스</button>
       </div>
-      <div class="mode-desc" id="modeDesc">
-        자동 등급(S=4·A=3·B=2·C=1 · 신규는 기본값 2) 합을 맞춰 박빙 경기를 만들어요 (예: S+B vs A+A)
-      </div>
 
       <div class="sec-title" style="margin-top:14px;">
         <span>남녀 성별 매칭</span>
-        <span class="sec-sub">중복 선택 가능</span>
       </div>
-      <div class="seg" style="margin-top:0;" role="group" aria-label="남녀 성별 매칭 (중복 선택 가능)">
+      <div class="seg" style="margin-top:0;" role="group" aria-label="남녀 성별 매칭">
         <button type="button" class="seg-btn active" id="gAny" aria-pressed="true" onclick="setGenderMode('any')">성별 무관</button>
         <button type="button" class="seg-btn" id="gMixed" aria-pressed="false" onclick="setGenderMode('mixed')">🤝 혼복 우선</button>
         <button type="button" class="seg-btn" id="gSame" aria-pressed="false" onclick="setGenderMode('same')">👫 남복·여복</button>
       </div>
-      <div class="mode-desc" id="genderDesc">남녀 구분 없이 실력·균형 기준으로 편성해요</div>
       <div class="wd-set-row" id="wdSetRow">
         <div class="wd-set-head">
           <span class="wd-set-title">👭 여복 게임 수</span>
-          <span class="wd-set-hint" id="wdHint">여 4명 이상일 때 지정 가능</span>
         </div>
         <div class="wd-set-ctrl" role="group" aria-label="여복 게임 수 지정">
           <button type="button" class="wd-auto-btn active" id="wdAuto" aria-pressed="true" onclick="setWdTarget(null)">자동</button>
@@ -2142,14 +2119,6 @@
         <span>참가자 &amp; 성별 · 자동 등급</span>
         <span class="sec-sub" id="genderCount">남 4 · 여 4</span>
       </div>
-      <div class="lv-legend">
-        <span class="lv-tag"><span class="grade-dot grade-S"></span>S 상위 20%</span>
-        <span class="lv-tag"><span class="grade-dot grade-A"></span>A 다음 30%</span>
-        <span class="lv-tag"><span class="grade-dot grade-B"></span>B 다음 30%</span>
-        <span class="lv-tag"><span class="grade-dot grade-C"></span>C 하위 20%</span>
-        <span class="lv-tag"><span class="grade-dot grade-new"></span>신규 = 기록 없음(등급 전)</span>
-      </div>
-      <div class="grade-hint">등급은 <strong>통산 누적 승점</strong>(승 3 · 무(5:5) 1 · 패 0)만으로 자동 계산돼요 · 무 +1 은 5:5 스코어일 때만(0:0 등 다른 동점은 무·승점에 안 넣어요) · 같은 승점은 같은 등급 · 직접 고를 필요 없어요</div>
       <div class="dir-pick" id="dirPick">
         <div class="dir-pick-head">
           <span class="dir-pick-title">👥 승인 회원 불러오기</span>
@@ -2179,10 +2148,8 @@
           <button class="c-add-btn" type="button" id="addPairBtn" onclick="addPairCond()">＋ 페어 추가</button>
         </div>
         <div id="pairCondList"></div>
-        <div class="c-hint" id="pairHint">예: 병수 + 근혜 2게임</div>
       </div>
       <div id="constraintMsg"></div>
-      <div class="c-hint">지정하지 않은 선수는 남은 자리를 기존 밸런스·균등 규칙대로 자동 배정해요.</div>
     </div>
 
     <button class="primary-btn" onclick="generateBracket(true)">⚡ 자동 등급·성별 맞춤 대진표 만들기</button>
@@ -2190,7 +2157,6 @@
 
   <!-- TAB 2: BRACKET -->
   <div id="panel-bracket" style="display:none;">
-    <div class="ro-note" id="roNoteBracket" style="display:none">✏️ 점수를 입력하면 자동으로 저장되어 모든 회원 화면에 반영돼요.<br>대진 <strong>다시 짜기</strong>와 <strong>설정</strong> 변경은 관리자만 할 수 있어요.</div>
     <div class="card match-date-card" id="matchDateCard">
       <div class="md-top">
         <span class="md-label">📅 대진 날짜</span>
@@ -2204,9 +2170,7 @@
           <label class="md-edit-label" for="matchDateInput">날짜 변경</label>
           <input type="date" id="matchDateInput" class="md-input" onchange="onMatchDateChange(this.value)">
         </div>
-        <div class="md-hint">바꾸면 모든 회원 화면에 반영돼요</div>
       </div>
-      <div class="sec-sub md-meta" id="bracketMeta">전일 17시 발표</div>
       <div class="md-admin-status" id="revealAdminStatus" style="display:none;"></div>
       <div class="md-admin-actions" id="revealAdminActions" style="display:none;"></div>
     </div>
@@ -2215,12 +2179,11 @@
     <div id="liveModeBar"></div>
     <div id="constraintStatus"></div>
     <div id="consecByeWarn"></div>
-    <div class="swap-bar" id="swapBar">선수 두 명을 차례로 누르면 페어·코트·대기를 서로 바꿀 수 있어요</div>
+    <div class="swap-bar" id="swapBar"></div>
     <div id="bracketBody"></div>
     <div class="card" id="saveDayCard" style="display:none;margin-top:10px;">
       <div class="sec-title">
         <span>날짜별 승점 누적 저장</span>
-        <span class="sec-sub">승 3점 · 무(5:5) 1점 · 패 0점</span>
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
         <input type="date" id="saveDate" aria-label="누적 저장 날짜" style="flex:1;min-width:0;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text);font-family:inherit;font-size:13.5px;font-weight:600;">
@@ -2240,7 +2203,6 @@
       </div>
       <div class="sec-title">
         <span id="stTitle">선수별 경기수 · 성적</span>
-        <span class="sec-sub" id="stSub">스코어 입력 시 자동 집계</span>
       </div>
       <div id="standingsBody"></div>
     </div>
@@ -2287,7 +2249,6 @@
       <button type="button" class="sp-close" id="spCloseBtn" onclick="closeScorePicker()">닫기</button>
     </div>
     <div class="sp-grid" id="spGrid"></div>
-    <div class="sp-note" id="spNote">숫자를 누르면 바로 기록돼요</div>
   </div>
 </div>
 
@@ -2454,25 +2415,13 @@ function adjWd(delta) {
 }
 function renderWdSetting() {
   const valEl = document.getElementById('wdVal');
-  const hintEl = document.getElementById('wdHint');
   const autoEl = document.getElementById('wdAuto');
   const minusEl = document.getElementById('wdMinus');
   const plusEl = document.getElementById('wdPlus');
-  if (!valEl && !hintEl) return;
+  if (!valEl) return;
   const target = getWdTarget(cfg);
   const max = wdMaxGames();
-  const femaleCount = players.filter(p => p.gender === 'F').length;
-  const singles = cfg.type !== 'doubles';
-  let hint;
-  if (singles) hint = '단식에서는 지정할 수 없어요 (복식 전용)' + (target !== null ? ' · 저장된 지정값은 무시' : '');
-  else if (femaleCount < 4) hint = '여 4명 이상일 때 지정 가능' + (target !== null ? ' · 저장된 지정값은 무시' : '');
-  else if (max <= 0) hint = '코트·라운드를 늘리면 지정할 수 있어요';
-  else {
-    hint = `자동 또는 0~${max}게임`;
-    if (target !== null && target > max) hint += ` · 최대 ${max}게임까지만 반영`;
-  }
   if (valEl) valEl.textContent = target === null ? '자동' : `${target}게임`;
-  if (hintEl) hintEl.textContent = hint;
   const usable = max > 0;
   if (autoEl) {
     autoEl.classList.toggle('active', target === null);
@@ -2538,26 +2487,6 @@ function normalizeCfgModes(c) {
   c.genderModes = gm.slice();
   c.genderMode = gm[0];
   return c;
-}
-function matchModeDescText(modes) {
-  const list = Array.isArray(modes) ? MATCH_MODES.filter(function (m) { return modes.indexOf(m) >= 0; }) : [];
-  if (!list.length) return MODE_DESC.balance;
-  if (list.length === 1) return MODE_DESC[list[0]];
-  const title = list.map(function (m) { return MODE_LABEL[m]; }).join(' + ');
-  if (list.length === 3) return title + ' — 라운드·매치마다 세 방식을 고르게 번갈아 섞어 편성해요';
-  const pair = list.join('+');
-  if (pair === 'balance+tier') return title + ' — 라운드·매치마다 두 방식을 번갈아 섞어, 등급 합은 맞추면서 비슷한 등급끼리도 붙게 해요';
-  if (pair === 'balance+random') return title + ' — 라운드·매치마다 두 방식을 번갈아 섞어, 박빙 경기와 무작위 믹스를 함께 반영해요';
-  if (pair === 'tier+random') return title + ' — 라운드·매치마다 두 방식을 번갈아 섞어, 수준별 경기와 무작위 믹스를 함께 반영해요';
-  return title + ' — 선택한 방식을 라운드·매치마다 번갈아 섞어 편성해요';
-}
-function genderModeDescText(modes) {
-  const list = Array.isArray(modes) ? modes : [];
-  if (list.length > 1) return '🤝 혼복 + 👫 남복·여복을 섞어서 편성해요';
-  const m = list[0] || 'any';
-  if (m === 'mixed') return '남1·여1 팀끼리 붙는 혼복(남녀 vs 남녀)을 우선 편성해요';
-  if (m === 'same') return '남복(남남 vs 남남)·여복(여여 vs 여여) 위주로 편성해요';
-  return '남녀 구분 없이 실력·균형 기준으로 편성해요';
 }
 // 등급 매칭 방식이 여러 개면 전체 매치 슬롯(0-based)에 골고루 번갈아 배분한다 (단일 선택이면 항상 그 모드)
 function slotLevelMode(modes, slot) {
@@ -3002,20 +2931,14 @@ function renderSetup() {
   setSegState('modeBalance', mMods.indexOf('balance') >= 0);
   setSegState('modeTier', mMods.indexOf('tier') >= 0);
   setSegState('modeRandom', mMods.indexOf('random') >= 0);
-  const modeDescEl = document.getElementById('modeDesc');
-  if (modeDescEl) modeDescEl.textContent = matchModeDescText(mMods);
-
   setSegState('gAny', gMods.indexOf('any') >= 0);
   setSegState('gMixed', gMods.indexOf('mixed') >= 0);
   setSegState('gSame', gMods.indexOf('same') >= 0);
-  const genderDescEl = document.getElementById('genderDesc');
-  if (genderDescEl) genderDescEl.textContent = genderModeDescText(gMods);
   renderWdSetting();
 
   const mCnt = players.filter(p => p.gender === 'M').length;
   const fCnt = players.length - mCnt;
   document.getElementById('genderCount').textContent = `남 ${mCnt} · 여 ${fCnt}`;
-  document.getElementById('heroSummary').textContent = `${cfg.courts}코트 · ${cfg.players}명 · 남${mCnt}/여${fCnt}`;
   renderHero();   // 코트·인원이 바뀌면 히어로 카드(본인 프로필 요약)도 다시 그린다
 
   const perCourt = cfg.type === 'doubles' ? 4 : 2;
@@ -3099,12 +3022,11 @@ function renderConstraints() {
   const pList = document.getElementById('personalCondList');
   const pairList = document.getElementById('pairCondList');
   const addPairBtn = document.getElementById('addPairBtn');
-  const pairHint = document.getElementById('pairHint');
   const summary = document.getElementById('constraintSummary');
   if (!pList || !pairList) return;
 
   if (!constraints.personal.length) {
-    pList.innerHTML = `<div class="c-empty">조건 없음 · 지정하지 않은 선수는 남은 자리를 균등하게 자동 배정해요</div>`;
+    pList.innerHTML = `<div class="c-empty">조건 없음</div>`;
   } else {
     pList.innerHTML = constraints.personal.map((c, i) => `
       <div class="c-row">
@@ -3117,14 +3039,11 @@ function renderConstraints() {
 
   const singles = cfg.type !== 'doubles';
   if (addPairBtn) addPairBtn.disabled = singles;
-  if (pairHint) pairHint.textContent = singles
-    ? '단식에서는 페어 조건을 쓸 수 없어요 (복식에서 사용할 수 있어요)'
-    : '예: 병수 + 근혜 2게임 · 같은 팀으로 지정한 횟수만큼 파트너로 배정해요';
 
   if (singles && constraints.pairs.length) {
-    pairList.innerHTML = `<div class="c-empty c-empty-dim">단식에서는 페어 조건이 적용되지 않아요 (저장된 페어 조건 ${constraints.pairs.length}개는 복식으로 바꾸면 다시 적용)</div>`;
+    pairList.innerHTML = `<div class="c-empty c-empty-dim">단식 · 페어 조건 미적용 (${constraints.pairs.length}개)</div>`;
   } else if (!constraints.pairs.length) {
-    pairList.innerHTML = `<div class="c-empty">페어 조건 없음 · ＋ 페어 추가로 같은 팀 조건을 넣을 수 있어요</div>`;
+    pairList.innerHTML = `<div class="c-empty">페어 조건 없음</div>`;
   } else {
     pairList.innerHTML = constraints.pairs.map((c, i) => `
       <div class="c-row c-pair-row">
@@ -3394,7 +3313,6 @@ function renderConstraintStatus() {
           ? `<span class="c-badge ${r.ok ? 'ok' : 'miss'}">${r.ok ? '✅' : '⚠️'} ${esc(r.label)} · 실제 ${r.actual}게임</span>`
           : `<span class="c-badge ${r.ok ? 'ok' : 'miss'}">${r.ok ? '✓' : '✕'} ${esc(r.label)}${r.ok ? '' : ` · 실제 ${r.actual}게임`}</span>`).join('')}${oddBadge}
       </div>
-      ${(rows.length && !allOk) ? `<div class="c-status-note">미달 항목은 조건이 서로 겹치거나 라운드·자리 제약 때문일 수 있어요. 조건을 조정하거나 <strong>다시 짜기</strong>를 눌러 보세요.</div>` : ''}
     </div>`;
 }
 
@@ -3449,7 +3367,6 @@ function renderConsecByeWarn(info) {
       <div class="cb-warn-badges">
         ${info.runs.map(r => `<span class="cb-warn-badge">⚠️ ${esc(r.name)}: R${r.from}→R${r.to} 연속 대기</span>`).join('')}
       </div>
-      <div class="cb-warn-note">자동 대진은 연속 2타임 대기를 만들지 않아요. 직접 자리를 바꿨거나, 조건상 불가피하게 생긴 경우에만 이 경고가 보여요.</div>
     </div>`;
 }
 
@@ -4448,7 +4365,7 @@ function saveBracketCheckpoint() {
   saveCfg();
   flushSyncNow();
   renderBracket();
-  showToast(had ? '✅ 완성본을 현재 대진으로 갱신했어요' : '✅ 대진 완성 체크 저장 완료 · 나중에 대진을 바꿔도 첫 대진으로 복원할 수 있어요');
+  showToast(had ? '✅ 완성본을 현재 대진으로 갱신했어요' : '✅ 대진 완성 체크 저장 완료');
 }
 
 // 저장본 해제 — 관리자만
@@ -4519,7 +4436,6 @@ function bracketCheckpointBarHtml() {
     if (!Array.isArray(bracket) || !bracket.length) return '';
     return `<div class="cp-bar" id="cpBarEmpty">
       <div class="cp-actions"><button type="button" class="cp-btn is-check" id="btnCheckpointSave" onclick="saveBracketCheckpoint()">✅ 대진 완성 체크</button></div>
-      <div class="cp-hint">완성본을 저장해 두면 나중에 대진을 수정해도 한 번에 복원할 수 있어요.</div>
     </div>`;
   }
   const label = tbFormatSnapTime(snap.savedAt);
@@ -4534,13 +4450,9 @@ function bracketCheckpointBarHtml() {
   const pill = differs
     ? `<span class="cp-pill is-dirty" id="cpStatusPill">✏️ 수정됨 · 저장본 (${esc(label)})</span>`
     : `<span class="cp-pill is-saved" id="cpStatusPill">✅ 완성본 저장됨 (${esc(label)})</span>`;
-  const hint = differs
-    ? `<div class="cp-hint">지금 대진은 저장해 둔 첫 대진과 달라요. 복원하면 저장 시점의 선수 배치로 돌아가고, 선수가 바뀐 경기의 점수는 비워져요.</div>`
-    : `<div class="cp-hint">완성본을 저장해 두면 나중에 대진을 수정해도 한 번에 복원할 수 있어요.</div>`;
   const adminActions = adminBtns ? `<div class="cp-actions">${adminBtns}</div>` : '';
   return `<div class="cp-bar${differs ? ' is-dirty' : ''}" id="cpBarSaved">
     <div class="cp-top">${pill}</div>
-    ${hint}
     ${restoreBtn}
     ${adminActions}
   </div>`;
@@ -4813,7 +4725,6 @@ function liveModeBarHtml() {
     if (!admin) return '';   // 승인 회원(임시 대진수정 권한 포함)에게는 시작 버튼 DOM 자체를 만들지 않는다
     return `<div class="lv-bar" id="liveBarIdle">
       <div class="lv-actions"><button type="button" class="lv-btn is-start" id="btnLiveStart" onclick="startLiveMode()">🏁 경기시작</button></div>
-      <div class="lv-hint">경기를 시작하면 관리자·회원 모두 전체 대진이 숨겨지고 1라운드만 공개돼요. 모든 코트 점수를 확인하면 다음 라운드로 넘어가요.</div>
     </div>`;
   }
   const total = bracket.length;
@@ -4911,7 +4822,6 @@ function livePrevSheetHtml() {
     <div class="lp-head">
       <div class="lp-head-text">
         <div class="lp-title" id="lpTitle">✏️ 이전 라운드 점수 수정</div>
-        <div class="lp-sub" id="lpSub">회원 화면은 현재 진행 중인 라운드만 유지돼요</div>
       </div>
       <button type="button" class="lp-close" id="lpCloseBtn" onclick="closeLivePrevEdit()">닫기</button>
     </div>
@@ -5166,7 +5076,6 @@ function onMatchDateChange(val) {
 
 function renderBracket() {
   const body = document.getElementById('bracketBody');
-  const meta = document.getElementById('bracketMeta');
   const bar = document.getElementById('swapBar');
   const saveCard = document.getElementById('saveDayCard');
   const lockCard = document.getElementById('revealLockCard');
@@ -5187,9 +5096,6 @@ function renderBracket() {
   const authLocked = document.body.classList.contains('auth-locked');
   const revealAt = revealAtMs(ymd);
   const beforeRevealAt = isFinite(revealAt) && Date.now() < revealAt;   // 아직 전일 17:00 전(수동 공개와 무관)
-
-  // 대진 날짜 카드 아래 문구: 항상 '전일 17시 발표' (라운드·복식 같은 형식 설명은 노출하지 않는다)
-  if (meta) meta.textContent = '전일 17시 발표';
 
   // 관리자 전용 공개 상태 배지 + 수동 공개 버튼 (회원에게는 CSS·JS 모두에서 숨김)
   const admActions = document.getElementById('revealAdminActions');
@@ -5221,14 +5127,13 @@ function renderBracket() {
     lockCard.innerHTML = locked
       ? `<div class="card reveal-lock-card" id="revealLockInner">
           <div class="rl-title">🔒 대진 공개 대기 중</div>
-          <div class="rl-sub">${esc(formatRevealLabel(ymd))}에 대진이 자동으로 열려요</div>
+          <div class="rl-sub">${esc(formatRevealLabel(ymd))}</div>
           <div class="rl-count" id="revealCountdown" aria-live="polite"></div>
           <div class="rl-actions">
             <button type="button" class="rl-refresh-btn" id="btnRevealRefresh" onclick="manualRefreshState({ source: 'lock' })" aria-label="공개 여부 새로고침">
               <span class="rl-refresh-ico" aria-hidden="true">🔄</span><span class="rl-refresh-label" id="btnRevealRefreshLabel">공개 여부 새로고침</span>
             </button>
           </div>
-          <div class="rl-hint">이 화면을 열어 두면 공개 시각에 대진이 저절로 열려요<br>관리자가 바로 공개했다면 위 버튼을 눌러 즉시 확인하세요</div>
         </div>`
       : '';
   }
@@ -5250,9 +5155,7 @@ function renderBracket() {
     saveCard.style.display = 'none';
     document.getElementById('constraintStatus').innerHTML = '';
     renderConsecByeWarn(null);
-    body.innerHTML = memberView
-      ? `<div class="card empty-state">아직 대진표가 없어요.<br>관리자가 대진표를 만들면 여기에 바로 표시돼요!</div>`
-      : `<div class="card empty-state">아직 대진표가 없어요.<br>설정·인원 탭에서 <strong>대진표 만들기</strong>를 눌러 주세요!</div>`;
+    body.innerHTML = `<div class="card empty-state">아직 대진표가 없어요.</div>`;
     // 관리자는 공개 시각(17:00)에 배지가 🟢 로 바뀌고 수동 공개 버튼이 사라지도록 타이머를 유지
     if (!authLocked && !memberView && beforeRevealAt) startRevealTimer();
     return;
@@ -5271,14 +5174,14 @@ function renderBracket() {
     const rnd = bracket[swapSel.rIdx];
     const pid = swapSel.loc === 'bye' ? rnd.byes[swapSel.pIdx] : rnd.matches[swapSel.mIdx][swapSel.side][swapSel.pIdx];
     bar.className = 'swap-bar picking';
-    bar.innerHTML = `<span>🔄 <strong>${esc(getPlayer(pid).name)}</strong> 선택됨 · ROUND ${rnd.round}에서 바꿀 선수를 누르세요</span><button class="secondary-btn" onclick="cancelSwap()" style="padding:4px 9px;">취소</button>`;
+    bar.innerHTML = `<span>🔄 <strong>${esc(getPlayer(pid).name)}</strong> 선택됨</span><button class="secondary-btn" onclick="cancelSwap()" style="padding:4px 9px;">취소</button>`;
   } else {
     bar.className = 'swap-bar';
     const dupText = dupMatchCount > 0
       ? `⚠️ 동일 대진 ${dupMatchCount}건 중복`
       : dupPairCount > 0
         ? `🔁 동일 페어 ${dupPairCount}건 있음`
-        : `✅ 중복 없음 · 선수 두 명 눌러 자리 바꾸기`;
+        : `✅ 중복 없음`;
     bar.innerHTML = `<span>${dupText}</span>`;
   }
 
@@ -5473,34 +5376,24 @@ function renderStandings() {
   const el = document.getElementById('standingsBody');
   const histCard = document.getElementById('historyCard');
   const stTitle = document.getElementById('stTitle');
-  const stSub = document.getElementById('stSub');
   // 승인 회원(임시 대진수정 권한 포함, body.tb-member): 순위·경기수 탭에서는 선수 이름만 — 등급 배지·자동 등급 안내를 DOM 에 만들지 않는다
   const hideGrades = document.body.classList.contains('tb-member');
 
   if (stTab === 'total') {
     stTitle.textContent = '통산 누적 승점 순위';
-    stSub.textContent = hideGrades ? '승 +3 · 무(5:5) +1 · 패 0' : '승 +3 · 무(5:5) +1 · 패 0 · 자동 등급';
     histCard.style.display = 'block';
     document.getElementById('histCount').textContent = `${history.length}일`;
 
     const histList = document.getElementById('historyList');
     if (!history.length) {
-      el.innerHTML = `<div class="empty-state">아직 누적 저장된 날짜가 없어요.<br>대진표 탭 아래에서 날짜를 골라 <strong>누적 저장</strong>을 눌러 주세요!</div>`;
+      el.innerHTML = `<div class="empty-state">아직 누적 저장된 날짜가 없어요.</div>`;
       histList.innerHTML = `<div class="sec-sub">저장된 기록이 없습니다.</div>`;
       return;
     }
 
     const rows = computeTotalStandings(history);
-    const gb = ensureGrades();
-    const q = Object.assign({ S: 0, A: 0, B: 0, C: 0 }, gb.counts || gb.quotas || {});
-    const guideHtml = hideGrades ? '' : `
-      <div class="grade-guide">
-        <div>🏷️ <strong>자동 등급 기준</strong> · 누적 기록이 있는 <strong>${gb.ratedCount}명</strong>의 <strong>누적 승점</strong>(승 3 · 무(5:5) 1 · 패 0)만으로 나눠요 — <strong>S</strong> 상위 20% · <strong>A</strong> 다음 30% · <strong>B</strong> 다음 30% · <strong>C</strong> 하위 20% (지금 S ${q.S}명 · A ${q.A}명 · B ${q.B}명 · C ${q.C}명). 무 +1 은 <strong>5:5 스코어일 때만</strong> 기록하고 0:0·4:4 같은 다른 동점은 무·승점에 넣지 않아요.</div>
-        <div class="grade-guide-sub">승점이 같으면 득실·승률·경기 수·이름과 상관없이 <strong>항상 같은 등급</strong>으로 묶어요(동점 묶음은 그 묶음의 가운데 위치로 판정 · 승점 내림차순이라 높은 승점이 더 낮은 등급을 받는 일은 없어요) · 기록 있는 선수 전원이 같은 승점이면 모두 <strong>B</strong> · 기록이 없는 선수는 <strong>신규</strong>예요.</div>
-      </div>`;
+    ensureGrades();
     el.innerHTML = `
-      ${guideHtml}
-      <div class="pd-open-hint">👆 선수 이름을 누르면 출석률·함께 뛴 페어·경기 기록을 볼 수 있어요</div>
       <table class="stat-table">
         <thead>
           <tr>
@@ -5537,28 +5430,25 @@ function renderStandings() {
   }
 
   stTitle.textContent = '선수별 경기수 · 성적';
-  stSub.textContent = '승 +3 · 무(5:5) +1 · 패 0';
   histCard.style.display = 'none';
 
   // 승인 회원 + 공개 전: 현재 대진표의 오늘 순위(배정 경기·함께 뛴 페어·기록)는 대진을 미리 알려 주므로 숨긴다
   // (통산 누적 승점은 저장된 지난 기록만 보므로 그대로 볼 수 있다)
   if (document.body.classList.contains('tb-member') && !isBracketRevealed() && bracket.length) {
-    el.innerHTML = `<div class="empty-state">🔒 대진 공개 전이에요.<br>${esc(formatRevealLabel(currentMatchDate()))}에 대진이 열리면 오늘 순위도 함께 볼 수 있어요.<br><span style="color:var(--text-3);font-size:12px;">지난 기록은 <strong>🏆 통산 누적 승점</strong>에서 볼 수 있어요.</span></div>`;
+    el.innerHTML = `<div class="empty-state">🔒 대진 공개 전이에요.<br>${esc(formatRevealLabel(currentMatchDate()))}</div>`;
     return;
   }
 
   if (!bracket.length) {
-    el.innerHTML = `<div class="empty-state">대진표를 먼저 만들어 주세요.</div>`;
+    el.innerHTML = `<div class="empty-state">대진표가 없어요.</div>`;
     return;
   }
   const today = computeTodayData();
   const rows = today.rows;
   const todayNotes = [];
-  if (today.scoredCount === 0) todayNotes.push('아직 점수가 입력된 경기가 없어요 — 대진표 탭에서 점수를 입력하면 승·무·패·득실·승점에 바로 반영돼요. (무 +1 은 5:5 스코어일 때만 · 0:0은 집계하지 않아요)');
-  if (today.pendingCount > 0) todayNotes.push('⏳ 점수 입력 전이거나 5:5 외 동점(0:0 등)이라 집계하지 않은 대기 경기 ' + today.pendingCount + '건은 아직 승·무·패·득실·승점에 반영되지 않았어요. (경기 수는 완료/배정으로 미리 표시 · 선수 이름을 누르면 대기 경기까지 확인할 수 있어요)');
+  if (today.scoredCount === 0) todayNotes.push('아직 점수가 입력된 경기가 없어요');
+  if (today.pendingCount > 0) todayNotes.push('⏳ 집계 대기 ' + today.pendingCount + '경기');
   el.innerHTML = `
-    <div class="pd-open-hint">경기: <strong>완료/배정</strong> — 점수 입력 전에도 배정된 경기 수를 미리 표시해요 (예: 0/3 = 3경기 중 0경기 완료, 다 치면 숫자만)</div>
-    <div class="pd-open-hint">👆 선수 이름을 누르면 출석률·오늘 함께 뛴 페어·경기 기록을 볼 수 있어요</div>
     <table class="stat-table">
       <thead>
         <tr>
@@ -5958,7 +5848,6 @@ function attendanceCardHtml(input) {
         <div class="pd-attend-count">${a.hasRate ? a.countText : ''}</div>
       </div>
       <div class="pd-attend-bar" role="progressbar" aria-label="출석률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${a.hasRate ? a.barPct : 0}"><span class="pd-attend-fill" style="width:${w}"></span></div>
-      <div class="pd-attend-hint">누적 저장된 모임 날짜 중 이 선수가 기록된 날의 비율이에요.</div>
     </div>`;
 }
 
@@ -6151,12 +6040,6 @@ function renderPlayerDetail(data) {
       if (!isNaN(a) && !isNaN(b) && !isNoCountTie(a, b)) savedMatchCount++;
     });
   });
-  const bx = analyzeBracketVsHistory();
-  const noteHtml = '통산 승점은 <strong>누적 저장</strong>된 날짜별 기록 ' + history.length + '일(' + savedMatchCount + '경기)만 합산해요. (승 +3 · 무(5:5) +1 · 패 0 · 0:0·4:4 같은 다른 동점은 무·승점에 넣지 않아요)<br>승률은 승 ÷ 경기 수 기준이에요.'
-    + (hideGrades ? '' : '<br>자동 등급은 위 <strong>누적 승점</strong>만으로 — 승점 순 S 상위 20% · A 다음 30% · B 다음 30% · C 하위 20% · 같은 승점은 같은 등급 (전원 동점이면 B · 기록 없는 선수는 신규).')
-    + (bx.unrecorded > 0 ? ('<br>대진표 탭에 입력됐지만 아직 누적 저장되지 않은 점수 ' + bx.unrecorded + '경기는 통산 승점에 들어가지 않았어요 — <strong>오늘 순위</strong> 탭에서 따로 집계돼요.') : '')
-    + (bx.scored > 0 ? '<br>대진표 탭의 <strong>오늘 순위</strong>는 현재 대진표 기준으로 따로 집계돼요.' : '');
-
   const gradeTxt = (data.rating != null)
     ? ('자동 등급 <strong>' + esc(gradeLabelOf(gradeKey)) + '</strong> · 누적 승점 <strong>' + data.rating + '점</strong> (' + s.games + '경기 기준)')
     : '자동 등급 <strong>신규</strong> · 아직 누적 기록이 없어요';
@@ -6179,7 +6062,6 @@ function renderPlayerDetail(data) {
         <div class="pd-stat"><div class="pd-stat-val">${diffTxt}</div><div class="pd-stat-lab">득실</div></div>
       </div>
     </div>
-    <p class="pd-note">${noteHtml}</p>
   `;
 
   let pairsHtml = '';
@@ -6203,14 +6085,14 @@ function renderPlayerDetail(data) {
             </div>`;
           }).join('')}
         </div>
-        <div class="pd-pair-hint">많이 함께 뛴 순으로 정렬했어요 · 파트너 ${data.pairs.length}명</div>
+        <div class="pd-pair-hint">파트너 ${data.pairs.length}명</div>
       </div>
     `;
   } else {
     pairsHtml = `
       <div class="pd-sec">
         <div class="pd-sec-head"><h3 class="pd-sec-title">🤝 함께 뛴 페어</h3><span class="pd-sec-count">0명</span></div>
-        <div class="pd-empty">${data.matches.length ? '단식 경기 기록이라 함께 뛴 페어가 없어요.' : '아직 함께 뛴 페어 기록이 없어요.'}</div>
+        <div class="pd-empty">${data.matches.length ? '단식 경기' : '기록 없음'}</div>
       </div>
     `;
   }
@@ -6262,7 +6144,7 @@ function renderPlayerDetail(data) {
     matchesHtml = `
       <div class="pd-sec">
         <div class="pd-sec-head"><h3 class="pd-sec-title">📋 경기 기록</h3><span class="pd-sec-count">0경기</span></div>
-        <div class="pd-empty">아직 저장된 경기 기록이 없어요.<br>대진표 탭에서 점수를 입력하고 <strong>누적 저장</strong>하면 여기에 쌓여요.</div>
+        <div class="pd-empty">아직 저장된 경기 기록이 없어요.</div>
       </div>
     `;
   }
@@ -6425,20 +6307,6 @@ function renderTodayPlayerDetail(data) {
   const rankHtml = data.rank
     ? ('오늘 ' + data.rank + '위 <small>/ ' + data.totalPlayers + '명</small>')
     : '오늘 순위 없음';
-  const bx = analyzeBracketVsHistory();
-
-  let noteHtml = '오늘 순위는 <strong>현재 대진표 점수</strong> 기준이에요. (승 +3 · 무(5:5) +1 · 패 0 · 0:0·4:4 같은 다른 동점은 무·승점에 넣지 않아요)<br>경기 수는 <strong>완료/배정</strong> — 점수 입력 전에도 배정된 경기 수를 미리 표시해요. 승률은 승 ÷ 완료 경기 수예요.';
-  if (data.bracketScored === 0) {
-    noteHtml += '<br>아직 집계된 점수가 없어요 — 5:5 무승부나 승패가 나온 경기 점수를 입력하면 오늘 순위·기록에 바로 반영돼요.';
-  }
-  if (data.pendingMatches > 0) {
-    noteHtml += '<br>점수 입력 전이거나 5:5 외 동점(0:0 등)이라 집계하지 않은 대기 경기 ' + data.pendingMatches + '경기는 아직 승·무·패·득실·승점에 반영되지 않았어요. (아래 경기 기록에 <strong>대기</strong>로 표시)';
-  }
-  if (bx.unrecorded > 0) {
-    noteHtml += '<br>현재 대진표 점수 ' + bx.unrecorded + '경기는 아직 <strong>누적 저장</strong>되지 않았어요 — ' + (hideGrades ? '통산 승점에는 들어가지 않고 오늘 순위에만 반영돼요.' : '통산 승점·자동 등급에는 들어가지 않고 오늘 순위에만 반영돼요.');
-  }
-  if (!hideGrades) noteHtml += '<br>자동 등급은 <strong>통산 누적 저장 승점</strong> 기준이에요 (같은 승점은 같은 등급).';
-
   const gradeTxt = (data.rating != null)
     ? ('자동 등급 <strong>' + esc(gradeLabelOf(gradeKey)) + '</strong> · 누적 승점 <strong>' + data.rating + '점</strong> (통산 ' + data.gradeGames + '경기 기준)')
     : '자동 등급 <strong>신규</strong> · 누적 기록 없음';
@@ -6461,7 +6329,6 @@ function renderTodayPlayerDetail(data) {
         <div class="pd-stat"><div class="pd-stat-val">${diffTxt}</div><div class="pd-stat-lab">득실</div></div>
       </div>
     </div>
-    <p class="pd-note">${noteHtml}</p>
   `;
 
   let pairsHtml = '';
@@ -6485,13 +6352,13 @@ function renderTodayPlayerDetail(data) {
             </div>`;
           }).join('')}
         </div>
-        <div class="pd-pair-hint">오늘 점수 입력 완료된 복식 경기 기준 · 많이 뛴 순으로 정렬했어요 · 파트너 ${data.pairs.length}명</div>
+        <div class="pd-pair-hint">파트너 ${data.pairs.length}명</div>
       </div>
     `;
   } else {
     const emptyTxt = data.scoredMatches === 0
-      ? '아직 오늘 점수가 입력된 경기가 없어요.<br>대진표 탭에서 점수를 입력하면 함께 뛴 페어가 여기에 쌓여요.'
-      : (data.anyDoubles ? '오늘 점수가 입력된 경기에서 함께 뛴 페어가 없어요.' : '단식 경기라 함께 뛴 페어가 없어요.');
+      ? '기록 없음'
+      : (data.anyDoubles ? '페어 없음' : '단식 경기');
     pairsHtml = `
       <div class="pd-sec">
         <div class="pd-sec-head"><h3 class="pd-sec-title">🤝 오늘 함께 뛴 페어</h3><span class="pd-sec-count">0명</span></div>
@@ -6545,7 +6412,7 @@ function renderTodayPlayerDetail(data) {
               <span class="pd-names">${oppNames || '-'}</span>
               <span class="pd-score">${oppScoreTxt}</span>
             </div>
-            ${mt.scored ? '' : '<div class="pd-pair-hint">아직 점수가 입력되지 않았어요 — 대진표 탭에서 점수를 입력하면 바로 반영돼요.</div>'}
+            ${mt.scored ? '' : '<div class="pd-pair-hint">미입력</div>'}
           </div>`;
         }).join('')}
         ${data.byes.length ? `<div class="pd-bye-note">🪑 출전 없이 쉬는 라운드: ${data.byes.map(b => (b === null || b === undefined) ? '?' : (esc(b) + '라운드')).join(' · ')}</div>` : ''}
@@ -6555,7 +6422,7 @@ function renderTodayPlayerDetail(data) {
     matchesHtml = `
       <div class="pd-sec">
         <div class="pd-sec-head"><h3 class="pd-sec-title">📋 오늘 경기 기록</h3><span class="pd-sec-count">0경기</span></div>
-        <div class="pd-empty">${bracket.length ? '오늘 대진표에 이 선수의 경기가 없어요.' : '아직 대진표가 없어요.<br>대진표 탭에서 대진표를 먼저 만들어 주세요.'}</div>
+        <div class="pd-empty">${bracket.length ? '오늘 대진표에 이 선수의 경기가 없어요.' : '대진표 없음'}</div>
       </div>
     `;
   }
@@ -6742,8 +6609,7 @@ function setSyncState(kind, text) {
 function setLoadedStatus() {
   const t = new Date();
   const hhmm = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
-  if (tbIsAdmin()) setSyncState('ok', '공유 대진표 최신 · ' + hhmm + ' 기준 · 수정하면 모든 회원에게 반영돼요');
-  else setSyncState('edit', '✏️ 점수 입력 가능 · 설정 변경은 관리자만 · ' + hhmm + ' 갱신');
+  setSyncState(tbIsAdmin() ? 'ok' : 'edit', hhmm + ' 갱신');
 }
 
 function applyAuthUI() {
@@ -6782,15 +6648,11 @@ function applyAuthUI() {
   }
   if (adminBtn) adminBtn.style.display = isAdmin ? '' : 'none';
 
-  // 승인 회원은 점수 입력만 가능, 설정·대진 재생성·기록 삭제는 관리자 전용 (CSS + 안내문)
+  // 승인 회원은 점수 입력만 가능, 설정·대진 재생성·기록 삭제는 관리자 전용 (CSS)
   document.body.classList.toggle('tb-member', !isAdmin);
   // 승인 회원은 로그인·세션 복원 시 '설정·인원'이 아닌 '대진표' 탭으로 바로 들어감
   if (!isAdmin) switchTab('bracket');
-  const roSetup = document.getElementById('roNoteSetup');
-  const roBracket = document.getElementById('roNoteBracket');
   const regenBtn = document.getElementById('btnRegenBracket');
-  if (roSetup) roSetup.style.display = isAdmin ? 'none' : '';
-  if (roBracket) roBracket.style.display = isAdmin ? 'none' : '';
   if (regenBtn) regenBtn.style.display = isAdmin ? '' : 'none';
   renderMatchDate();
   // 로그인한 역할(관리자/회원)에 맞춰 공개 상태 배지·잠금 카드·카운트다운 타이머를 다시 건다
@@ -7467,7 +7329,7 @@ async function flushSync() {
 
     const t = new Date();
     const hhmm = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
-    setSyncState('saved', '✅ 저장 완료 · ' + hhmm + ' · 모든 회원에게 반영돼요');
+    setSyncState('saved', '✅ 저장 완료 · ' + hhmm);
   } catch (err) {
     syncRetryCount++;
     const msg = (err && err.message) ? err.message : '네트워크 오류';
@@ -7947,7 +7809,6 @@ function renderDirectoryModal() {
   }
   html += '<div class="adm-sec">'
     + '<button type="button" class="auth-btn" style="min-height:40px;font-size:13px;background:var(--surface-2);color:var(--text);border:1px solid var(--border);margin-top:0" onclick="loadMemberDirectory()">🔄 새로고침</button>'
-    + '<div class="adm-note">승인된 회원의 <b>실명 · 권한 · 테니스 구력 · 가입일</b>만 보여 줘요. 생년월일 · 아이디 · 승인 대기/거절 회원은 공개되지 않아요.</div>'
     + '</div>';
   body.innerHTML = html;
 }
@@ -8120,7 +7981,6 @@ async function renderAdminModal() {
 
     <div class="adm-sec">
       <button type="button" class="auth-btn" style="min-height:40px;font-size:13px;background:var(--surface-2);color:var(--text);border:1px solid var(--border);margin-top:0" onclick="renderAdminModal()">🔄 목록 새로고침</button>
-      <div class="adm-note">삭제는 회원 명단(<code>profiles</code>)에서만 지워요. 로그인 계정(auth.users)까지 완전히 없애거나 삭제한 회원을 다시 받으려면 Supabase 대시보드 → Authentication → Users에서 같은 아이디를 지워 주세요.</div>
     </div>
   `;
 }
