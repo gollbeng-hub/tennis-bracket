@@ -1738,7 +1738,7 @@
     .auth-chip-btn.is-loading .tb-refresh-ico { animation: none; }
   }
   body.tb-member #matchDateEdit { display: none !important; }
-  /* 회원관리 모달: 지금 접속 중인 회원 이름 앞 🟢 표시 */
+  /* 회원관리 모달 · 회원목록(관리자 화면): 지금 접속 중인 회원 이름 앞 🟢 표시 */
   .adm-online-dot {
     display: inline-block;
     font-size: 10px;
@@ -1746,6 +1746,8 @@
     margin-right: 3px;
     vertical-align: 1px;
   }
+  /* 회원목록 이름 줄(.dir-item-name)은 flex + gap 5px 이라 여백은 gap 이 맡는다 */
+  .dir-item-name .adm-online-dot { margin-right: 0; }
   .adm-role-tag {
     display: inline-block;
     font-size: 10.5px;
@@ -7620,8 +7622,9 @@ async function loadMemberDirectory(opts) {
 
 /* ---------- 실시간 접속 회원 (Supabase Realtime Presence) ----------
    승인 회원은 로그인해 있는 동안 모두 'online-members' 채널에 참여해 본인 이름·역할만 track 한다.
-   접속 중인 회원 표시는 관리자 [회원관리] 모달(#adminModal)의 승인 회원 이름 앞 🟢 하나뿐이다.
-   회원목록(#directoryModal)은 예전처럼 승인 회원 전체 명단을 누구나 본다. */
+   접속 중인 회원 표시 🟢 는 관리자에게만 보인다 — [회원관리] 모달(#adminModal)과
+   회원목록(#directoryModal) 모두 승인 회원 전체 명단은 그대로 두고, 접속 중인 회원 이름 앞에만 🟢.
+   회원 화면(비관리자)의 회원목록은 예전처럼 🟢 없이 승인 회원 전체 명단만 보인다. */
 const ONLINE_PRESENCE_CHANNEL = 'online-members';
 const ONLINE_PRESENCE_RETRY_MS = 4000;
 let onlineChannel = null;
@@ -7823,13 +7826,15 @@ function tbIsUserOnline(u, index) {
   return !!(nm && idx.names[nm]);
 }
 
-// presence sync/join/leave 때마다 — 관리자 회원관리 모달이 열려 있으면 접속 🟢 표시를 즉시 다시 그린다
+// presence sync/join/leave 때마다 — 관리자가 열어 둔 회원목록 · 회원관리 모달의 접속 🟢 표시를 즉시 다시 그린다
+// (presence 이벤트는 회원 화면에도 오지만, 관리자가 아니면 아무것도 하지 않는다)
 function renderOnlinePresenceUI() {
   if (!directoryBooted) return;
-  const am = document.getElementById('adminModal');
-  if (!am || !am.classList.contains('open')) return;
   if (!tbIsAdmin()) return;
-  renderAdminModal();
+  const dm = document.getElementById('directoryModal');
+  if (dm && dm.classList.contains('open')) renderDirectoryModal({ keepScroll: true });
+  const am = document.getElementById('adminModal');
+  if (am && am.classList.contains('open')) renderAdminModal();
 }
 
 function renderDirectoryUI() {
@@ -7998,7 +8003,7 @@ function closeDirectoryModal() {
   if (m) m.classList.remove('open');
 }
 
-function renderDirectoryModal() {
+function renderDirectoryModal(opts) {
   const body = document.getElementById('directoryModalBody');
   if (!body) return;
   if (!currentUser || !currentProfile) {
@@ -8006,6 +8011,11 @@ function renderDirectoryModal() {
     return;
   }
   const myName = normalizeNameKey(currentProfile.name || currentProfile.username);
+  // 접속 중 🟢 표시는 관리자에게만 — 회원 화면(비관리자)에서는 presence 색인을 만들지 않아 🟢 이 끼어들 수 없다
+  const onlineIdx = tbIsAdmin() ? getOnlinePresenceIndex() : null;
+  // presence 이벤트로 다시 그릴 때(keepScroll)는 보고 있던 스크롤 위치를 지킨다
+  const keepScroll = !!(opts && opts.keepScroll);
+  const prevScroll = keepScroll ? (body.scrollTop || 0) : 0;
   let html = '';
   if (directoryLoaded) {
     html += '<div class="adm-sec">'
@@ -8016,12 +8026,16 @@ function renderDirectoryModal() {
     html += memberDirectory.length
       ? memberDirectory.map(function (m) {
           const isMe = normalizeNameKey(m.display_name) === myName;
+          // memberDirectory 에는 user_id 가 없어서 이름(normalizeNameKey)으로 접속 여부를 본다
+          const isOnline = !!onlineIdx && !!onlineIdx.names[normalizeNameKey(m.display_name)];
           const tsExp = formatTennisExp(m.tennis_start);
           const tsShort = fmtTennisStartShort(m.tennis_start);
           const tsLine = tsShort ? (tsExp + (tsShort ? ' · ' + tsShort + '~' : '')) : '';
-          return '<div class="dir-item">'
+          return '<div class="dir-item"' + (isOnline ? ' data-online="1"' : '') + '>'
             + '<div class="dir-item-main">'
-            +   '<div class="dir-item-name">' + esc(m.display_name)
+            +   '<div class="dir-item-name">'
+            +   (isOnline ? '<span class="adm-online-dot" aria-label="접속 중" title="지금 접속 중">🟢</span>' : '')
+            +   esc(m.display_name)
             +   (m.role === 'admin' ? ' <span class="adm-role-tag">관리자</span>' : '')
             +   (isMe ? ' <span class="dir-me-tag">나</span>' : '')
             +   '</div>'
@@ -8043,6 +8057,7 @@ function renderDirectoryModal() {
     + '<button type="button" class="auth-btn" style="min-height:40px;font-size:13px;background:var(--surface-2);color:var(--text);border:1px solid var(--border);margin-top:0" onclick="loadMemberDirectory()">🔄 새로고침</button>'
     + '</div>';
   body.innerHTML = html;
+  if (keepScroll) { try { body.scrollTop = prevScroll; } catch (e) {} }
 }
 
 /* ---------- 관리자: 회원 승인 · 관리 모달 ---------- */
