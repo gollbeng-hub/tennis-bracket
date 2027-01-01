@@ -1738,6 +1738,8 @@
     .auth-chip-btn.is-loading .tb-refresh-ico { animation: none; }
   }
   body.tb-member #matchDateEdit { display: none !important; }
+  /* 회원목록(실시간 접속 회원) 버튼은 관리자만 — 승인 회원·임시 대진수정 회원 화면에서는 숨김 */
+  body.tb-member #btnOpenDirectory { display: none !important; }
   .adm-role-tag {
     display: inline-block;
     font-size: 10.5px;
@@ -2006,11 +2008,11 @@
   </div>
 </div>
 
-<!-- ===== 회원목록(승인 회원 실명) Modal ===== -->
+<!-- ===== 접속 중인 회원 Modal (관리자 전용 · 실시간) ===== -->
 <div id="directoryModal" onclick="if (event.target === this) closeDirectoryModal()">
   <div class="adm-sheet">
     <div class="adm-head">
-      <h3>👥 회원목록</h3>
+      <h3>👥 접속 중인 회원</h3>
       <button type="button" class="adm-close" onclick="closeDirectoryModal()" aria-label="닫기">✕</button>
     </div>
     <div class="adm-body" id="directoryModalBody"></div>
@@ -2021,7 +2023,7 @@
   <div class="auth-bar" id="authBar" style="display:none">
     <div class="auth-bar-user" id="authBarUser"></div>
     <div class="auth-bar-actions">
-      <button type="button" class="auth-chip-btn" id="btnOpenDirectory" onclick="openDirectoryModal()">회원목록<span class="auth-chip-badge" id="directoryBadge" style="display:none">0</span></button>
+      <button type="button" class="auth-chip-btn" id="btnOpenDirectory" onclick="openDirectoryModal()">접속 회원<span class="auth-chip-badge" id="directoryBadge" style="display:none">0</span></button>
       <button type="button" class="auth-chip-btn admin" id="btnOpenAdmin" style="display:none" onclick="openAdminModal()">회원관리<span class="auth-chip-badge" id="pendingBadge" style="display:none">0</span></button>
       <button type="button" class="auth-chip-btn" id="btnRefreshData" onclick="manualRefreshState()" aria-label="최신 대진표로 새로고침"><span class="tb-refresh-ico" aria-hidden="true">🔄</span> <span id="btnRefreshLabel">새로고침</span></button>
       <button type="button" class="auth-chip-btn" onclick="handleLogout()">로그아웃</button>
@@ -6630,6 +6632,7 @@ function applyAuthUI() {
     document.body.classList.add('auth-locked');
     document.body.classList.remove('tb-member');
     document.body.classList.remove('tb-temp-editor');
+    stopOnlinePresence({ silent: true });   // 로그아웃·세션 만료 → 접속 presence 정리
     if (gate) gate.classList.remove('hidden');
     if (bar) bar.style.display = 'none';
     if (syncLine) syncLine.style.display = 'none';
@@ -6666,6 +6669,7 @@ function applyAuthUI() {
   renderBracket();
   const stPanel = document.getElementById('panel-standings');
   if (stPanel && stPanel.style.display !== 'none') renderStandings();
+  ensureOnlinePresence();   // 승인 회원으로 로그인되면 실시간 접속 presence 채널에 참여
   renderDirectoryUI();
   renderHero();   // 로그인·프로필 변경 시 내 이름·등급·승점·순위·전적·출석률·구력으로 히어로 카드 갱신
 }
@@ -6689,6 +6693,7 @@ function clearSessionState() {
   memberDirectory = [];
   directoryLoaded = false;
   directoryError = '';
+  stopOnlinePresence({ silent: true });   // 세션 정리 → presence 채널도 내린다
   document.body.classList.remove('tb-member');
   document.body.classList.remove('tb-temp-editor');
   if (typeof swapSel !== 'undefined') swapSel = null;
@@ -7607,20 +7612,266 @@ async function loadMemberDirectory(opts) {
   }
 }
 
-function renderDirectoryUI() {
-  if (!directoryBooted) return;
+/* ---------- 실시간 접속 회원 (Supabase Realtime Presence) ----------
+   승인 회원은 로그인해 있는 동안 모두 'online-members' 채널에 참여해 본인 이름·역할만 track 한다.
+   접속 중인 회원 목록은 관리자 화면(#btnOpenDirectory · #directoryModal · #directoryBadge)에서만 보여 준다.
+   일반 회원 화면에는 접속 데이터를 그리지 않는다. */
+const ONLINE_PRESENCE_CHANNEL = 'online-members';
+const ONLINE_PRESENCE_RETRY_MS = 4000;
+let onlineChannel = null;
+let onlinePresenceUserId = null;
+let onlinePresenceStatus = '';     // '' | 'joining' | 'joined' | 'error' | 'closed'
+let onlinePresenceTracked = false;
+let onlinePresenceRetryTimer = null;
+let onlinePresenceRetryCount = 0;
+
+function tbOnlineApproved() {
+  return !!(currentUser && currentUser.id && currentProfile && currentProfile.status === 'approved');
+}
+
+function clearOnlinePresenceRetry() {
+  if (onlinePresenceRetryTimer) { clearTimeout(onlinePresenceRetryTimer); onlinePresenceRetryTimer = null; }
+}
+
+function scheduleOnlinePresenceRetry() {
+  if (onlinePresenceRetryTimer) return;
+  if (!tbOnlineApproved()) return;
+  onlinePresenceRetryCount = Math.min(onlinePresenceRetryCount + 1, 5);
+  onlinePresenceRetryTimer = setTimeout(function () {
+    onlinePresenceRetryTimer = null;
+    if (!tbOnlineApproved()) return;
+    if (onlinePresenceStatus === 'joined' && onlineChannel) return;
+    stopOnlinePresence({ silent: true });
+    startOnlinePresence();
+  }, ONLINE_PRESENCE_RETRY_MS * onlinePresenceRetryCount);
+}
+
+function trackOnlinePresence() {
+  const ch = onlineChannel;
+  if (!ch || typeof ch.track !== 'function' || !tbOnlineApproved()) return;
+  const payload = {
+    name: normalizeNameKey(currentProfile.name || currentProfile.username || ''),
+    role: currentProfile.role === 'admin' ? 'admin' : 'member'
+  };
+  onlinePresenceTracked = true;
+  try {
+    const p = ch.track(payload);
+    if (p && typeof p.then === 'function') {
+      p.then(function (res) {
+        if (onlineChannel !== ch) return;
+        if (res !== 'ok') {
+          onlinePresenceTracked = false;
+          scheduleOnlinePresenceRetry();
+        }
+      }, function () {
+        if (onlineChannel !== ch) return;
+        onlinePresenceTracked = false;
+        scheduleOnlinePresenceRetry();
+      });
+    }
+  } catch (e) {
+    onlinePresenceTracked = false;
+    scheduleOnlinePresenceRetry();
+  }
+}
+
+function stopOnlinePresence(opts) {
+  clearOnlinePresenceRetry();
+  const ch = onlineChannel;
+  onlineChannel = null;
+  onlinePresenceUserId = null;
+  onlinePresenceStatus = '';
+  onlinePresenceTracked = false;
+  onlinePresenceRetryCount = 0;
+  if (ch) {
+    try {
+      if (typeof ch.untrack === 'function') {
+        const p = ch.untrack();
+        if (p && typeof p.catch === 'function') p.catch(function () {});
+      }
+    } catch (e) {}
+    try {
+      if (typeof supabaseClient !== 'undefined' && supabaseClient && typeof supabaseClient.removeChannel === 'function') {
+        const p2 = supabaseClient.removeChannel(ch);
+        if (p2 && typeof p2.catch === 'function') p2.catch(function () {});
+      }
+    } catch (e) {}
+  }
+  if (!(opts && opts.silent)) renderOnlinePresenceUI();
+}
+
+function startOnlinePresence() {
+  if (typeof supabaseClient === 'undefined' || !supabaseClient || typeof supabaseClient.channel !== 'function') return null;
+  if (!tbOnlineApproved()) return null;
+  const uid = String(currentUser.id);
+  if (onlineChannel && onlinePresenceUserId === uid && (onlinePresenceStatus === 'joined' || onlinePresenceStatus === 'joining')) return onlineChannel;
+  stopOnlinePresence({ silent: true });
+  clearOnlinePresenceRetry();
+  onlinePresenceUserId = uid;
+  onlinePresenceStatus = 'joining';
+  onlinePresenceTracked = false;
+  let ch = null;
+  try {
+    ch = supabaseClient.channel(ONLINE_PRESENCE_CHANNEL, { config: { presence: { key: uid } } });
+  } catch (e) {
+    ch = null;
+  }
+  if (!ch) {
+    onlinePresenceUserId = null;
+    onlinePresenceStatus = '';
+    scheduleOnlinePresenceRetry();
+    return null;
+  }
+  onlineChannel = ch;
+  const onPresenceEvent = function () { renderOnlinePresenceUI(); };
+  try {
+    if (typeof ch.on === 'function') {
+      ch.on('presence', { event: 'sync' }, onPresenceEvent)
+        .on('presence', { event: 'join' }, onPresenceEvent)
+        .on('presence', { event: 'leave' }, onPresenceEvent);
+    }
+    const pSub = ch.subscribe(function (status) {
+      if (onlineChannel !== ch) return;   // 이미 정리된 채널의 늦은 콜백은 무시
+      if (status === 'SUBSCRIBED') {
+        onlinePresenceStatus = 'joined';
+        onlinePresenceRetryCount = 0;
+        clearOnlinePresenceRetry();
+        trackOnlinePresence();
+        renderOnlinePresenceUI();
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        onlinePresenceStatus = 'error';
+        onlinePresenceTracked = false;
+        scheduleOnlinePresenceRetry();
+        renderOnlinePresenceUI();
+      } else if (status === 'CLOSED') {
+        onlinePresenceStatus = 'closed';
+        onlinePresenceTracked = false;
+      }
+    });
+    if (pSub && typeof pSub.catch === 'function') pSub.catch(function () {
+      if (onlineChannel !== ch) return;
+      onlinePresenceStatus = 'error';
+      scheduleOnlinePresenceRetry();
+    });
+  } catch (e) {
+    onlinePresenceStatus = 'error';
+    scheduleOnlinePresenceRetry();
+  }
+  return ch;
+}
+
+// 로그인 · 탭 복귀 · 온라인 복구 시 채널이 살아 있는지 확인하고, 끊겼으면 다시 구독한다
+function ensureOnlinePresence() {
+  if (typeof supabaseClient === 'undefined' || !supabaseClient || typeof supabaseClient.channel !== 'function') return;
+  if (!tbOnlineApproved()) return;
+  const uid = String(currentUser.id);
+  if (onlineChannel && onlinePresenceUserId === uid) {
+    if (onlinePresenceStatus === 'joined') {
+      if (!onlinePresenceTracked) trackOnlinePresence();
+      return;
+    }
+    if (onlinePresenceStatus === 'joining') return;
+  }
+  startOnlinePresence();
+}
+
+// 페이지를 떠날 때(뒤로가기 캐시 포함) 내 접속을 내린다 — 돌아오면 ensureOnlinePresence 가 다시 track 한다
+function untrackOnlinePresence() {
+  const ch = onlineChannel;
+  if (!ch || typeof ch.untrack !== 'function') return;
+  onlinePresenceTracked = false;   // 돌아오면 ensureOnlinePresence 가 다시 track 한다
+  try {
+    const p = ch.untrack();
+    if (p && typeof p.catch === 'function') p.catch(function () {});
+  } catch (e) {}
+}
+
+// 지금 접속 중인 회원 목록 — presence key(user_id) 기준으로 한 사람에 한 줄, 나 먼저 · 이름순
+function getOnlineMembers() {
+  const list = [];
+  const ch = onlineChannel;
+  if (!ch || typeof ch.presenceState !== 'function') return list;
+  let state = null;
+  try { state = ch.presenceState() || {}; } catch (e) { state = {}; }
+  const myId = (currentUser && currentUser.id) ? String(currentUser.id) : '';
+  Object.keys(state).forEach(function (key) {
+    const arr = Array.isArray(state[key]) ? state[key] : [];
+    let name = '';
+    let role = '';
+    for (let i = 0; i < arr.length; i++) {
+      const meta = arr[i] || {};
+      if (!name && meta.name) name = normalizeNameKey(meta.name);
+      if (meta.role === 'admin') role = 'admin';
+      else if (meta.role === 'member' && !role) role = 'member';
+    }
+    if (!name) return;
+    const dir = memberDirectory.find(function (m) { return normalizeNameKey(m.display_name) === name; }) || null;
+    if (dir) {
+      if (dir.role === 'admin') role = 'admin';
+      if (dir.display_name) name = dir.display_name;
+    }
+    list.push({
+      key: key,
+      name: name,
+      role: (role === 'admin') ? 'admin' : 'member',
+      joined_at: dir ? dir.joined_at : null,
+      tennis_start: dir ? dir.tennis_start : ''
+    });
+  });
+  list.sort(function (a, b) {
+    const am = (myId && String(a.key) === myId) ? 0 : 1;
+    const bm = (myId && String(b.key) === myId) ? 0 : 1;
+    if (am !== bm) return am - bm;
+    return String(a.name).localeCompare(String(b.name), 'ko');
+  });
+  return list;
+}
+
+// #btnOpenDirectory · #directoryBadge 는 관리자에게만 — 배지 숫자는 지금 접속 중인 회원 수
+function updateOnlineBadge() {
   const badge = document.getElementById('directoryBadge');
+  const btn = document.getElementById('btnOpenDirectory');
+  const admin = tbIsAdmin() && !!currentUser && !!currentProfile;
+  if (btn) btn.style.display = admin ? '' : 'none';
   if (badge) {
-    if (currentUser && currentProfile && directoryLoaded) {
-      badge.textContent = String(memberDirectory.length);
+    if (admin) {
+      badge.textContent = String(getOnlineMembers().length);
       badge.style.display = 'inline-block';
     } else {
+      badge.textContent = '0';
       badge.style.display = 'none';
     }
   }
+}
+
+// presence sync/join/leave 때마다 배지와 (열려 있으면) 모달을 즉시 다시 그린다
+function renderOnlinePresenceUI() {
+  if (!directoryBooted) return;
+  updateOnlineBadge();
+  const dm = document.getElementById('directoryModal');
+  if (!dm || !dm.classList.contains('open')) return;
+  if (!tbIsAdmin()) {
+    dm.classList.remove('open');
+    const b0 = document.getElementById('directoryModalBody');
+    if (b0) b0.innerHTML = '';
+    return;
+  }
+  renderDirectoryModal();
+}
+
+function renderDirectoryUI() {
+  if (!directoryBooted) return;
+  updateOnlineBadge();
   renderDirectoryChips();
   const dm = document.getElementById('directoryModal');
-  if (dm && dm.classList.contains('open')) renderDirectoryModal();
+  if (dm && dm.classList.contains('open')) {
+    if (tbIsAdmin()) renderDirectoryModal();
+    else {
+      dm.classList.remove('open');
+      const b0 = document.getElementById('directoryModalBody');
+      if (b0) b0.innerHTML = '';
+    }
+  }
 }
 
 function renderDirectoryChips() {
@@ -7761,7 +8012,9 @@ function applyAllDirectoryMembers() {
 }
 
 function openDirectoryModal() {
+  if (!tbIsAdmin()) return;          // 관리자 전용 — 승인 회원·임시 대진수정 회원은 열지 않는다
   if (!currentUser || !currentProfile) return;
+  ensureOnlinePresence();
   const m = document.getElementById('directoryModal');
   if (m) m.classList.add('open');
   renderDirectoryModal();
@@ -7773,49 +8026,49 @@ function closeDirectoryModal() {
   if (m) m.classList.remove('open');
 }
 
+// 모달 하단 '🔄 새로고침' — presence 채널을 다시 구독하고 목록·회원 정보를 새로 받는다
+function refreshOnlineMembers() {
+  if (!tbIsAdmin()) return;
+  if (onlineChannel) stopOnlinePresence({ silent: true });
+  startOnlinePresence();
+  renderOnlinePresenceUI();
+  loadMemberDirectory();
+}
+
 function renderDirectoryModal() {
   const body = document.getElementById('directoryModalBody');
   if (!body) return;
+  if (!tbIsAdmin()) { body.innerHTML = ''; return; }   // 관리자 전용
   if (!currentUser || !currentProfile) {
     body.innerHTML = '<div class="adm-empty">로그인 후 볼 수 있어요.</div>';
     return;
   }
-  const myName = normalizeNameKey(currentProfile.name || currentProfile.username);
-  let html = '';
-  if (directoryLoaded) {
-    html += '<div class="adm-sec">'
-      + '<div class="adm-sec-title"><span>승인된 회원</span><span>' + memberDirectory.length + '명</span></div>';
-    if (directoryError) {
-      html += '<div class="dir-pick-msg err" style="margin:0 0 8px">최신 목록을 다시 불러오지 못했어요. 새로고침을 눌러 주세요.</div>';
-    }
-    html += memberDirectory.length
-      ? memberDirectory.map(function (m) {
-          const isMe = normalizeNameKey(m.display_name) === myName;
-          const tsExp = formatTennisExp(m.tennis_start);
-          const tsShort = fmtTennisStartShort(m.tennis_start);
-          const tsLine = tsShort ? (tsExp + (tsShort ? ' · ' + tsShort + '~' : '')) : '';
-          return '<div class="dir-item">'
-            + '<div class="dir-item-main">'
-            +   '<div class="dir-item-name">' + esc(m.display_name)
-            +   (m.role === 'admin' ? ' <span class="adm-role-tag">관리자</span>' : '')
-            +   (isMe ? ' <span class="dir-me-tag">나</span>' : '')
-            +   '</div>'
-            +   (tsLine ? '<div class="dir-item-exp">🎾 ' + esc(tsLine) + '</div>' : '')
-            + '</div>'
-            + '<div class="dir-item-date">' + esc(fmtKstDate(m.joined_at)) + (m.joined_at ? ' 가입' : '') + '</div>'
-            + '</div>';
-        }).join('')
-      : '<div class="adm-empty">아직 승인된 회원이 없어요.</div>';
-    html += '</div>';
-  } else if (directoryError === 'missing') {
-    html += '<div class="adm-empty" style="text-align:left;line-height:1.6">회원목록을 쓰려면 Supabase SQL Editor에서 <b>supabase-member-directory-patch.sql</b> 을 한 번 실행한 뒤 아래 <b>🔄 새로고침</b>을 눌러 주세요.</div>';
-  } else if (directoryError) {
-    html += '<div class="adm-empty">회원목록을 불러오지 못했어요. ' + esc(directoryError) + '</div>';
-  } else {
-    html += '<div class="adm-empty">회원 목록을 불러오는 중…</div>';
-  }
+  const online = getOnlineMembers();
+  const myId = (currentUser && currentUser.id) ? String(currentUser.id) : '';
+  const myName = normalizeNameKey(currentProfile.name || currentProfile.username || '');
+  let html = '<div class="adm-sec">'
+    + '<div class="adm-sec-title"><span>접속 회원</span><span>' + online.length + '명</span></div>';
+  html += online.length
+    ? online.map(function (o) {
+        const isMe = (myId && String(o.key) === myId) || (myName && normalizeNameKey(o.name) === myName);
+        const tsExp = formatTennisExp(o.tennis_start);
+        const tsShort = fmtTennisStartShort(o.tennis_start);
+        const tsLine = tsShort ? (tsExp + (tsShort ? ' · ' + tsShort + '~' : '')) : '';
+        return '<div class="dir-item" data-online-key="' + esc(String(o.key)) + '">'
+          + '<div class="dir-item-main">'
+          +   '<div class="dir-item-name">' + esc(o.name)
+          +   (o.role === 'admin' ? ' <span class="adm-role-tag">관리자</span>' : '')
+          +   (isMe ? ' <span class="dir-me-tag">나</span>' : '')
+          +   '</div>'
+          +   (tsLine ? '<div class="dir-item-exp">🎾 ' + esc(tsLine) + '</div>' : '')
+          + '</div>'
+          + '<div class="dir-item-date">' + esc(fmtKstDate(o.joined_at)) + (o.joined_at ? ' 가입' : '') + '</div>'
+          + '</div>';
+      }).join('')
+    : '<div class="adm-empty">지금 접속 중인 회원이 없어요</div>';
+  html += '</div>';
   html += '<div class="adm-sec">'
-    + '<button type="button" class="auth-btn" style="min-height:40px;font-size:13px;background:var(--surface-2);color:var(--text);border:1px solid var(--border);margin-top:0" onclick="loadMemberDirectory()">🔄 새로고침</button>'
+    + '<button type="button" class="auth-btn" id="btnRefreshOnline" style="min-height:40px;font-size:13px;background:var(--surface-2);color:var(--text);border:1px solid var(--border);margin-top:0" onclick="refreshOnlineMembers()">🔄 새로고침</button>'
     + '</div>';
   body.innerHTML = html;
 }
@@ -8026,11 +8279,15 @@ async function deleteMember(userId) {
 // 탭으로 돌아오거나(visibilitychange) · 창에 포커스가 오거나(focus) · bfcache 에서 복원되면(pageshow)
 // 즉시 원격 bracket_state 를 다시 불러온다 (2초 쓰로틀은 tbAutoRefresh 안에서 처리)
 document.addEventListener('visibilitychange', function () {
-  if (!document.hidden) tbAutoRefresh('visibilitychange');
+  if (!document.hidden) { tbAutoRefresh('visibilitychange'); ensureOnlinePresence(); }
 });
-window.addEventListener('pageshow', function () { tbAutoRefresh('pageshow'); });
+window.addEventListener('pageshow', function () { tbAutoRefresh('pageshow'); ensureOnlinePresence(); });
 window.addEventListener('focus', function () { tbAutoRefresh('focus'); });
-document.addEventListener('online', function () { tbAutoRefresh('online'); });
+document.addEventListener('online', function () { tbAutoRefresh('online'); ensureOnlinePresence(); });
+window.addEventListener('online', function () { ensureOnlinePresence(); });   // 브라우저 online 이벤트는 window 에서 발생
+// 페이지를 떠날 때 접속 presence 내리기 (뒤로가기 캐시로 돌아오면 ensureOnlinePresence 가 다시 참여)
+window.addEventListener('pagehide', function () { untrackOnlinePresence(); });
+window.addEventListener('beforeunload', function () { untrackOnlinePresence(); });
 
 // 화면이 보이는 동안 15초마다 가볍게 원격 최신 상태를 확인한다 (입력·저장 중에는 건드리지 않음)
 setInterval(function () { tbAutoRefresh('poll'); }, TB_POLL_INTERVAL_MS);
