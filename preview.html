@@ -2016,6 +2016,8 @@ body.pv-shell {
   font-weight: 600;
   letter-spacing: -.02em;
   border-bottom: 1px solid #d9e2dc;
+  max-width: 480px;
+  margin: 0 auto;
 }
 #pvBanner.pv-hidden { display: none; }
 #pvBanner .pv-bi {
@@ -2024,7 +2026,8 @@ body.pv-shell {
   font-size: 11px; font-weight: 800; color: #5b6c63; line-height: 1;
 }
 #pvBanner .pv-bt {
-  flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  flex: 1; min-width: 0; white-space: normal; word-break: keep-all;
+  font-size: 11.5px; line-height: 1.32; letter-spacing: -.03em;
 }
 #pvBanner .pv-bclose {
   width: 44px; height: 44px; margin: -12px -4px -12px 0;
@@ -2060,6 +2063,7 @@ body.pv-shell .wrap {
   padding: 0 14px calc(92px + env(safe-area-inset-bottom));
 }
 body.pv-shell.pv-club:not(.auth-locked) .wrap { display: block; }
+body.pv-shell.pv-club #pvApp { display: none; }
 body.pv-shell #heroCard,
 body.pv-shell > .wrap > .auth-bar,
 body.pv-shell > .wrap > .sync-line { display: none !important; }
@@ -2379,12 +2383,12 @@ body.pv-shell .tb-toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px));
 </head>
 <body class="auth-locked">
 <!-- ===== 미리보기 셸 (preview.html) : ClubOp 스타일 4탭 + 기존 서브에이스 패널 재활용 ===== -->
+<div id="pvBanner" role="note">
+  <span class="pv-bi" aria-hidden="true">i</span>
+  <span class="pv-bt">미리보기(preview.html) · 기존 서브에이스와 같은 데이터 사용</span>
+  <button type="button" class="pv-bclose" onclick="pvCloseBanner()" aria-label="배너 닫기"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</div>
 <div id="pvApp">
-  <div id="pvBanner" role="note">
-    <span class="pv-bi" aria-hidden="true">i</span>
-    <span class="pv-bt">미리보기(preview.html) · 기존 서브에이스와 같은 데이터 사용</span>
-    <button type="button" class="pv-bclose" onclick="pvCloseBanner()" aria-label="배너 닫기"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-  </div>
   <main id="pvView"></main>
 </div>
 <nav id="pvTabbar" aria-label="하단 메뉴"></nav>
