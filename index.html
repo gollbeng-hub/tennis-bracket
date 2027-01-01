@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
 <title>서브에이스</title>
 <style>
   :root {
@@ -1943,8 +1943,422 @@
   .adm-btn.temp-revoke { background: var(--surface-2); color: var(--text-2); }
 
 </style>
+<style id="pvPreviewStyle">
+/* =====================================================================
+   서브에이스 v36 — ClubOp 스타일 밝은 라이트 + 딥그린 테마
+   · 기존 index.html 의 CSS 는 한 줄도 고치지 않고, 이 뒤쪽 스타일시트에서
+     변수(:root)와 컴포넌트 색만 덮어쓴다.
+   · 새 화면(홈 · 정모 · 내 경기 · 더보기)은 모두 .pv-* 로 이름을 분리해
+     기존 서브에이스 클래스(.card 제외)와 충돌하지 않는다.
+   ===================================================================== */
+:root {
+  color-scheme: light;
+  --bg: #f4f5f3;
+  --surface: #ffffff;
+  --surface-2: #eff2ef;
+  --border: #e6eae7;
+  --text: #171b18;
+  --text-2: #5b645e;
+  --text-3: #8b938d;
+  --court: #1b6e35;
+  --court-dark: #155a2b;
+  --ball: #dff0e4;
+  --ball-text: #1b6e35;
+  --male: #1d4ed8;
+  --male-bg: #e3ebfd;
+  --female: #be185d;
+  --female-bg: #fce7f0;
+  --lv1: #64748b;
+  --lv2: #0ea5e9;
+  --lv3: #10b981;
+  --lv4: #f59e0b;
+  --lv5: #ef4444;
+  --shadow: 0 1px 2px rgba(22, 34, 26, .03), 0 10px 22px rgba(22, 34, 26, .04);
+  --pv-green: #1b6e35;
+  --pv-green-d: #155a2b;
+  --pv-green-soft: #dff0e4;
+  --pv-green-tint: #eef6f0;
+  --pv-ink: #171b18;
+  --pv-ink2: #5b645e;
+  --pv-ink3: #8b938d;
+  --pv-line: #e6eae7;
+  --pv-line2: #eef1ef;
+  --pv-chip: #e9ece9;
+  --pv-chip-ink: #3a423d;
+}
+
+body.pv-shell {
+  background: #e9ece9;
+  color: var(--pv-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 4탭 셸 (4탭 본문 · 하단 탭바) ---------- */
+#pvApp {
+  position: relative;
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  background: var(--bg);
+}
+@media (min-width: 481px) {
+  #pvApp { box-shadow: 0 0 0 1px #e0e6e2, 0 24px 70px rgba(20, 30, 24, .09); }
+}
+#pvView {
+  padding: 0 16px calc(96px + env(safe-area-inset-bottom));
+}
+#pvTabbar {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 0;
+  width: min(100%, 480px); z-index: 50;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  background: rgba(251, 252, 251, .97);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid #e0e5e1;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+#pvTabbar button {
+  height: 58px; min-width: 44px; padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-family: inherit; font-size: 11px; font-weight: 700; letter-spacing: -.01em;
+  color: #7c857f; text-align: center; background: none; border: 0; cursor: pointer;
+}
+#pvTabbar button svg { width: 24px; height: 24px; }
+#pvTabbar button.on { color: var(--pv-green); }
+
+/* 기존 서브에이스 DOM(.wrap)은 새 탭 셸 안에서 '하위 화면'으로만 보여 준다 */
+body.pv-shell .wrap {
+  display: none;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) 14px calc(92px + env(safe-area-inset-bottom));
+}
+body.pv-shell.pv-club:not(.auth-locked) .wrap { display: block; }
+body.pv-shell.pv-club #pvApp { display: none; }
+body.pv-shell #heroCard,
+body.pv-shell > .wrap > .auth-bar,
+body.pv-shell > .wrap > .sync-line { display: none !important; }
+body.auth-locked #pvApp,
+body.auth-locked #pvTabbar { visibility: hidden; }
+
+/* 하위 화면(기존 대진표·설정·순위 패널) 상단 뒤로가기 헤더 */
+#pvSubhd {
+  position: sticky; top: 0; z-index: 30;
+  display: none; align-items: center; gap: 2px;
+  margin: 0 -14px 10px; padding: 4px 14px 4px 4px;
+  background: rgba(244, 245, 243, .94);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+#pvSubhd h2 {
+  margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.02em;
+  flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pv-back {
+  width: 44px; height: 44px; display: grid; place-items: center; flex: none;
+  border-radius: 50%; background: none; border: 0; color: #2c332e; cursor: pointer;
+}
+.pv-back:active { background: #e6eae7; }
+.pv-back svg { width: 24px; height: 24px; }
+
+/* ---------- 공용 헤더 · 섹션 ---------- */
+.pv-hd {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 16px 0 8px;
+}
+.pv-hd h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.03em; }
+.pv-clubbtn { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pv-logo {
+  width: 44px; height: 44px; border-radius: 13px; background: #fff;
+  border: 1px solid var(--pv-line); display: grid; place-items: center; flex: none;
+  box-shadow: 0 1px 2px rgba(22, 34, 26, .04);
+}
+.pv-logo svg { width: 28px; height: 28px; color: var(--pv-green); }
+.pv-club-name {
+  font-size: 22px; font-weight: 800; letter-spacing: -.03em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pv-sync-pill {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px;
+  border-radius: 15px; background: #fff; border: 1px solid var(--pv-line);
+  font-size: 12px; font-weight: 700; color: var(--pv-ink2); white-space: nowrap; flex: none;
+}
+.pv-sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; flex: none; }
+.pv-sync-pill.is-loading .pv-sync-dot { background: #f59e0b; }
+.pv-sync-pill.is-error .pv-sync-dot { background: #ef4444; }
+.pv-sync-pill.is-edit .pv-sync-dot { background: #0ea5e9; }
+
+.pv-sec {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 22px 2px 10px;
+}
+.pv-sec h3 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.025em; }
+.pv-sec-sub { font-size: 12px; color: var(--pv-ink3); font-weight: 600; }
+.pv-link {
+  background: none; border: 0; padding: 8px 2px; cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 700; color: var(--pv-green);
+}
+
+/* ---------- 버튼 · 칩 ---------- */
+.pv-btn {
+  min-height: 44px; padding: 0 15px; border-radius: 13px;
+  background: #e9ece9; color: #232a25; border: 0; cursor: pointer;
+  font-family: inherit; font-size: 14px; font-weight: 700; letter-spacing: -.01em;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+}
+.pv-btn:active { background: #dde2de; }
+.pv-btn.primary { background: var(--pv-green); color: #fff; }
+.pv-btn.primary:active { background: var(--pv-green-d); }
+.pv-btn.line { background: #fff; border: 1px solid var(--pv-line); }
+.pv-btn.sm { padding: 0 13px; font-size: 13px; border-radius: 12px; }
+.pv-btn.wide { width: 100%; }
+.pv-btn svg { width: 18px; height: 18px; flex: none; }
+.pv-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pv-quick .pv-btn { padding: 0 10px; font-size: 13.5px; }
+
+.pv-chip {
+  display: inline-flex; align-items: center; height: 26px; padding: 0 10px;
+  border-radius: 13px; font-size: 12.5px; font-weight: 700;
+  background: var(--pv-chip); color: var(--pv-chip-ink); white-space: nowrap; flex: none;
+}
+.pv-chip.green { background: var(--pv-green-soft); color: var(--pv-green); }
+.pv-chip.amber { background: #fbefd2; color: #7a5a12; }
+.pv-chip.red { background: #fbe7e9; color: #b02a37; }
+.pv-chip.outline { background: #fff; border: 1px solid var(--pv-line); }
+
+.pv-chiprow {
+  display: flex; gap: 8px; margin: 0 -16px 14px; padding: 2px 16px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.pv-chiprow::-webkit-scrollbar { display: none; }
+.pv-chipbtn {
+  height: 44px; padding: 0 18px; border-radius: 22px; flex: none;
+  background: #e8ebe8; color: #333b36; border: 0; cursor: pointer;
+  font-family: inherit; font-size: 14px; font-weight: 700; letter-spacing: -.01em;
+  display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+}
+.pv-chipbtn.on { background: var(--pv-green); color: #fff; }
+
+/* ---------- 홈 ---------- */
+.pv-profile { padding: 16px; }
+.pv-prof-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pv-prof-name-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.pv-prof-name { font-size: 22px; font-weight: 800; letter-spacing: -.03em; line-height: 1.2; overflow-wrap: anywhere; }
+.pv-prof-role {
+  font-size: 12px; font-weight: 700; color: var(--pv-green); background: var(--pv-green-soft);
+  border-radius: 12px; padding: 4px 9px; white-space: nowrap;
+}
+.pv-prof-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+
+.pv-meet-card { padding: 18px 16px 16px; }
+.pv-meet-top { display: flex; align-items: center; gap: 8px; }
+.pv-meet-date { font-size: 23px; font-weight: 800; letter-spacing: -.03em; flex: 1; min-width: 0; }
+.pv-meet-top .chev { color: #919a94; flex: none; display: grid; place-items: center; }
+.pv-meet-top .chev svg, .pv-row .chev svg, .pv-menu-row .chev svg { width: 20px; height: 20px; }
+.pv-meet-sub { font-size: 14px; color: var(--pv-ink2); margin-top: 4px; letter-spacing: -.01em; }
+.pv-hr { border-top: 1px solid var(--pv-line2); margin: 14px 0; }
+.pv-meet-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pv-meet-count { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pv-meet-count b { font-size: 17px; font-weight: 800; letter-spacing: -.02em; margin-right: 2px; }
+
+/* ---------- 목록 행 ---------- */
+.pv-list-card { padding: 0; overflow: hidden; }
+.pv-row {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 13px 14px; min-height: 56px; background: none; border: 0; cursor: pointer;
+  font-family: inherit; color: inherit; text-align: left;
+}
+.pv-row + .pv-row { border-top: 1px solid var(--pv-line2); }
+.pv-row:active { background: #f7f9f7; }
+.pv-row .grow { flex: 1; min-width: 0; }
+.pv-row .pv-rt { display: block; font-size: 15.5px; font-weight: 700; letter-spacing: -.02em; line-height: 1.35; }
+.pv-row .pv-rs { display: block; font-size: 12.5px; color: var(--pv-ink2); margin-top: 2px; }
+.pv-row .chev { color: #a8b0aa; flex: none; display: grid; place-items: center; }
+
+.pv-mrow {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 16px; min-height: 76px; text-align: left; cursor: pointer;
+  font-family: inherit; color: inherit;
+}
+.pv-mrow.is-current { border-color: #cfe3d5; }
+.pv-mrow .grow { flex: 1; min-width: 0; }
+.pv-mrow .pv-mt { display: block; font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
+.pv-mrow .pv-ms { display: block; font-size: 13px; color: var(--pv-ink2); margin-top: 3px; }
+
+.pv-empty { padding: 24px 18px; text-align: center; }
+.pv-empty b { display: block; font-size: 15.5px; font-weight: 800; letter-spacing: -.02em; }
+.pv-empty p { font-size: 13.5px; color: var(--pv-ink2); margin: 6px 0 0; line-height: 1.5; }
+
+/* ---------- 정모 상세(읽기 전용) ---------- */
+.pv-subhd {
+  position: sticky; top: 0; z-index: 30;
+  display: flex; align-items: center; gap: 2px;
+  margin: 0 -16px 8px; padding: 4px 16px 4px 4px;
+  background: rgba(244, 245, 243, .94);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.pv-subhd h2 {
+  margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.02em;
+  flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pv-dt-date { font-size: 25px; font-weight: 800; letter-spacing: -.035em; margin: 6px 2px 0; line-height: 1.25; }
+.pv-dt-meta { font-size: 13px; color: var(--pv-ink2); margin: 6px 2px 14px; letter-spacing: -.01em; }
+.pv-part-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 14px; }
+.pv-match-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center; gap: 8px; padding: 11px 14px; min-height: 50px;
+}
+.pv-match-row + .pv-match-row { border-top: 1px solid var(--pv-line2); }
+.pv-match-team { font-size: 13.5px; font-weight: 600; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-match-team.right { text-align: right; }
+.pv-match-team.win { color: var(--pv-green); font-weight: 800; }
+.pv-match-score { font-size: 15px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--pv-ink2); }
+.pv-match-score.win { color: var(--pv-green); }
+.pv-rank-row {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr) 32px 52px 34px 32px;
+  align-items: center; gap: 4px; padding: 9px 12px; font-size: 13px; min-height: 42px;
+}
+.pv-rank-row + .pv-rank-row { border-top: 1px solid var(--pv-line2); }
+.pv-rank-row.pv-rank-head { font-size: 11px; color: var(--pv-ink3); font-weight: 700; background: #fafbfa; min-height: 34px; }
+.pv-rank-row .rk { font-weight: 800; color: var(--pv-ink2); font-size: 12.5px; }
+.pv-rank-row .nm { font-weight: 700; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-rank-row .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--pv-ink2); }
+.pv-rank-row .pts { color: var(--pv-green); font-weight: 800; }
+
+/* ---------- 내 경기 (통계 · 파트너/상대) ---------- */
+.pv-stat-card { padding: 18px 16px 14px; }
+.pv-stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 16px; column-gap: 8px; }
+.pv-stat-cell .sl { font-size: 12.5px; color: var(--pv-ink2); letter-spacing: -.01em; }
+.pv-stat-cell .sv { font-size: 25px; font-weight: 800; letter-spacing: -.03em; margin-top: 3px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.pv-stat-cell .sv.small { font-size: 16px; letter-spacing: -.02em; padding-top: 5px; white-space: nowrap; }
+.pv-stat-foot { border-top: 1px solid var(--pv-line2); margin-top: 16px; padding-top: 12px; font-size: 13px; color: var(--pv-ink2); }
+
+.pv-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
+.pv-duo-card { min-width: 0; padding: 14px 12px 10px; margin-bottom: 0; }
+.pv-duo-card h4 { margin: 0 2px 8px; font-size: 13.5px; font-weight: 700; color: var(--pv-ink2); letter-spacing: -.01em; }
+.pv-duo-row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 6px 2px; font-size: 14.5px; }
+.pv-duo-row b { font-weight: 600; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pv-duo-row em { font-style: normal; font-size: 12.5px; color: var(--pv-ink2); white-space: nowrap; flex: none; }
+.pv-duo-empty { padding: 8px 2px 12px; font-size: 12.5px; color: var(--pv-ink3); line-height: 1.5; }
+
+.pv-my-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; min-height: 58px; }
+.pv-my-row + .pv-my-row { border-top: 1px solid var(--pv-line2); }
+.pv-my-row .grow { flex: 1; min-width: 0; }
+.pv-my-date { font-size: 12px; color: var(--pv-ink3); font-weight: 600; }
+.pv-my-teams { font-size: 14px; font-weight: 600; letter-spacing: -.015em; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-my-teams .vs { color: var(--pv-ink3); font-size: 12px; font-weight: 600; margin: 0 2px; }
+.pv-my-r { display: flex; align-items: center; gap: 8px; flex: none; }
+.pv-my-score { font-size: 16px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+/* ---------- 더보기 ---------- */
+.pv-club-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.pv-club-card .grow { flex: 1; min-width: 0; }
+.pv-club-card small { display: block; font-size: 12px; color: var(--pv-ink3); font-weight: 600; }
+.pv-club-card b { display: block; font-size: 17px; font-weight: 800; letter-spacing: -.02em; margin-top: 1px; }
+.pv-acct { text-align: right; min-width: 0; }
+.pv-acct b { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+.pv-acct small { font-size: 11.5px; }
+.pv-menu { margin-top: 12px; }
+.pv-menu-row {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 12px 14px; min-height: 68px; background: none; border: 0; cursor: pointer;
+  font-family: inherit; color: inherit; text-align: left;
+}
+.pv-menu-row + .pv-menu-row { border-top: 1px solid var(--pv-line2); }
+.pv-menu-row:active { background: #f7f9f7; }
+.pv-menu-ic { width: 42px; height: 42px; border-radius: 50%; background: #eef1ee; display: grid; place-items: center; flex: none; color: #3d4942; }
+.pv-menu-ic svg { width: 22px; height: 22px; }
+.pv-menu-row .grow { flex: 1; min-width: 0; }
+.pv-menu-row .mt { display: block; font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+.pv-menu-row .ms { display: block; font-size: 12.5px; color: var(--pv-ink2); margin-top: 1px; }
+.pv-menu-row .chev { color: #a8b0aa; flex: none; display: grid; place-items: center; }
+.pv-menu-row.is-danger .mt { color: #b02a37; }
+.pv-menu-row.is-danger .pv-menu-ic { background: #fbe7e9; color: #b02a37; }
+.pv-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: #e2384b; color: #fff; font-size: 11px; font-weight: 800;
+  vertical-align: 2px; margin-left: 4px;
+}
+.pv-foot { font-size: 12px; color: var(--pv-ink3); text-align: center; margin: 16px 4px 0; line-height: 1.5; }
+
+/* =====================================================================
+   기존 서브에이스 컴포넌트 — 밝은 테마에서 묻히던 색 보정
+   ===================================================================== */
+body.pv-shell .tabs { background: #e6e9e6; }
+body.pv-shell .tab { color: #66716a; }
+body.pv-shell .tab.active { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(20, 30, 24, .13); }
+body.pv-shell .court-box { background: #f3f6f3; }
+body.pv-shell .p-chip { background: #eef1ee; }
+body.pv-shell .score-in[data-set="1"] { background: var(--pv-green-soft); border-color: var(--pv-green); color: var(--pv-green-d); }
+body.pv-shell .grade-badge.grade-new { background: #eef1ee; color: #5b645e; border: 1px dashed #a8b0aa; }
+body.pv-shell .grade-dot.grade-new { background: #c7cec9; border: 1px dashed #8b938d; }
+
+body.pv-shell .c-add-btn { color: var(--pv-green); border-color: #b9d6c3; }
+body.pv-shell .c-badge.ok { background: #dff0e4; color: #155a2b; }
+body.pv-shell .c-badge.miss { background: #fbe7e9; color: #b02a37; border-color: #f0c4c8; }
+body.pv-shell .c-msg-err { background: #fbe7e9; border-color: #f0c4c8; color: #b02a37; }
+body.pv-shell .c-msg-warn { background: #fbefd2; border-color: #f0dba0; color: #7a5a12; }
+body.pv-shell .cb-warn-head,
+body.pv-shell .cb-warn-badge { color: #7a5a12; }
+body.pv-shell .cb-warn-badge { background: #fbefd2; border-color: #f0dba0; }
+body.pv-shell .p-chip.consec-bye { border-color: #f59e0b; background: #fbefd2; color: #7a5a12; }
+body.pv-shell .dup-alert.match { background: #fbe7e9; color: #b02a37; }
+body.pv-shell .dup-alert.pair { background: #fbefd2; color: #7a5a12; }
+
+body.pv-shell .pd-rank-chip { color: var(--pv-green); background: #eef6f0; }
+body.pv-shell .pd-attend-val { color: var(--pv-green); }
+body.pv-shell .pd-pair-rate.hot { background: #dff0e4; color: #155a2b; }
+body.pv-shell .pd-pair-rate.cold { background: #fbe7e9; color: #b02a37; }
+body.pv-shell .pd-res.win { background: #dff0e4; color: #155a2b; }
+body.pv-shell .pd-res.draw { background: #fbefd2; color: #7a5a12; }
+body.pv-shell .pd-res.loss { background: #fbe7e9; color: #b02a37; }
+body.pv-shell .pd-team.mine .pd-side { color: var(--pv-green); }
+body.pv-shell .pd-team.winner .pd-score { color: var(--pv-green); }
+body.pv-shell .pd-pts { color: var(--pv-green); }
+body.pv-shell .pd-sheet,
+body.pv-shell .sp-sheet,
+body.pv-shell .lp-sheet { background: #fbfcfb; }
+body.pv-shell .pd-backdrop,
+body.pv-shell .sp-backdrop { background: rgba(15, 24, 18, .4); }
+body.pv-shell .lp-backdrop { background: rgba(15, 24, 18, .5); }
+body.pv-shell #adminModal,
+body.pv-shell #directoryModal { background: rgba(15, 24, 18, .4); }
+body.pv-shell .sp-num.is-cur { color: var(--pv-green); background: #dff0e4; }
+
+body.pv-shell .auth-msg.err { background: #fbe7e9; color: #b02a37; }
+body.pv-shell .auth-msg.ok { background: #dff0e4; color: #155a2b; }
+body.pv-shell .adm-btn.danger { color: #b02a37; border-color: #f0c4c8; background: #fdf3f4; }
+body.pv-shell .adm-mini-msg.ok { color: #155a2b; }
+body.pv-shell .adm-mini-msg.err { color: #b02a37; }
+body.pv-shell .dir-pick-msg.ok { color: #155a2b; }
+body.pv-shell .dir-pick-msg.err { color: #b02a37; }
+
+body.pv-shell .cp-pill.is-saved { color: #155a2b; background: #dff0e4; }
+body.pv-shell .cp-pill.is-dirty { color: #7a5a12; background: #fbefd2; }
+body.pv-shell .lv-progress { color: #155a2b; background: #dff0e4; }
+body.pv-shell .lv-banner.is-done .lv-progress { color: #7a5a12; background: #fbefd2; }
+body.pv-shell .lv-btn.is-end { border-color: #e0b866; color: #7a5a12; }
+body.pv-shell .live-conf-badge { color: #155a2b; background: #dff0e4; border-color: #2f9a63; }
+body.pv-shell .live-next-prev { background: #f1f8f3; }
+body.pv-shell .live-next-title { color: #155a2b; }
+body.pv-shell .live-next-prev.is-final .live-next-title { color: #7a5a12; }
+body.pv-shell .lv-btn.is-prev { color: var(--pv-green); }
+body.pv-shell .lp-round-title { color: var(--pv-green); }
+body.pv-shell .lp-court-badge { background: #dff0e4; border-color: #9cccaa; color: #155a2b; }
+body.pv-shell .lp-score-btn[data-set="1"] { background: #dff0e4; border-color: var(--pv-green); color: var(--pv-green-d); }
+body.pv-shell .temp-editor-badge { background: #dff0e4; border-color: #9cccaa; color: #155a2b; }
+body.pv-shell .adm-temp-badge { color: #155a2b; background: #dff0e4; }
+body.pv-shell .tb-toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+
+</style>
 </head>
 <body class="auth-locked">
+<!-- ===== 4탭 셸 (v36) : ClubOp 스타일 4탭 + 기존 서브에이스 패널 재활용 ===== -->
+<div id="pvApp">
+  <main id="pvView"></main>
+</div>
+<nav id="pvTabbar" aria-label="하단 메뉴"></nav>
 <!-- ===== Auth Gate ===== -->
 <div id="authGate">
   <div class="auth-card">
@@ -2028,6 +2442,7 @@
 </div>
 
 <div class="wrap">
+  <div id="pvSubhd"></div>
   <div class="auth-bar" id="authBar" style="display:none">
     <div class="auth-bar-user" id="authBarUser"></div>
     <div class="auth-bar-actions">
@@ -8285,6 +8700,841 @@ setInterval(function () { tbAutoRefresh('poll'); }, TB_POLL_INTERVAL_MS);
 syncTennisStartMonthLimit();
 directoryBooted = true;
 initAuth();
+</script>
+<script id="pvPreviewScript">
+/* =====================================================================
+   서브에이스 4탭 셸 모듈 — 기존 서브에이스 코드는 그대로 두고
+   그 위에 ClubOp 스타일 4탭(홈 · 정모 · 내 경기 · 더보기) 셸을 얹는다.
+   · 데이터는 전부 기존 상태(cfg · players · bracket · history ·
+     memberDirectory · currentProfile)에서만 계산한다 (새 DB 테이블 0개).
+   · 기존 패널(#panel-setup/#panel-bracket/#panel-standings)과 모달
+     (#adminModal/#directoryModal)은 원래 DOM·핸들러를 그대로 재활용한다.
+   ===================================================================== */
+var PV = {
+  tab: 'home',            // 'home' | 'meetups' | 'stats' | 'more'
+  view: 'tab',            // 'tab' = 새 4탭 화면 · 'club' = 기존 서브에이스 패널(하위 화면)
+  clubPanel: 'bracket',   // 'setup' | 'bracket' | 'standings'
+  detailDate: null,       // 정모 탭 > 과거 회차 상세로 보고 있는 날짜
+  detailIdx: -1,
+  meetYear: 'all',        // 'all' | 'y:2026' ...
+  statsFilter: 'all',     // 'all' | 'y:2026' ... | 'recent10'
+  statsAll: false,        // 최근 내 경기 전체 펼치기
+  _rendering: false
+};
+
+/* ---------- 인라인 SVG 아이콘 (24px · currentColor) ---------- */
+function pvSvg(inner, extra) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (extra || '') + '>' + inner + '</svg>';
+}
+var PV_IC = {
+  home: pvSvg('<path d="M3.5 10.8 12 3.5l8.5 7.3"/><path d="M5.5 9.6V20h13V9.6"/><path d="M10 20v-5.5h4V20"/>'),
+  cal: pvSvg('<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+  ball: pvSvg('<circle cx="12" cy="12" r="8.8"/><path d="M5.1 5.9c2.9 1.9 4.4 4.4 4.4 6.1s-1.5 4.2-4.4 6.1"/><path d="M18.9 5.9c-2.9 1.9-4.4 4.4-4.4 6.1s1.5 4.2 4.4 6.1"/>'),
+  more: pvSvg('<circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/>'),
+  logo: pvSvg('<circle cx="12" cy="12" r="9.2"/><path d="M5.6 5.7c3 2 4.6 4.4 4.6 6.3s-1.6 4.3-4.6 6.3"/><path d="M18.4 5.7c-3 2-4.6 4.4-4.6 6.3s1.6 4.3 4.6 6.3"/>'),
+  chevR: pvSvg('<path d="m9 5 7 7-7 7"/>'),
+  chevL: pvSvg('<path d="m15 5-7 7 7 7"/>'),
+  bars: pvSvg('<path d="M4 20h16"/><path d="M7 20v-7"/><path d="M12 20V6"/><path d="M17 20V10"/>'),
+  users: pvSvg('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.2 2.7-5.4 6-5.4s6 2.2 6 5.4"/><path d="M16 5.2a3 3 0 0 1 0 5.8"/><path d="M18 14.8c2 .7 3.4 2.5 3.4 5.2"/>'),
+  shield: pvSvg('<path d="M12 3.2 19 6v5.4c0 4.2-2.9 7.6-7 9.4-4.1-1.8-7-5.2-7-9.4V6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/>'),
+  refresh: pvSvg('<path d="M20 11a8 8 0 0 0-14.9-3"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.9 3"/><path d="M20 20v-5h-5"/>'),
+  logout: pvSvg('<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="m15 8 4 4-4 4"/><path d="M19 12H9"/>'),
+  close: pvSvg('<path d="M6 6l12 12M18 6 6 18"/>')
+};
+
+/* ---------- 공통 작은 도구 ---------- */
+function pvEsc(v) { return esc(v == null ? '' : v); }
+
+function pvIsLoggedIn() {
+  return !!(tbAuthStateReady && currentUser && currentProfile);
+}
+
+function pvPad2(n) { return (n < 10 ? '0' : '') + n; }
+
+function pvRoleLabel() {
+  if (!currentProfile) return '';
+  if (currentProfile.role === 'admin') return '관리자';
+  try { if (typeof tbIsTempEditor === 'function' && tbIsTempEditor()) return '대진수정 권한'; } catch (e) {}
+  return '회원';
+}
+
+function pvKoDateLong(ymd) {   // 1월 3일 일요일
+  var d = parseYmd(ymd);
+  if (!d) return String(ymd || '');
+  return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WD_KO[d.getDay()] + '요일';
+}
+function pvKoDateShort(ymd) {  // 1/3(일)
+  var d = parseYmd(ymd);
+  if (!d) return String(ymd || '');
+  return (d.getMonth() + 1) + '/' + d.getDate() + '(' + WD_KO[d.getDay()] + ')';
+}
+function pvKoDateFull(ymd) {   // 2027년 1월 3일 (일)
+  var d = parseYmd(ymd);
+  if (!d) return String(ymd || '');
+  return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + WD_KO[d.getDay()] + ')';
+}
+function pvDateWithYear(ymd) { // 2026.12.27(일)
+  var d = parseYmd(ymd);
+  if (!d) return String(ymd || '');
+  return d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate() + '(' + WD_KO[d.getDay()] + ')';
+}
+
+/* ---------- 동기화 배지 (HH:MM 갱신) ---------- */
+function pvSyncInfo() {
+  var dot = document.getElementById('syncDot');
+  var txt = document.getElementById('syncText');
+  var cls = (dot && dot.className) ? String(dot.className) : '';
+  var kind = 'ok';
+  if (cls.indexOf('error') >= 0) kind = 'error';
+  else if (cls.indexOf('loading') >= 0 || cls.indexOf('saving') >= 0) kind = 'loading';
+  else if (cls.indexOf('edit') >= 0) kind = 'edit';
+  var raw = (txt && txt.textContent) ? String(txt.textContent).trim() : '';
+  var shown = raw;
+  if (kind === 'loading') shown = '동기화 중…';
+  else if (kind === 'error') shown = '연결 확인 필요';
+  if (!shown || !/[0-9]|[가-힣]/.test(shown)) {
+    var d = new Date();
+    shown = pvPad2(d.getHours()) + ':' + pvPad2(d.getMinutes()) + ' 갱신';
+  }
+  return { kind: kind, text: shown, full: raw };
+}
+function pvSyncPillHtml() {
+  var s = pvSyncInfo();
+  var cls = 'pv-sync-pill' + (s.kind === 'ok' ? '' : ' is-' + s.kind);
+  return '<span class="' + cls + '"' + (s.full ? ' title="' + pvEsc(s.full) + '"' : '') + '><span class="pv-sync-dot"></span>' + pvEsc(s.text) + '</span>';
+}
+
+/* ---------- 내 이름 · 기록 정규화 ---------- */
+// tb_history_v1 의 선수 이름은 normalizeNameKey 로 비교한다.
+function pvMyName() {
+  if (!currentProfile) return '';
+  var hist = Array.isArray(history) ? history : [];
+  var nm = normalizeNameKey(currentProfile.name);
+  var un = normalizeNameKey(currentProfile.username);
+  var seen = {};
+  hist.forEach(function (h) {
+    if (!h || !Array.isArray(h.matches)) return;
+    h.matches.forEach(function (m) {
+      if (!m) return;
+      ['teamA', 'teamB'].forEach(function (side) {
+        (Array.isArray(m[side]) ? m[side] : []).forEach(function (p) {
+          var n = normalizeNameKey(p && (typeof p === 'string' ? p : p.name));
+          if (n) seen[n] = true;
+        });
+      });
+    });
+  });
+  if (nm && seen[nm]) return nm;
+  if (un && seen[un]) return un;
+  return nm || un;
+}
+
+function pvHistoryEntries(hist) {
+  return (Array.isArray(hist) ? hist : [])
+    .filter(function (h) { return h && typeof h === 'object'; })
+    .slice()
+    .sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+}
+
+function pvYears() {
+  var set = {}, out = [];
+  function add(ymd) {
+    var y = String(ymd || '').slice(0, 4);
+    if (/^\d{4}$/.test(y) && !set[y]) { set[y] = true; out.push(y); }
+  }
+  pvHistoryEntries(history).forEach(function (h) { add(h.date); });
+  add(currentMatchDate());
+  out.sort(function (a, b) { return b.localeCompare(a); });
+  return out;
+}
+
+function pvPlayerName(p) {
+  return normalizeNameKey(p && (typeof p === 'string' ? p : p.name));
+}
+
+// 저장된 하루 기록(tb_history_v1 항목)의 요약 — 집계에 들어가는 경기만 센다 (0:0·5:5 외 동점 제외)
+function pvEntrySummary(h) {
+  var out = {
+    date: (h && h.date) ? String(h.date) : '',
+    counted: 0, skipped: 0,
+    participants: [], participantCount: 0,
+    hasCourt: false, courts: [], courtCount: 0
+  };
+  var seen = {};
+  var courtSeen = {};
+  var matches = (h && Array.isArray(h.matches)) ? h.matches : [];
+  matches.forEach(function (m) {
+    if (!m) return;
+    if (m.court != null && m.court !== '' && !isNaN(Number(m.court))) {
+      out.hasCourt = true;
+      if (!courtSeen[Number(m.court)]) { courtSeen[Number(m.court)] = true; out.courts.push(Number(m.court)); }
+    }
+    var a = tbScoreNum(m.sA), b = tbScoreNum(m.sB);
+    if (!isNaN(a) && !isNaN(b)) {
+      if (isNoCountTie(a, b)) out.skipped++;
+      else out.counted++;
+    }
+    ['teamA', 'teamB'].forEach(function (side) {
+      (Array.isArray(m[side]) ? m[side] : []).forEach(function (p) {
+        var nm = pvPlayerName(p);
+        if (!nm || seen[nm]) return;
+        seen[nm] = true;
+        out.participants.push({ name: nm, gender: (p && p.gender === 'F') ? 'F' : 'M' });
+      });
+    });
+  });
+  out.participantCount = out.participants.length;
+  out.courtCount = out.courts.length;
+  return out;
+}
+
+// 상세 화면용 — 집계되는 경기만 점수와 함께 나열
+function pvEntryMatchRows(h) {
+  var rows = [];
+  var skipped = 0;
+  var matches = (h && Array.isArray(h.matches)) ? h.matches : [];
+  matches.forEach(function (m) {
+    if (!m) return;
+    var a = tbScoreNum(m.sA), b = tbScoreNum(m.sB);
+    if (isNaN(a) || isNaN(b)) return;
+    if (isNoCountTie(a, b)) { skipped++; return; }
+    var ta = (Array.isArray(m.teamA) ? m.teamA : []).map(function (p) { return pvPlayerName(p); }).filter(Boolean);
+    var tb = (Array.isArray(m.teamB) ? m.teamB : []).map(function (p) { return pvPlayerName(p); }).filter(Boolean);
+    rows.push({ teamA: ta, teamB: tb, sA: a, sB: b });
+  });
+  return { rows: rows, skipped: skipped };
+}
+
+/* ---------- 이번 정모 상태 ---------- */
+function pvCurrentStatusHome() {
+  var live = false;
+  try { live = !!(typeof tbLiveActive === 'function' && tbLiveActive()); } catch (e) {}
+  if (live) return { label: '진행 중', cls: 'green' };
+  var revealed = true;
+  try { revealed = isBracketRevealed(); } catch (e) {}
+  if (revealed) return { label: '공개됨', cls: 'green' };
+  return { label: '대진 공개 전', cls: 'amber' };
+}
+function pvCurrentStatusMeet() {
+  var s = pvCurrentStatusHome();
+  if (s.label === '대진 공개 전') return { label: '준비 중', cls: '' };
+  return s;
+}
+function pvAttendeeCounts() {
+  var list = Array.isArray(players) ? players : [];
+  var m = 0, f = 0;
+  list.forEach(function (p) { if (p && p.gender === 'F') f++; else if (p) m++; });
+  var total = m + f;
+  if (!total && cfg && cfg.players) total = Number(cfg.players) || 0;
+  return { total: total, male: m, female: f };
+}
+
+/* ---------- 탭바 · 하위 헤더 ---------- */
+function pvRenderTabbar() {
+  var el = document.getElementById('pvTabbar');
+  if (!el) return;
+  var items = [
+    ['home', '홈', PV_IC.home],
+    ['meetups', '정모', PV_IC.cal],
+    ['stats', '내 경기', PV_IC.ball],
+    ['more', '더보기', PV_IC.more]
+  ];
+  el.innerHTML = items.map(function (it) {
+    var on = PV.tab === it[0];
+    return '<button type="button"' + (on ? ' class="on" aria-current="page"' : '') + ' onclick="pvShowTab(\'' + it[0] + '\')" aria-label="' + it[1] + '">' + it[2] + '<span>' + it[1] + '</span></button>';
+  }).join('');
+}
+
+function pvRenderSubhd() {
+  var el = document.getElementById('pvSubhd');
+  if (!el) return;
+  if (PV.view !== 'club' || !pvIsLoggedIn()) {
+    el.style.display = 'none';
+    el.innerHTML = '';
+    return;
+  }
+  var titles = { setup: '설정 · 인원', bracket: '대진표', standings: '순위 · 경기수' };
+  var title = titles[PV.clubPanel] || '대진표';
+  el.style.display = 'flex';
+  el.innerHTML = '<button type="button" class="pv-back" onclick="pvBackFromClub()" aria-label="뒤로">' + PV_IC.chevL + '</button><h2>' + title + '</h2>';
+}
+
+/* ---------- 홈 탭 ---------- */
+function pvHomeHtml() {
+  var dispName = tbHeroDisplayName() || normalizeNameKey(currentProfile && currentProfile.name);
+  var rows = computeTotalStandings(history);
+  var matchName = tbHeroMatchName(rows);
+  var rec = null;
+  for (var i = 0; i < rows.length; i++) {
+    if (normalizeNameKey(rows[i] && rows[i].name) === matchName) { rec = rows[i]; break; }
+  }
+  var recName = rec ? rec.name : matchName;
+  var hasRec = !!(rec && rec.games > 0);
+  var gradeKey = hasRec ? gradeKeyOf(recName) : 'NEW';
+
+  // 본인 프로필 요약 — 등급 배지는 본인 것 하나만 (회원 화면의 타인 등급 비공개 규칙 그대로)
+  var chips = [];
+  if (hasRec) {
+    chips.push('<span class="pv-chip green">승점 ' + pvEsc(rec.pts) + '점</span>');
+    chips.push('<span class="pv-chip">순위 ' + (rows.indexOf(rec) + 1) + '위</span>');
+    chips.push('<span class="pv-chip">' + rec.w + '승 ' + rec.d + '무 ' + rec.l + '패</span>');
+  } else {
+    chips.push('<span class="pv-chip green">승점 0점</span>');
+    chips.push('<span class="pv-chip">경기 기록 없음</span>');
+  }
+  var att = calcAttendanceStats(recName, history);
+  if (att && att.hasRate && (hasRec || att.attendedDays > 0)) chips.push('<span class="pv-chip">출석률 ' + pvEsc(att.rateText) + '</span>');
+  var tsVal = tbHeroTennisStart();
+  var expTxt = tsVal ? formatTennisExp(tsVal) : '';
+  if (expTxt) chips.push('<span class="pv-chip">' + pvEsc(expTxt) + '</span>');
+
+  var html = '';
+  html += '<div class="pv-hd">' +
+    '<div class="pv-clubbtn"><span class="pv-logo">' + PV_IC.logo + '</span><span class="pv-club-name">서브에이스</span></div>' +
+    pvSyncPillHtml() +
+    '</div>';
+
+  html += '<div class="card pv-profile">' +
+    '<div class="pv-prof-top"><div class="pv-prof-name-line"><span class="pv-prof-name" id="pvMyName">' + pvEsc(dispName || '회원') + '</span>' + gradeBadgeHtml(gradeKey, 'lg') + '</div>' +
+    '<span class="pv-prof-role">' + pvEsc(pvRoleLabel()) + '</span></div>' +
+    '<div class="pv-prof-chips">' + chips.join('') + '</div>' +
+    '</div>';
+
+  // 이번 정모 카드
+  var ymd = currentMatchDate();
+  var cnt = pvAttendeeCounts();
+  var st = pvCurrentStatusHome();
+  html += '<div class="pv-sec"><h3>이번 정모</h3></div>' +
+    '<div class="card pv-meet-card">' +
+    '<div class="pv-meet-top"><span class="pv-meet-date">' + pvEsc(pvKoDateLong(ymd)) + '</span><span class="chev">' + PV_IC.chevR + '</span></div>' +
+    '<div class="pv-meet-sub">' + pvEsc(st.label) + ' · ' + cfg.courts + '코트 · ' + cfg.rounds + '라운드</div>' +
+    '<div class="pv-hr"></div>' +
+    '<div class="pv-meet-foot">' +
+    '<div class="pv-meet-count"><b>참석 ' + cnt.total + '명</b><span class="pv-chip green">남 ' + cnt.male + '</span><span class="pv-chip green">여 ' + cnt.female + '</span></div>' +
+    '<button type="button" class="pv-btn primary" onclick="pvOpenClub(\'bracket\')">대진표 보기</button>' +
+    '</div></div>';
+
+  if (tbIsAdmin()) {
+    html += '<div class="pv-sec"><h3>관리자 빠른 실행</h3></div>' +
+      '<div class="pv-quick">' +
+      '<button type="button" class="pv-btn line" onclick="pvOpenClub(\'setup\')">' + PV_IC.cal + ' 설정·인원</button>' +
+      '<button type="button" class="pv-btn line" onclick="openAdminModal()">' + PV_IC.users + ' 회원관리</button>' +
+      '</div>';
+  }
+
+  // 최근 기록 요약 (tb_history_v1 최근 3회차)
+  var entries = pvHistoryEntries(history);
+  html += '<div class="pv-sec"><h3>최근 기록</h3><button type="button" class="pv-link" onclick="pvShowTab(\'meetups\')">전체 보기</button></div>';
+  if (entries.length) {
+    html += '<div class="card pv-list-card">' + entries.slice(0, 3).map(function (h, idx) {
+      var s = pvEntrySummary(h);
+      var sub = '참가 ' + s.participantCount + '명' + (s.counted ? '' : ' · 집계된 경기 없음') + (s.skipped ? ' · 미집계 ' + s.skipped + '경기' : '');
+      return '<button type="button" class="pv-row" onclick="pvOpenDetail(' + idx + ')"><span class="grow"><span class="pv-rt">' + pvEsc(pvKoDateShort(h.date)) + ' · 경기 ' + s.counted + '</span><span class="pv-rs">' + pvEsc(sub) + '</span></span><span class="chev">' + PV_IC.chevR + '</span></button>';
+    }).join('') + '</div>';
+  } else {
+    html += '<div class="card pv-empty"><b>아직 저장된 기록이 없어요</b><p>정모가 끝나고 누적 저장되면 최근 기록이 여기에 쌓입니다.</p></div>';
+  }
+  return html;
+}
+
+/* ---------- 정모 탭 ---------- */
+function pvMeetupsHtml() {
+  var ymd = currentMatchDate();
+  var years = pvYears();
+  var st = pvCurrentStatusMeet();
+  var cnt = pvAttendeeCounts();
+
+  var chips = '<button type="button" class="pv-chipbtn' + (PV.meetYear === 'all' ? ' on' : '') + '" onclick="pvSetMeetYear(\'all\')">전체</button>';
+  years.forEach(function (y) {
+    var v = 'y:' + y;
+    chips += '<button type="button" class="pv-chipbtn' + (PV.meetYear === v ? ' on' : '') + '" onclick="pvSetMeetYear(\'' + v + '\')">' + y + '년</button>';
+  });
+
+  var html = '<div class="pv-hd"><h1>정모</h1>' + pvSyncPillHtml() + '</div>' +
+    '<div class="pv-chiprow">' + chips + '</div>';
+
+  // 맨 위 — 이번 정모(현재 대진)
+  html += '<button type="button" class="card pv-mrow is-current" onclick="pvOpenClub(\'bracket\')">' +
+    '<span class="grow"><span class="pv-mt">' + pvEsc(pvKoDateShort(ymd)) + ' · 이번 정모</span>' +
+    '<span class="pv-ms">코트 ' + cfg.courts + ' · ' + cnt.total + '명 · ' + cfg.rounds + '라운드</span></span>' +
+    '<span class="pv-chip ' + st.cls + '">' + pvEsc(st.label) + '</span></button>';
+
+  // 아래 — tb_history_v1 과거 회차 목록 (날짜 내림차순)
+  var entries = pvHistoryEntries(history);
+  var yearSel = (PV.meetYear && PV.meetYear.indexOf('y:') === 0) ? PV.meetYear.slice(2) : '';
+  var list = [];
+  entries.forEach(function (h, idx) {
+    if (yearSel && String(h.date || '').slice(0, 4) !== yearSel) return;
+    list.push({ h: h, idx: idx });
+  });
+
+  if (!list.length) {
+    html += '<div class="card pv-empty"><b>' + (yearSel ? yearSel + '년 정모 기록이 없어요' : '아직 저장된 정모 기록이 없어요') + '</b><p>정모가 끝나고 ‘누적 저장’하면 회차별 기록이 여기에 쌓입니다.</p></div>';
+  } else {
+    html += list.map(function (it) {
+      var s = pvEntrySummary(it.h);
+      var sub = (s.hasCourt ? '코트 ' + s.courtCount + ' · ' : '') + '경기 ' + s.counted + ' · 참가 ' + s.participantCount + '명';
+      return '<button type="button" class="card pv-mrow" onclick="pvOpenDetail(' + it.idx + ')">' +
+        '<span class="grow"><span class="pv-mt">' + pvEsc(pvKoDateShort(it.h.date)) + '</span>' +
+        '<span class="pv-ms">' + pvEsc(sub) + '</span></span>' +
+        '<span class="pv-chip">종료</span></button>';
+    }).join('');
+  }
+  return html;
+}
+
+function pvDetailEntry() {
+  var entries = pvHistoryEntries(history);
+  if (PV.detailIdx >= 0 && entries[PV.detailIdx] && String(entries[PV.detailIdx].date || '') === String(PV.detailDate == null ? '' : PV.detailDate)) {
+    return entries[PV.detailIdx];
+  }
+  for (var i = 0; i < entries.length; i++) {
+    if (String(entries[i].date || '') === String(PV.detailDate == null ? '' : PV.detailDate)) return entries[i];
+  }
+  return null;
+}
+
+function pvDetailHtml() {
+  var h = pvDetailEntry();
+  var html = '<div class="pv-subhd"><button type="button" class="pv-back" onclick="pvCloseDetail()" aria-label="뒤로">' + PV_IC.chevL + '</button><h2>' + pvEsc(h ? pvKoDateShort(h.date) + ' 정모' : '정모 기록') + '</h2></div>';
+  if (!h) {
+    return html + '<div class="card pv-empty"><b>기록을 찾을 수 없어요</b><p>새로고침 후 다시 열어 주세요.</p></div>';
+  }
+  var s = pvEntrySummary(h);
+  var meta = '경기 ' + s.counted + ' · 참가 ' + s.participantCount + '명' + (s.hasCourt ? ' · 코트 ' + s.courtCount : '') + ' · 읽기 전용';
+  html += '<div class="pv-dt-date">' + pvEsc(pvKoDateFull(h.date)) + '</div>' +
+    '<div class="pv-dt-meta">' + pvEsc(meta) + '</div>';
+
+  // 참가자
+  html += '<div class="pv-sec"><h3>참가자</h3><span class="pv-sec-sub">' + s.participantCount + '명</span></div>';
+  if (s.participants.length) {
+    html += '<div class="card pv-part-chips">' + s.participants.map(function (p) {
+      return '<span class="pv-chip outline"><span class="g-dot ' + p.gender + '">' + (p.gender === 'F' ? '여' : '남') + '</span> ' + pvEsc(p.name) + '</span>';
+    }).join('') + '</div>';
+  } else {
+    html += '<div class="card pv-empty"><p>기록된 참가자가 없어요.</p></div>';
+  }
+
+  // 이날 순위 (저장된 기록만으로 계산 — 등급 배지는 표시하지 않는다)
+  var rows = computeTotalStandings([h]);
+  if (rows.length) {
+    html += '<div class="pv-sec"><h3>이날 순위</h3><span class="pv-sec-sub">승 +3 · 무(5:5) +1 · 패 0</span></div>' +
+      '<div class="card pv-list-card">' +
+      '<div class="pv-rank-row pv-rank-head"><span>#</span><span>선수</span><span class="num">경기</span><span class="num">승·무·패</span><span class="num">득실</span><span class="num">승점</span></div>' +
+      rows.map(function (r, i) {
+        return '<div class="pv-rank-row"><span class="rk">' + (i + 1) + '</span><span class="nm">' + pvEsc(r.name) + '</span>' +
+          '<span class="num">' + r.games + '</span><span class="num">' + r.w + '-' + r.d + '-' + r.l + '</span>' +
+          '<span class="num">' + (r.diff > 0 ? '+' + r.diff : r.diff) + '</span><span class="num pts">' + r.pts + '</span></div>';
+      }).join('') + '</div>';
+  }
+
+  // 경기 결과
+  var mr = pvEntryMatchRows(h);
+  html += '<div class="pv-sec"><h3>경기 결과</h3><span class="pv-sec-sub">' + mr.rows.length + '경기' + (mr.skipped ? ' · 미집계 ' + mr.skipped + '경기' : '') + '</span></div>';
+  if (mr.rows.length) {
+    html += '<div class="card pv-list-card">' + mr.rows.map(function (m) {
+      var aWin = m.sA > m.sB, bWin = m.sB > m.sA;
+      return '<div class="pv-match-row">' +
+        '<span class="pv-match-team left' + (aWin ? ' win' : '') + '">' + pvEsc(m.teamA.join('·')) + '</span>' +
+        '<span class="pv-match-score' + (aWin || bWin ? ' win' : '') + '">' + m.sA + ' : ' + m.sB + '</span>' +
+        '<span class="pv-match-team right' + (bWin ? ' win' : '') + '">' + pvEsc(m.teamB.join('·')) + '</span></div>';
+    }).join('') + '</div>';
+    if (mr.skipped) html += '<p class="pv-foot" style="text-align:left;margin:8px 4px 0">5:5 외 동점(' + mr.skipped + '경기)은 승·무·패와 승점에 넣지 않아요.</p>';
+  } else {
+    html += '<div class="card pv-empty"><p>저장된 경기 결과가 없어요.</p></div>';
+  }
+  return html;
+}
+
+/* ---------- 내 경기 탭 — 파트너 · 상대 승률 집계 ---------- */
+function pvComputeMyStats(scopedHist, myName) {
+  var meKey = normalizeNameKey(myName);
+  var out = { games: 0, w: 0, d: 0, l: 0, gw: 0, partners: [], opponents: [], matches: [] };
+  var pm = {}, om = {};
+  var list = Array.isArray(scopedHist) ? scopedHist : [];
+  list.forEach(function (h) {
+    if (!h || !Array.isArray(h.matches)) return;
+    h.matches.forEach(function (m) {
+      if (!m) return;
+      var sa = tbScoreNum(m.sA), sb = tbScoreNum(m.sB);
+      if (isNaN(sa) || isNaN(sb)) return;
+      if (isNoCountTie(sa, sb)) return;   // 0:0 · 4:4 등 5:5 외 동점은 경기로 세지 않는다
+      var teamA = Array.isArray(m.teamA) ? m.teamA : [];
+      var teamB = Array.isArray(m.teamB) ? m.teamB : [];
+      var inA = teamA.some(function (p) { return pvPlayerName(p) === meKey; });
+      var inB = teamB.some(function (p) { return pvPlayerName(p) === meKey; });
+      if (!meKey || inA === inB) return;   // 내가 없거나(또는 양쪽에 중복으로) 있으면 건너뛴다
+      var mine = inA ? teamA : teamB;
+      var opp = inA ? teamB : teamA;
+      var myS = inA ? sa : sb;
+      var oppS = inA ? sb : sa;
+      var diff = myS - oppS;
+      var res = diff > 0 ? 'win' : (diff < 0 ? 'loss' : 'draw');   // 남는 동점은 5:5 뿐 → 무
+      out.games++;
+      out.gw += myS;
+      if (res === 'win') out.w++;
+      else if (res === 'draw') out.d++;
+      else out.l++;
+
+      var pArr = [], oArr = [], seenP = {}, seenO = {};
+      mine.forEach(function (p) {
+        var nm = pvPlayerName(p);
+        if (!nm || nm === meKey || seenP[nm]) return;
+        seenP[nm] = true;
+        pArr.push(nm);
+        var e = pm[nm] || (pm[nm] = { name: nm, n: 0, w: 0 });
+        e.n++;
+        if (res === 'win') e.w++;
+      });
+      opp.forEach(function (p) {
+        var nm = pvPlayerName(p);
+        if (!nm || seenO[nm]) return;
+        seenO[nm] = true;
+        oArr.push(nm);
+        var e = om[nm] || (om[nm] = { name: nm, n: 0, w: 0 });
+        e.n++;
+        if (res === 'win') e.w++;
+      });
+      out.matches.push({ date: (h.date == null ? '' : String(h.date)), myS: myS, oppS: oppS, res: res, partners: pArr, opps: oArr });
+    });
+  });
+
+  function rateOf(e) { return e.n ? Math.round((e.w / e.n) * 100) : 0; }
+  function cmp(a, b) {
+    return (b.n - a.n) || (rateOf(b) - rateOf(a)) || String(a.name).localeCompare(String(b.name), 'ko');
+  }
+  out.partners = Object.keys(pm).map(function (k) { var e = pm[k]; e.rate = rateOf(e); return e; }).sort(cmp);
+  out.opponents = Object.keys(om).map(function (k) { var e = om[k]; e.rate = rateOf(e); return e; }).sort(cmp);
+
+  var att = calcAttendanceStats(myName, list);
+  out.att = att;
+  out.winRateText = out.games ? Math.round((out.w / out.games) * 100) + '%' : '–';
+  out.avgGwText = out.games ? (out.gw / out.games).toFixed(1) : '–';
+  out.gamesPerAttText = att.attendedDays ? (out.games / att.attendedDays).toFixed(1) : '–';
+  return out;
+}
+
+// '와/과' 조사 — 이름 마지막 글자에 받침이 있으면 '과', 없으면 '와'
+function pvWithParticle(name) {
+  var s = String(name || '').trim();
+  if (!s) return '와';
+  var code = s.charCodeAt(s.length - 1);
+  if (code < 0xAC00 || code > 0xD7A3) return '와';
+  return ((code - 0xAC00) % 28) > 0 ? '과' : '와';
+}
+
+function pvStatsFilterLabel(filter) {
+  if (filter === 'recent10') return '최근 10회차';
+  if (filter && filter.indexOf('y:') === 0) return filter.slice(2) + '년 누적';
+  return '전체 누적';
+}
+
+function pvStatsHtml() {
+  var entries = pvHistoryEntries(history);
+  var myName = pvMyName();
+  var filter = PV.statsFilter || 'all';
+  var years = pvYears();
+
+  var scoped;
+  if (filter === 'recent10') scoped = entries.slice(0, 10);
+  else if (filter.indexOf('y:') === 0) {
+    var yr = filter.slice(2);
+    scoped = entries.filter(function (h) { return String(h.date || '').slice(0, 4) === yr; });
+  } else scoped = entries;
+
+  var st = pvComputeMyStats(scoped, myName);
+  var att = st.att;
+
+  var chips = '<button type="button" class="pv-chipbtn' + (filter === 'all' ? ' on' : '') + '" onclick="pvSetStatsFilter(\'all\')">전체</button>';
+  years.forEach(function (y) {
+    var v = 'y:' + y;
+    chips += '<button type="button" class="pv-chipbtn' + (filter === v ? ' on' : '') + '" onclick="pvSetStatsFilter(\'' + v + '\')">' + y + '년</button>';
+  });
+  chips += '<button type="button" class="pv-chipbtn' + (filter === 'recent10' ? ' on' : '') + '" onclick="pvSetStatsFilter(\'recent10\')">최근 10회</button>';
+
+  var html = '<div class="pv-hd"><h1>내 경기</h1>' + pvSyncPillHtml() + '</div>' +
+    '<div class="pv-chiprow">' + chips + '</div>';
+
+  // 6칸 요약 카드
+  html += '<div class="card pv-stat-card">' +
+    '<div class="pv-stat-grid">' +
+    '<div class="pv-stat-cell"><div class="sl">경기</div><div class="sv" id="pvStatGames">' + st.games + '</div></div>' +
+    '<div class="pv-stat-cell"><div class="sl">승률</div><div class="sv" id="pvStatWinRate">' + st.winRateText + '</div></div>' +
+    '<div class="pv-stat-cell"><div class="sl">출석률</div><div class="sv" id="pvStatAttRate">' + (att.hasRate ? pvEsc(att.rateText) : '–') + '</div></div>' +
+    '<div class="pv-stat-cell"><div class="sl">전적</div><div class="sv small" id="pvStatRecord">' + st.w + '승 ' + st.d + '무 ' + st.l + '패</div></div>' +
+    '<div class="pv-stat-cell"><div class="sl">경기당 획득</div><div class="sv" id="pvStatAvgGw">' + st.avgGwText + '</div></div>' +
+    '<div class="pv-stat-cell"><div class="sl">참석당 경기</div><div class="sv" id="pvStatPerAtt">' + st.gamesPerAttText + '</div></div>' +
+    '</div>' +
+    '<div class="pv-stat-foot" id="pvStatFoot">참석 ' + att.attendedDays + '/' + att.totalDays + '회 · 획득 게임 ' + st.gw + '</div>' +
+    '</div>';
+
+  // 파트너 · 상대
+  html += '<div class="pv-sec"><h3>파트너 · 상대</h3><span class="pv-sec-sub">' + pvEsc(pvStatsFilterLabel(filter)) + '</span></div>';
+  function duoRows(list, emptyTxt) {
+    if (!list.length) return '<div class="pv-duo-empty">' + emptyTxt + '</div>';
+    return list.map(function (e) {
+      return '<div class="pv-duo-row"><b>' + pvEsc(e.name) + '</b><em>' + e.n + '회 · ' + e.rate + '%</em></div>';
+    }).join('');
+  }
+  html += '<div class="pv-duo">' +
+    '<div class="card pv-duo-card"><h4>함께 뛴 파트너</h4>' + duoRows(st.partners, '함께 뛴 파트너가 없어요.') + '</div>' +
+    '<div class="card pv-duo-card"><h4>상대</h4>' + duoRows(st.opponents, '맞붙은 상대가 없어요.') + '</div>' +
+    '</div>';
+
+  // 최근 내 경기
+  var all = st.matches;
+  var shown = PV.statsAll ? all : all.slice(0, 10);
+  var right = all.length > 10
+    ? '<button type="button" class="pv-link" onclick="pvToggleStatsAll()">' + (PV.statsAll ? '접기' : '전체 보기 (' + all.length + '경기)') + '</button>'
+    : '<span class="pv-sec-sub">' + all.length + '경기</span>';
+  html += '<div class="pv-sec"><h3>최근 내 경기</h3>' + right + '</div>';
+
+  if (all.length) {
+    var multiYear = {};
+    scoped.forEach(function (h) { var y = String(h.date || '').slice(0, 4); if (y) multiYear[y] = true; });
+    var showYear = Object.keys(multiYear).length > 1;
+    html += '<div class="card pv-list-card">' + shown.map(function (m) {
+      var resLabel = m.res === 'win' ? '승' : (m.res === 'draw' ? '무' : '패');
+      var resCls = m.res === 'win' ? 'green' : (m.res === 'draw' ? 'amber' : 'red');
+      var partnerTxt = m.partners.join('·');
+      var leftTxt = m.partners.length
+        ? pvEsc(partnerTxt) + pvWithParticle(partnerTxt) + ' 함께'
+        : '단식';
+      var rightTxt = m.opps.length ? pvEsc(m.opps.join('·')) : '-';
+      return '<div class="pv-my-row"><div class="grow">' +
+        '<div class="pv-my-date">' + pvEsc(showYear ? pvDateWithYear(m.date) : pvKoDateShort(m.date)) + '</div>' +
+        '<div class="pv-my-teams">' + leftTxt + ' <span class="vs">vs</span> ' + rightTxt + '</div>' +
+        '</div><div class="pv-my-r"><span class="pv-my-score">' + m.myS + ':' + m.oppS + '</span><span class="pv-chip ' + resCls + '">' + resLabel + '</span></div></div>';
+    }).join('') + '</div>';
+    if (!PV.statsAll && all.length > 10) {
+      html += '<p class="pv-foot" style="margin-top:8px">최근 10경기만 표시 · 전체 ' + all.length + '경기</p>';
+    }
+  } else {
+    var msgTitle, msgBody;
+    if (!entries.length) {
+      msgTitle = '아직 내 경기 기록이 없어요';
+      msgBody = '정모가 끝나고 누적 저장되면 내 경기와 파트너·상대 승률이 여기에 쌓입니다.';
+    } else if (filter === 'recent10') {
+      msgTitle = '최근 10회차에 내 경기 기록이 없어요';
+      msgBody = '다른 기간(전체·연도별)을 골라 보세요.';
+    } else if (filter.indexOf('y:') === 0) {
+      msgTitle = filter.slice(2) + '년에는 내 경기 기록이 없어요';
+      msgBody = '다른 연도나 전체 기록을 골라 보세요.';
+    } else {
+      msgTitle = '아직 내 이름으로 저장된 경기 기록이 없어요';
+      msgBody = '저장된 기록에 ‘' + (myName || '내 이름') + '’이(가) 들어간 경기가 아직 없습니다.';
+    }
+    html += '<div class="card pv-empty"><b>' + pvEsc(msgTitle) + '</b><p>' + pvEsc(msgBody) + '</p></div>';
+  }
+  return html;
+}
+
+/* ---------- 더보기 탭 ---------- */
+function pvPendingCount() {
+  var el = document.getElementById('pendingBadge');
+  if (!el) return 0;
+  var n = parseInt(el.textContent, 10);
+  if (!n || isNaN(n)) return 0;
+  if (el.style && el.style.display === 'none') return 0;
+  return n;
+}
+
+function pvMoreHtml() {
+  var isAdmin = tbIsAdmin();
+  var pname = currentProfile ? (normalizeNameKey(currentProfile.name) || normalizeNameKey(currentProfile.username)) : '';
+  var uname = (currentProfile && currentProfile.username) ? '@' + currentProfile.username : '';
+  var role = pvRoleLabel();
+  var acctSub = [uname, role].filter(Boolean).join(' · ');
+
+  var html = '<div class="pv-hd"><h1>더보기</h1>' + pvSyncPillHtml() + '</div>';
+  html += '<div class="card pv-club-card"><span class="pv-logo">' + PV_IC.logo + '</span>' +
+    '<span class="grow"><small>지금 클럽</small><b>서브에이스</b></span>' +
+    '<span class="pv-acct"><b>' + pvEsc(pname || '회원') + '</b><small>' + pvEsc(acctSub) + '</small></span></div>';
+
+  var rows = [];
+  if (isAdmin) rows.push({ ic: PV_IC.cal, t: '설정 · 인원', s: '코트·인원·라운드와 참가자 설정', act: "pvOpenClub('setup')" });
+  rows.push({ ic: PV_IC.bars, t: '기록과 통계 (클럽 순위)', s: '저장된 누적 승점 순위', act: "pvOpenClub('standings')" });
+  rows.push({ ic: PV_IC.users, t: '회원 목록', s: '승인된 회원 명단', act: 'openDirectoryModal()' });
+  if (isAdmin) {
+    var pend = pvPendingCount();
+    rows.push({ ic: PV_IC.shield, t: '회원관리', s: '가입 승인과 권한 관리', badge: pend, act: 'openAdminModal()' });
+  }
+  rows.push({ ic: PV_IC.ball, t: '대진표 바로가기', s: '이번 정모 대진표와 점수 입력', act: "pvOpenClub('bracket')" });
+  rows.push({ ic: PV_IC.refresh, t: '새로고침', s: '최신 데이터 다시 불러오기', act: 'manualRefreshState()' });
+  rows.push({ ic: PV_IC.logout, t: '로그아웃', s: '이 기기에서 로그아웃', act: 'handleLogout()', danger: true });
+
+  html += '<div class="card pv-list-card pv-menu">' + rows.map(function (r) {
+    return '<button type="button" class="pv-menu-row' + (r.danger ? ' is-danger' : '') + '" onclick="' + r.act + '">' +
+      '<span class="pv-menu-ic">' + r.ic + '</span>' +
+      '<span class="grow"><span class="mt">' + pvEsc(r.t) + (r.badge ? '<span class="pv-badge">' + r.badge + '</span>' : '') + '</span><span class="ms">' + pvEsc(r.s) + '</span></span>' +
+      '<span class="chev">' + PV_IC.chevR + '</span></button>';
+  }).join('') + '</div>';
+
+  html += '<p class="pv-foot">서브에이스 · 공유 대진표와 같은 데이터를 사용해요</p>';
+  return html;
+}
+
+/* ---------- 셸 동기화 · 렌더 ---------- */
+function pvSyncShell() {
+  var club = pvIsLoggedIn() && PV.view === 'club';
+  document.body.classList.add('pv-shell');
+  document.body.classList.toggle('pv-club', club);
+}
+
+function pvRender() {
+  if (PV._rendering) return;
+  PV._rendering = true;
+  try {
+    pvSyncShell();
+    pvRenderTabbar();
+    if (PV.view === 'club') {
+      pvRenderSubhd();
+      return;
+    }
+    pvRenderSubhd();
+    var v = document.getElementById('pvView');
+    if (!v) return;
+    if (!pvIsLoggedIn()) { v.innerHTML = ''; return; }
+    var html;
+    if (PV.tab === 'meetups') html = PV.detailDate != null ? pvDetailHtml() : pvMeetupsHtml();
+    else if (PV.tab === 'stats') html = pvStatsHtml();
+    else if (PV.tab === 'more') html = pvMoreHtml();
+    else html = pvHomeHtml();
+    v.innerHTML = html;
+  } finally {
+    PV._rendering = false;
+  }
+}
+
+function pvScrollTop() {
+  try { if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') window.scrollTo(0, 0); } catch (e) {}
+}
+
+/* ---------- 사용자 동작 (인라인 onclick 에서 호출) ---------- */
+function pvShowTab(tab) {
+  if (tab !== 'home' && tab !== 'meetups' && tab !== 'stats' && tab !== 'more') tab = 'home';
+  PV.view = 'tab';
+  PV.tab = tab;
+  PV.detailDate = null;
+  PV.detailIdx = -1;
+  pvRender();
+  pvScrollTop();
+}
+
+function pvOpenClub(panel) {
+  if (!pvIsLoggedIn()) return;
+  if (panel !== 'setup' && panel !== 'bracket' && panel !== 'standings') panel = 'bracket';
+  PV.view = 'club';
+  PV.clubPanel = panel;
+  pvSyncShell();
+  try { switchTab(panel); } catch (e) {}
+  // 회원은 switchTab('setup') 이 대진표로 바뀌므로 실제로 보이는 패널을 제목에 반영
+  ['setup', 'bracket', 'standings'].forEach(function (t) {
+    var el = document.getElementById('panel-' + t);
+    if (el && el.style && el.style.display !== 'none') PV.clubPanel = t;
+  });
+  pvRenderSubhd();
+  pvScrollTop();
+}
+
+function pvBackFromClub() {
+  PV.view = 'tab';
+  pvRender();
+  pvScrollTop();
+}
+
+function pvOpenDetail(idx) {
+  var entries = pvHistoryEntries(history);
+  var n = Number(idx);
+  if (isNaN(n) || n < 0 || n >= entries.length) return;
+  PV.view = 'tab';
+  PV.tab = 'meetups';
+  PV.detailIdx = n;
+  PV.detailDate = String(entries[n].date == null ? '' : entries[n].date);
+  pvRender();
+  pvScrollTop();
+}
+
+function pvCloseDetail() {
+  PV.detailDate = null;
+  PV.detailIdx = -1;
+  pvRender();
+  pvScrollTop();
+}
+
+function pvSetMeetYear(v) {
+  PV.meetYear = (typeof v === 'string' && v) ? v : 'all';
+  pvRender();
+}
+
+function pvSetStatsFilter(v) {
+  PV.statsFilter = (typeof v === 'string' && v) ? v : 'all';
+  PV.statsAll = false;
+  pvRender();
+}
+
+function pvToggleStatsAll() {
+  PV.statsAll = !PV.statsAll;
+  pvRender();
+}
+
+/* =====================================================================
+   기존 서브에이스 함수에 후크 — 상태가 바뀌면 4탭 화면도 다시 그린다
+   (원래 함수는 하나도 바꾸지 않고, 호출 뒤에 pvRender 만 덧붙인다)
+   ===================================================================== */
+(function pvInstallHooks() {
+  function pvHookAfter(name, after) {
+    try {
+      var orig = eval(name);
+      if (typeof orig !== 'function') return;
+      var wrapped = function () {
+        var r = orig.apply(this, arguments);
+        try { after(r); } catch (e) {}
+        return r;
+      };
+      eval(name + ' = wrapped');
+    } catch (e) {}
+  }
+
+  pvHookAfter('applyAuthUI', function () {
+    if (!pvIsLoggedIn()) {
+      PV.view = 'tab';
+      PV.detailDate = null;
+      PV.detailIdx = -1;
+    }
+    pvRender();
+  });
+  pvHookAfter('renderHero', function () { pvRender(); });
+  pvHookAfter('applySharedState', function () { pvRender(); });
+  pvHookAfter('setSyncState', function () { pvRender(); });
+  pvHookAfter('renderBracket', function () { pvRender(); });
+  pvHookAfter('renderStandings', function () { pvRender(); });
+  pvHookAfter('tbApplyTempEditorState', function () { pvRender(); });
+  pvHookAfter('updatePendingBadge', function () { pvRender(); });
+  pvHookAfter('switchTab', function () {
+    ['setup', 'bracket', 'standings'].forEach(function (t) {
+      var el = document.getElementById('panel-' + t);
+      if (el && el.style && el.style.display !== 'none') PV.clubPanel = t;
+    });
+    pvRenderSubhd();
+  });
+
+  // 비동기 함수 — 끝난 뒤 다시 그린다
+  try {
+    var origLoadShared = loadSharedState;
+    if (typeof origLoadShared === 'function') {
+      loadSharedState = function () {
+        var r = origLoadShared.apply(this, arguments);
+        if (r && typeof r.then === 'function') r.then(function () { pvRender(); }, function () { pvRender(); });
+        return r;
+      };
+    }
+  } catch (e) {}
+
+  document.body.classList.add('pv-shell');
+  pvRender();
+})();
+
 </script>
 </body>
 </html>
