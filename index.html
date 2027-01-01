@@ -457,8 +457,9 @@
 
   .round-head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
+    gap: 8px;
     margin-bottom: 10px;
   }
   .round-title {
@@ -466,6 +467,9 @@
     font-size: 18px;
     font-weight: 800;
     color: var(--court);
+    white-space: nowrap;
+    flex-shrink: 0;
+    line-height: 22px;
   }
   .bye-chip {
     font-size: 11.5px;
@@ -567,7 +571,10 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: 4px;
+    flex: 1;
+    min-width: 0;
   }
   .swap-bar {
     background: var(--surface-2);
