@@ -2386,6 +2386,28 @@ body.pv-shell .pd-pts { color: var(--pv-lime); }
 body.pv-shell .pd-sheet,
 body.pv-shell .sp-sheet,
 body.pv-shell .lp-sheet { background: #111c30; }
+
+/* ---------- 🔒 v45: 경기시작 전(또는 전체 대진 보기(종료) 후) 점수 입력 잠금 ----------
+   점수 칸(.score-in.is-locked)은 읽기 전용 상자로 — 흐린 점선 테두리 + 차분한 글자색.
+   누르면 openScorePicker 가 토스트('경기시작 후 점수를 입력할 수 있어요')만 띄우고 패드를 열지 않는다.
+   대비: 빈 칸 #8a9db9 / 입력된 점수 #b3c2d6 on #162135 → 5.8:1 · 8.9:1 (WCAG 4.5:1 이상) */
+.score-in.is-locked,
+body.pv-shell .score-in.is-locked {
+  background: var(--surface);
+  border-color: var(--border);
+  border-style: dashed;
+  color: var(--text-3);
+  opacity: 1;
+  cursor: default;
+  transform: none;
+}
+.score-in.is-locked[data-set="1"],
+body.pv-shell .score-in.is-locked[data-set="1"] {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text-2);
+}
+.score-in.is-locked:active { transform: none; }
 body.pv-shell .pd-backdrop,
 body.pv-shell .sp-backdrop { background: rgba(2, 6, 15, .62); }
 body.pv-shell .lp-backdrop { background: rgba(2, 6, 15, .70); }
@@ -4805,6 +4827,7 @@ function getPlayer(id) {
 }
 
 function setScore(rIdx, mIdx, side, val) {
+  if (!tbScoresInputAllowed()) { showToast(TB_SCORE_LOCK_TOAST); return; }   // 🔒 v45: 경기시작(liveMode.active === true) 전에는 점수를 바꿀 수 없다
   const liveNow = tbLiveState();
   // ✏️ 관리자 라이브 '이전 라운드 점수 수정' 팝업에서만 확인된 이전 라운드 점수를 허용한다 (그 외에는 잠금)
   if (!tbLivePrevEditAllowed(rIdx)) {
@@ -4847,6 +4870,19 @@ function tbScoreLocked(rIdx, mIdx) {
   return !!(liveNow && liveNow.completed !== true && tbLiveConfirmed(liveNow, rIdx, mIdx));
 }
 
+/* ---------- 🔒 v45: 경기시작 전 점수 입력 잠금 ----------
+   점수 입력은 관리자가 [🏁 경기시작] 을 눌러 경기 진행(라이브) 중일 때만 — 즉 cfg.liveMode.active === true 일 때만 가능하다.
+   · 대진이 공개만 됐고 경기시작 전이거나, 전체 대진 보기 (종료) 로 liveMode 가 null 이 된 뒤에는
+     일반 회원 · 관리자 · 임시 대진수정 회원(권한대행) 모두 점수 칸이 잠긴다
+     (점수 패드 안 열림 + setScore · pickScore 즉시 차단 + 토스트 '경기시작 후 점수를 입력할 수 있어요' · Supabase upsert 0건).
+   · 경기시작 후(liveMode.active === true)에는 v44 와 100% 동일 — 0:0 원탭 패드 · 5:5 무 +1 · 이전 라운드 점수 수정 · 확인 모두 그대로.
+   · 대진 수정(선수 자리 바꾸기 · 라운드 ↑/↓ 순서 바꾸기 · 대진 완성 체크 · 첫 대진으로 복원 · 다시 짜기)은
+     이 잠금과 무관하게 경기시작 전에도 그대로 가능하다 — 점수 입력만 잠근다. */
+const TB_SCORE_LOCK_TOAST = '경기시작 후 점수를 입력할 수 있어요';
+function tbScoresInputAllowed() {
+  return !!(cfg && cfg.liveMode && cfg.liveMode.active === true);
+}
+
 function tbScorePadGridHtml(curVal) {
   const btn = n => `<button type="button" class="sp-num${String(n) === curVal ? ' is-cur' : ''}" data-score="${n}" onclick="pickScore(${n})">${n}</button>`;
   const nums = TB_SCORE_PAD_NUMS;
@@ -4855,6 +4891,7 @@ function tbScorePadGridHtml(curVal) {
 }
 
 function openScorePicker(rIdx, mIdx, side) {
+  if (!tbScoresInputAllowed()) { showToast(TB_SCORE_LOCK_TOAST); return; }   // 🔒 v45: 경기시작 전에는 점수 패드를 열지 않는다
   const rnd = (Array.isArray(bracket) && bracket[rIdx]) ? bracket[rIdx] : null;
   const m = (rnd && Array.isArray(rnd.matches)) ? rnd.matches[mIdx] : null;
   if (!m || (side !== 'sA' && side !== 'sB')) return;
@@ -4891,6 +4928,7 @@ function onScorePickerBackdrop(e) {
 // 숫자 한 번 탭 → 그 팀 점수를 바로 덮어쓰고 패드를 닫는다 (지우기 없음)
 function pickScore(n) {
   if (!tbScorePad) return;
+  if (!tbScoresInputAllowed()) { closeScorePicker(); showToast(TB_SCORE_LOCK_TOAST); return; }   // 🔒 v45
   const pad = tbScorePad;
   const rnd = (Array.isArray(bracket) && bracket[pad.rIdx]) ? bracket[pad.rIdx] : null;
   const m = (rnd && Array.isArray(rnd.matches)) ? rnd.matches[pad.mIdx] : null;
@@ -5869,6 +5907,7 @@ function renderBracket() {
   renderLiveModeBar();                           // 🏁 경기 진행(라이브) 바 · 시작/종료 버튼(관리자) · 상태 배너(진행 중/완료)
   const live = tbLiveState();                    // 🏁 경기 진행(라이브) 상태 — null 이면 기존과 100% 동일하게 동작
   const liveActive = !!(live && live.completed !== true);   // 진행 중: 현재 라운드만 렌더
+  const scoreInputLocked = !tbScoresInputAllowed();   // 🔒 v45: 경기시작 전(또는 전체 대진 보기(종료) 후)에는 점수 칸 잠금
   const liveRoundIdx = liveActive ? tbLiveRoundIdx(live) : -1;
   const memberView = document.body.classList.contains('tb-member');   // 승인 회원 화면(임시 편집자 포함) — 관리자 전용 UI·대진 조건 비공개 기준
   const isMember = memberView && !tempEditor;                          // 일반 승인 회원(읽기 전용) — 잠금·연속 대기 경고 비노출 기준
@@ -6062,9 +6101,9 @@ function renderBracket() {
               <div class="vs-col">
                 <span class="vs-txt">VS</span>
                 <div class="score-row">
-                  <button type="button" class="score-in" id="scoreBtn-${rIdx}-${mIdx}-sA" data-set="${tbScoreEntered(m.sA) ? '1' : '0'}" aria-label="ROUND ${rnd.round} ${m.court}번 코트 왼쪽 팀 점수" onclick="openScorePicker(${rIdx},${mIdx},'sA')"${liveConf ? ' disabled' : ''}>${tbScoreDisplay(m.sA)}</button>
+                  <button type="button" class="score-in${scoreInputLocked ? ' is-locked' : ''}" id="scoreBtn-${rIdx}-${mIdx}-sA" data-set="${tbScoreEntered(m.sA) ? '1' : '0'}" aria-label="ROUND ${rnd.round} ${m.court}번 코트 왼쪽 팀 점수" onclick="openScorePicker(${rIdx},${mIdx},'sA')"${liveConf ? ' disabled' : ''}${scoreInputLocked ? ' aria-disabled="true" title="경기시작 후 점수를 입력할 수 있어요"' : ''}>${tbScoreDisplay(m.sA)}</button>
                   <span class="score-colon">:</span>
-                  <button type="button" class="score-in" id="scoreBtn-${rIdx}-${mIdx}-sB" data-set="${tbScoreEntered(m.sB) ? '1' : '0'}" aria-label="ROUND ${rnd.round} ${m.court}번 코트 오른쪽 팀 점수" onclick="openScorePicker(${rIdx},${mIdx},'sB')"${liveConf ? ' disabled' : ''}>${tbScoreDisplay(m.sB)}</button>
+                  <button type="button" class="score-in${scoreInputLocked ? ' is-locked' : ''}" id="scoreBtn-${rIdx}-${mIdx}-sB" data-set="${tbScoreEntered(m.sB) ? '1' : '0'}" aria-label="ROUND ${rnd.round} ${m.court}번 코트 오른쪽 팀 점수" onclick="openScorePicker(${rIdx},${mIdx},'sB')"${liveConf ? ' disabled' : ''}${scoreInputLocked ? ' aria-disabled="true" title="경기시작 후 점수를 입력할 수 있어요"' : ''}>${tbScoreDisplay(m.sB)}</button>
                 </div>
               </div>
               <div class="team-box">
