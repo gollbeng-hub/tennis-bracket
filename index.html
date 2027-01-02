@@ -2351,11 +2351,13 @@ body.pv-shell .temp-editor-badge { background: #dff0e4; border-color: #9cccaa; c
 body.pv-shell .adm-temp-badge { color: #155a2b; background: #dff0e4; }
 body.pv-shell .tb-toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 
-/* ---------- 대진 공개 대기(잠금) 화면 — 참가자 목록 카드 (v37 · v38 남/여 구역 분리) ----------
+/* ---------- 대진 공개 대기(잠금) 화면 — 참가자 목록 카드 (v37 · v38 남/여 구역 분리 · v39 게스트 표시) ----------
    승인 회원이 대진 공개 전에 보는 잠금 카드 바로 아래에 '이름 + 성별 + 인원수'만 표시한다.
    라이트 + 딥그린 톤(홈 '이번 정모' 카드와 같은 --pv-* 변수) · v38: 남/여 두 구역으로 분리.
    남 X명(파란 배지) + 3열 같은 폭 이름 칩 그리드 → 구분선 → 여 Y명(핑크 배지) + 3열 같은 폭 이름 칩 그리드.
-   한쪽 성별이 0명이면 그 구역과 구분선을 숨기고, 긴 이름은 ellipsis 로 잘라 가로 넘침을 막는다. */
+   한쪽 성별이 0명이면 그 구역과 구분선을 숨기고, 긴 이름은 ellipsis 로 잘라 가로 넘침을 막는다.
+   v39: 승인 회원 명단(memberDirectory)에 없는 참가자 칩에만 이름 옆 작은 '게스트' 알약(.rlp-guest)을 붙인다.
+   명단이 비어 있으면 아무도 게스트로 표시하지 않고, 긴 이름은 ellipsis 로 줄이며 게스트 알약은 잘리지 않는다. */
 .rlp-card { padding: 14px 14px 15px; }
 .rlp-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 8px; flex-wrap: wrap; }
 .rlp-head-l { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -2378,7 +2380,7 @@ body.pv-shell .tb-toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px));
 .rlp-div { margin-top: 12px; border-top: 1px solid var(--pv-line); }
 .rlp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
 .rlp-chip {
-  display: flex; align-items: center; justify-content: center; height: 32px; padding: 0 8px;
+  display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 34px; padding: 4px 5px;
   border-radius: 10px; background: #fff; border: 1px solid var(--pv-line);
   font-size: 13px; font-weight: 700; letter-spacing: -.02em; color: var(--pv-ink);
   max-width: 100%; min-width: 0; white-space: nowrap; overflow: hidden;
@@ -2386,6 +2388,11 @@ body.pv-shell .tb-toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px));
 .rlp-group.male .rlp-chip { background: var(--male-bg); border-color: #c9d8fb; color: var(--male); }
 .rlp-group.female .rlp-chip { background: var(--female-bg); border-color: #f6c5d9; color: var(--female); }
 .rlp-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.rlp-guest {
+  display: inline-flex; align-items: center; flex: none; height: 16px; padding: 0 4px; border-radius: 8px;
+  background: #fbefd2; border: 1px solid #e8ca86; color: #7a5a12;
+  font-size: 9.5px; font-weight: 800; line-height: 1; letter-spacing: -.02em; white-space: nowrap;
+}
 .rlp-empty {
   margin-top: 12px; padding: 14px 8px; border-radius: 12px; text-align: center;
   background: var(--pv-green-tint); color: var(--pv-ink2);
@@ -5579,15 +5586,29 @@ function renderLockParticipants() {
   const femaleList = list.filter(p => p.gender === 'F');
   const male = maleList.length;
   const female = femaleList.length;
+  // v39: 승인 회원 명단(memberDirectory · normalizeNameKey)과 대조해 명단에 없는 참가자만 '게스트'로 표시한다.
+  // 안전 가드 — 명단이 아직 로드되지 않았거나 비어 있으면(length === 0) 아무도 게스트로 표시하지 않는다(오표시 방지).
+  const memberNames = (directoryLoaded && Array.isArray(memberDirectory) && memberDirectory.length)
+    ? memberDirectory.reduce(function (acc, m) {
+        const key = normalizeNameKey(m && m.display_name);
+        if (key) acc[key] = true;
+        return acc;
+      }, {})
+    : null;
+  const hasMemberNames = !!(memberNames && Object.keys(memberNames).length);
+  const isGuest = function (p) {
+    return hasMemberNames && !Object.prototype.hasOwnProperty.call(memberNames, normalizeNameKey(p && p.name));
+  };
+  const guestCount = list.filter(isGuest).length;
   const head = `<div class="rlp-head">
       <div class="rlp-head-l"><span class="rlp-title">참가자</span><span class="rlp-total">${list.length}명</span></div>
-      <div class="rlp-counts"><span class="pv-chip green">남 ${male}</span><span class="pv-chip green">여 ${female}</span></div>
+      <div class="rlp-counts"><span class="pv-chip green">남 ${male}</span><span class="pv-chip green">여 ${female}</span>${guestCount ? `<span class="pv-chip amber">게스트 ${guestCount}</span>` : ''}</div>
     </div>`;
   // v38: 남/여 두 구역으로 분리 — 각 구역은 소제목(남 X명 · 여 Y명) + 3열 같은 폭 이름 칩 그리드, 사이에 얇은 구분선.
   // 한쪽 성별이 0명이면 그 구역과 구분선은 넣지 않는다 (groups.join 으로 구분선을 끼우므로 1개면 구분선 없음).
   const groupHtml = (cls, label, arr) => `<div class="rlp-group ${cls}">
         <div class="rlp-sub"><span class="rlp-badge ${cls}">${label} ${arr.length}명</span></div>
-        <div class="rlp-grid">${arr.map(p => `<span class="rlp-chip"><span class="rlp-name">${esc(p.name)}</span></span>`).join('')}</div>
+        <div class="rlp-grid">${arr.map(p => `<span class="rlp-chip"><span class="rlp-name">${esc(p.name)}</span>${isGuest(p) ? '<span class="rlp-guest">게스트</span>' : ''}</span>`).join('')}</div>
       </div>`;
   const groups = [];
   if (male) groups.push(groupHtml('male', '남', maleList));
@@ -8127,6 +8148,9 @@ async function loadMemberDirectory(opts) {
   }
   lastDirectoryAt = Date.now();
   renderDirectoryUI();
+  // v39: 회원 명단이 새로 갱신되면 잠금 화면의 '게스트' 표시를 즉시 반영한다 (잠금 상태일 때만 카드가 존재)
+  const lockPartsHost = document.getElementById('revealLockParticipants');
+  if (lockPartsHost && lockPartsHost.innerHTML) renderLockParticipants();
   renderHero();   // 회원목록의 tennis_start(구력)를 받아오면 히어로 카드도 다시 그린다
   if (directoryLoaded && tbIsAdmin()) {
     autoFillPlayersFromDirectory(opts && opts.silent === false ? false : true);
