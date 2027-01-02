@@ -2351,6 +2351,34 @@ body.pv-shell .temp-editor-badge { background: #dff0e4; border-color: #9cccaa; c
 body.pv-shell .adm-temp-badge { color: #155a2b; background: #dff0e4; }
 body.pv-shell .tb-toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 
+/* ---------- 대진 공개 대기(잠금) 화면 — 참가자 목록 카드 (v37) ----------
+   승인 회원이 대진 공개 전에 보는 잠금 카드 바로 아래에 '이름 + 성별 + 인원수'만 표시한다.
+   라이트 + 딥그린 톤(홈 '이번 정모' 카드와 같은 --pv-* 변수) · 390px에서 2~3열 wrap. */
+.rlp-card { padding: 14px 14px 15px; }
+.rlp-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 8px; flex-wrap: wrap; }
+.rlp-head-l { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rlp-title { font-size: 15px; font-weight: 800; letter-spacing: -.02em; color: var(--pv-ink); }
+.rlp-total {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 11px;
+  background: var(--pv-green); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: -.01em;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.rlp-counts { display: flex; align-items: center; gap: 6px; flex: none; }
+.rlp-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.rlp-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px;
+  border-radius: 15px; background: #fff; border: 1px solid var(--pv-line);
+  font-size: 13px; font-weight: 700; letter-spacing: -.02em; color: var(--pv-ink);
+  max-width: 100%; min-width: 0; white-space: nowrap;
+}
+.rlp-chip .g-dot { flex: none; }
+.rlp-name { overflow: hidden; text-overflow: ellipsis; }
+.rlp-empty {
+  margin-top: 12px; padding: 14px 8px; border-radius: 12px; text-align: center;
+  background: var(--pv-green-tint); color: var(--pv-ink2);
+  font-size: 13.5px; font-weight: 600; letter-spacing: -.01em;
+}
+
 </style>
 </head>
 <body class="auth-locked">
@@ -2607,6 +2635,7 @@ body.pv-shell .tb-toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px));
       <div class="md-admin-actions" id="revealAdminActions" style="display:none;"></div>
     </div>
     <div id="revealLockCard"></div>
+    <div id="revealLockParticipants"></div>
     <div id="bracketCheckpointBar"></div>
     <div id="liveModeBar"></div>
     <div id="constraintStatus"></div>
@@ -5506,6 +5535,45 @@ function onMatchDateChange(val) {
   else if (liveCleared) showToast('대진 날짜가 바뀌어 경기 진행 모드가 해제되었어요.');
 }
 
+/* ---------- 대진 공개 대기(잠금) 화면 전용 — 참가자 목록 (v37) ----------
+   현재 대진 설정의 참가자 배열(players — 홈 '이번 정모'의 참석 N명·남·여 가 쓰는 그 배열)에서
+   '이름 + 성별 + 인원수'만 뽑는다. 등급·레벨 배지, 대진 조건, 경기·대진 내용, 관리자 UI 는 절대 넣지 않는다. */
+function tbLockParticipants() {
+  const src = Array.isArray(players) ? players : [];
+  const out = [];
+  src.forEach(p => {
+    if (!p || typeof p !== 'object') return;
+    const name = String(p.name == null ? '' : p.name).trim();
+    if (!name) return;
+    out.push({ name: name, gender: p.gender === 'F' ? 'F' : 'M' });
+  });
+  // 가나다순 (한글 음절은 코드 포인트 순서가 곧 가나다순 · localeCompare 미지원 환경은 코드 포인트 비교로 폴백)
+  out.sort((a, b) => {
+    try {
+      const r = a.name.localeCompare(b.name, 'ko');
+      if (r) return r;
+    } catch (e) {}
+    return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0);
+  });
+  return out;
+}
+
+function renderLockParticipants() {
+  const host = document.getElementById('revealLockParticipants');
+  if (!host) return;
+  const list = tbLockParticipants();
+  const male = list.filter(p => p.gender === 'M').length;
+  const female = list.length - male;
+  const head = `<div class="rlp-head">
+      <div class="rlp-head-l"><span class="rlp-title">참가자</span><span class="rlp-total">${list.length}명</span></div>
+      <div class="rlp-counts"><span class="pv-chip green">남 ${male}</span><span class="pv-chip green">여 ${female}</span></div>
+    </div>`;
+  const bodyHtml = list.length
+    ? `<div class="rlp-grid">${list.map(p => `<span class="rlp-chip"><span class="g-dot ${p.gender}">${p.gender === 'F' ? '여' : '남'}</span><span class="rlp-name">${esc(p.name)}</span></span>`).join('')}</div>`
+    : `<div class="rlp-empty">등록된 참가자가 없어요</div>`;
+  host.innerHTML = `<div class="card rlp-card" id="lockParticipantsCard" aria-label="참가자 목록">${head}${bodyHtml}</div>`;
+}
+
 function renderBracket() {
   const body = document.getElementById('bracketBody');
   const bar = document.getElementById('swapBar');
@@ -5568,6 +5636,12 @@ function renderBracket() {
           </div>
         </div>`
       : '';
+  }
+  // 잠금 화면 전용 참가자 목록 카드 — 잠금 상태에서만 렌더하고, 공개·경기시작(라이브) 등 해제 시 즉시 비운다
+  const lockPartsHost = document.getElementById('revealLockParticipants');
+  if (lockPartsHost) {
+    if (locked) renderLockParticipants();
+    else lockPartsHost.innerHTML = '';
   }
   if (locked) {
     bar.style.display = 'none';
