@@ -471,6 +471,41 @@
     flex-shrink: 0;
     line-height: 22px;
   }
+  /* v42: ↕️ 라운드 순서 바꾸기 — ROUND N 옆에 붙는 작은 ↑/↓ 버튼.
+     DOM 순서(제목 → 대기 칩 → 버튼)는 그대로 두고 flex order 로 버튼을 제목 바로 옆에 놓는다.
+     일반 승인 회원(body.tb-member:not(.tb-temp-editor))에게는 CSS 로도 숨긴다 (버튼 DOM 미생성 · JS 가드 포함). */
+  .round-move {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    order: 1;
+    flex-shrink: 0;
+  }
+  .round-move-btn {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .round-move-btn:active {
+    background: var(--court);
+    border-color: var(--court);
+    color: #fff;
+  }
+  .round-head > .bye-chip { order: 2; margin-left: auto; }
+  body.tb-member:not(.tb-temp-editor) .round-move { display: none !important; }
   .bye-chip {
     font-size: 11.5px;
     background: var(--surface-2);
@@ -575,6 +610,7 @@
     gap: 4px;
     flex: 1;
     min-width: 0;
+    order: 2;
   }
   .swap-bar {
     background: var(--surface-2);
@@ -4873,6 +4909,70 @@ function cancelSwap() {
   renderBracket();
 }
 
+/* ---------- ↕️ 라운드 순서 맞바꾸기 (v42) ----------
+   관리자 + 임시 대진수정 권한 회원(권한대행)만: 각 라운드 카드 헤더의 ROUND N 옆 ↑/↓ 버튼으로
+   한 라운드를 위/아래 라운드와 통째로 맞바꾼다 (경기·팀·점수·대기(bye) 모두 그 라운드와 함께 이동).
+   · 일반 승인 회원(body.tb-member:not(.tb-temp-editor)): 버튼 DOM 미생성 + CSS 숨김 + 함수 진입 차단(CSS+JS 이중)
+   · 🏁 경기 진행(라이브) 중(cfg.liveMode.active === true): 확인(confirmed) 키가 라운드 위치(rIdx-mIdx)에 묶여 있어
+     순서를 바꿀 수 없다 — 버튼 숨김 + 함수 진입 차단
+   · 맞바꾼 뒤 표시 번호(round · r 필드가 있으면)를 1..N 으로 다시 매긴다 · swapSel 초기화 ·
+     saveBracket() + flushSyncNow() 로 즉시 동기화 + renderBracket() 로 다시 그린다
+     (savedSnapshot 이 있으면 구조가 달라져 '✏️ 수정됨' 표시 · 복원하면 저장본 순서 그대로). */
+function tbCanReorderRounds() {
+  if (!(tbIsAdmin() || tbIsTempEditor())) return false;   // 관리자 + 임시 대진수정 권한 회원만
+  if (document.body.classList.contains('tb-member') && !document.body.classList.contains('tb-temp-editor')) return false;
+  if (cfg && cfg.liveMode && cfg.liveMode.active === true) return false;   // 🏁 라이브 진행 중에는 잠금
+  return true;
+}
+
+function roundMoveButtonsHtml(rIdx, total) {
+  if (!(total > 1) || rIdx < 0 || rIdx >= total) return '';   // 라운드가 1개뿐이면 버튼 없음
+  const no = rIdx + 1;
+  const up = rIdx > 0
+    ? `<button type="button" class="round-move-btn" id="roundMoveUp-${rIdx}" onclick="moveRound(${rIdx},-1)" aria-label="ROUND ${no} 위로 이동" title="위 라운드와 순서 바꾸기">↑</button>`
+    : '';
+  const down = rIdx < total - 1
+    ? `<button type="button" class="round-move-btn" id="roundMoveDown-${rIdx}" onclick="moveRound(${rIdx},1)" aria-label="ROUND ${no} 아래로 이동" title="아래 라운드와 순서 바꾸기">↓</button>`
+    : '';
+  return `<div class="round-move" role="group" aria-label="ROUND ${no} 순서 바꾸기">${up}${down}</div>`;
+}
+
+// bracket[i] ↔ bracket[j] 맞바꾸기 — 경기·팀·점수·bye 는 라운드 객체와 함께 통째로 이동하고 표시 번호를 1..N 으로 다시 매긴다
+function swapRounds(i, j) {
+  if (!tbCanReorderRounds()) return false;
+  if (!Array.isArray(bracket)) return false;
+  const n = bracket.length;
+  i = parseInt(i, 10); j = parseInt(j, 10);
+  if (!isFinite(i) || !isFinite(j) || i === j || i < 0 || j < 0 || i >= n || j >= n) return false;
+  // 라운드 객체를 복사해 통째로 맞바꾼다 — cfg.savedSnapshot.bracket 과 객체를 공유하더라도 아래 번호 재부여가 저장본을 건드리지 않게
+  const ci = tbCloneJson(bracket[i]), cj = tbCloneJson(bracket[j]);
+  if (!ci || !cj) return false;
+  bracket[i] = cj;
+  bracket[j] = ci;
+  bracket.forEach((rnd, k) => {
+    if (!rnd || typeof rnd !== 'object') return;
+    if ('round' in rnd) rnd.round = k + 1;
+    if ('r' in rnd) rnd.r = k + 1;
+  });
+  swapSel = null;
+  saveBracket();       // 로컬 미러 + 동기화 예약
+  flushSyncNow();      // 자리 바꾸기와 같이 디바운스 없이 즉시 Supabase bracket_state 로 올린다
+  renderBracket();     // 라운드 번호 · 연속 대기 경고 · savedSnapshot '✏️ 수정됨' 배지 다시 계산
+  showToast('ROUND ' + (i + 1) + ' ↔ ROUND ' + (j + 1) + ' 순서를 바꿨어요');
+  return true;
+}
+
+// 라운드 idx 를 dir 방향(-1 = 위, +1 = 아래)으로 한 칸 옮긴다 — 첫 라운드 ↑ · 마지막 라운드 ↓ 는 그냥 무시
+function moveRound(idx, dir) {
+  if (!tbCanReorderRounds()) return false;
+  if (!Array.isArray(bracket)) return false;
+  idx = parseInt(idx, 10); dir = parseInt(dir, 10);
+  if (!isFinite(idx) || (dir !== 1 && dir !== -1)) return false;
+  const j = idx + dir;
+  if (idx < 0 || idx >= bracket.length || j < 0 || j >= bracket.length) return false;
+  return swapRounds(idx, j);
+}
+
 /* ---------- 대진 완성 체크 · 첫 대진으로 복원 (cfg.savedSnapshot) ----------
    관리자가 '완성 체크'를 누르면 지금 대진(bracket)의 깊은 복사본을 공유 대진표 JSON(cfg.savedSnapshot)에 저장해 둔다.
    · 관리자 전용: 완성 체크 · 저장 배지/수정됨 상태 · '↩️ 첫 대진으로 복원' · 갱신 · 해제 (모두 관리자만)
@@ -5852,6 +5952,8 @@ function renderBracket() {
   if (liveActive) renderConsecByeWarn(null);
   else renderConsecByeWarn(consecInfo);
 
+  // v42: ↕️ 라운드 순서 바꾸기 버튼 표시 조건 — 관리자 + 임시 대진수정 권한 회원(로그인 상태) · 라운드 2개 이상 · 🏁 라이브 진행 중(cfg.liveMode.active)에는 숨김
+  const showRoundMove = !authLocked && canEditBracket && bracket.length > 1 && !(cfg.liveMode && cfg.liveMode.active === true);
   const roundsToRender = liveActive
     ? [{ rnd: bracket[liveRoundIdx], rIdx: liveRoundIdx }]
     : bracket.map((rnd, rIdx) => ({ rnd, rIdx }));
@@ -5865,7 +5967,7 @@ function renderBracket() {
               const cbFrom = (!isMember && consecInfo.byRound[rnd.round] && consecInfo.byRound[rnd.round][id] != null) ? consecInfo.byRound[rnd.round][id] : null;
               return `<span class="p-chip ${isSwapSel(rIdx, 'bye', -1, '', bIdx) ? 'selected' : ''}${cbFrom != null ? ' consec-bye' : ''}" onclick="pickSwap(${rIdx},'bye',-1,'',${bIdx})"${cbFrom != null ? ` title="R${cbFrom}→R${rnd.round} 연속 2타임 대기"` : ''}>${cbFrom != null ? '<span class="cb-chip-tag">⚠️</span>' : ''}<span class="g-dot ${p.gender}">${p.gender === 'M' ? '남' : '여'}</span>${esc(p.name)}${bracketGradeBadgeForName(p.name, 'sm')}</span>`;
             }).join('')}</div>`
-          : '<span class="bye-chip">전원 출전</span>'}
+          : '<span class="bye-chip">전원 출전</span>'}${showRoundMove ? roundMoveButtonsHtml(rIdx, bracket.length) : ''}
       </div>
       ${rnd.matches.map((m, mIdx) => {
         // 승인 회원 화면(임시 대진수정 권한 회원 포함 = memberView)에는 대진 조건(등급 합·평균 등급·등급 신규)을 DOM에 아예 넣지 않는다
