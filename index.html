@@ -2186,14 +2186,16 @@ body.auth-locked #pvTabbar { visibility: hidden; }
 }
 .pv-prof-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 
-.pv-meet-card { padding: 18px 16px 16px; }
+.pv-meet-card { padding: 18px 16px 16px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pv-meet-card:active { background: #f7f9f7; }
+.pv-meet-card:focus-visible { outline: 2px solid var(--pv-green); outline-offset: 2px; }
 .pv-meet-top { display: flex; align-items: center; gap: 8px; }
 .pv-meet-date { font-size: 23px; font-weight: 800; letter-spacing: -.03em; flex: 1; min-width: 0; }
 .pv-meet-top .chev { color: #919a94; flex: none; display: grid; place-items: center; }
 .pv-meet-top .chev svg, .pv-row .chev svg, .pv-menu-row .chev svg { width: 20px; height: 20px; }
 .pv-meet-sub { font-size: 14px; color: var(--pv-ink2); margin-top: 4px; letter-spacing: -.01em; }
 .pv-hr { border-top: 1px solid var(--pv-line2); margin: 14px 0; }
-.pv-meet-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pv-meet-foot { display: flex; align-items: center; justify-content: flex-start; gap: 8px; flex-wrap: wrap; }
 .pv-meet-count { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .pv-meet-count b { font-size: 17px; font-weight: 800; letter-spacing: -.02em; margin-right: 2px; }
 
@@ -9637,6 +9639,16 @@ function pvRenderSubhd() {
   el.innerHTML = '<button type="button" class="pv-back" onclick="pvBackFromClub()" aria-label="뒤로">' + PV_IC.chevL + '</button><h2>' + title + '</h2>';
 }
 
+/* v43: 홈 '이번 정모' 카드 키보드 접근성 — Enter/Space 로 대진표 열기 */
+function pvMeetCardKey(ev) {
+  if (!ev) return;
+  var k = ev.key || ev.code || '';
+  if (k === 'Enter' || k === ' ' || k === 'Spacebar' || k === 'Space') {
+    if (typeof ev.preventDefault === 'function') ev.preventDefault();
+    pvOpenClub('bracket');
+  }
+}
+
 /* ---------- 홈 탭 ---------- */
 function pvHomeHtml() {
   var dispName = tbHeroDisplayName() || normalizeNameKey(currentProfile && currentProfile.name);
@@ -9682,14 +9694,14 @@ function pvHomeHtml() {
   var ymd = currentMatchDate();
   var cnt = pvAttendeeCounts();
   var st = pvCurrentStatusHome();
+  // v43: 홈 '이번 정모' 카드 — 하단 대진표 버튼을 없애고 카드(상단 > 포함) 전체를 누르면 대진표로 이동
   html += '<div class="pv-sec"><h3>이번 정모</h3></div>' +
-    '<div class="card pv-meet-card">' +
-    '<div class="pv-meet-top"><span class="pv-meet-date">' + pvEsc(pvKoDateLong(ymd)) + '</span><span class="chev">' + PV_IC.chevR + '</span></div>' +
+    '<div class="card pv-meet-card" role="button" tabindex="0" aria-label="대진표 열기" onclick="pvOpenClub(\'bracket\')" onkeydown="pvMeetCardKey(event)">' +
+    '<div class="pv-meet-top"><span class="pv-meet-date">' + pvEsc(pvKoDateLong(ymd)) + '</span><span class="chev" aria-hidden="true">' + PV_IC.chevR + '</span></div>' +
     '<div class="pv-meet-sub">' + pvEsc(st.label) + ' · ' + cfg.courts + '코트 · ' + cfg.rounds + '라운드</div>' +
     '<div class="pv-hr"></div>' +
     '<div class="pv-meet-foot">' +
     '<div class="pv-meet-count"><b>참석 ' + cnt.total + '명</b><span class="pv-chip green">남 ' + cnt.male + '</span><span class="pv-chip green">여 ' + cnt.female + '</span></div>' +
-    '<button type="button" class="pv-btn primary" onclick="pvOpenClub(\'bracket\')">대진표 보기</button>' +
     '</div></div>';
 
   if (tbIsAdmin()) {
