@@ -8967,6 +8967,7 @@ var PV = {
   statsFilter: 'all',     // 'all' | 'y:2026' ... | 'recent10'
   statsAll: false,        // 최근 내 경기 전체 펼치기
   noticeSheet: null,      // v40 공지사항 시트 { mode: 'detail' | 'list' | 'edit', id }
+  noticeEditRendered: null, // v41 편집 폼이 지금 화면(DOM)에 그려져 있는 대상 id ('' = 새 공지) — 입력 중 덮어쓰기 방지
   _rendering: false
 };
 
@@ -9302,7 +9303,7 @@ function pvNoticeOpenEdit(id) {
   if (document.body.classList.contains('tb-member')) return;
   var cur = (id != null && id !== '') ? pvNoticeById(id) : null;
   PV.noticeSheet = { mode: 'edit', id: cur ? cur.id : null };
-  pvNoticeRenderSheet();
+  pvNoticeRenderSheet(true);   // v41: 새로 열 때는 항상 강제 렌더 — 새 빈 폼 / 저장된 최신 값으로 초기화
 }
 function pvNoticeCancelEdit() {
   var st = PV.noticeSheet;
@@ -9311,6 +9312,7 @@ function pvNoticeCancelEdit() {
 }
 function pvNoticeClose() {
   PV.noticeSheet = null;
+  PV.noticeEditRendered = null;   // v41: 편집 폼 표식도 함께 지운다
   var bd = document.getElementById('pvNoticeBackdrop');
   if (bd) { bd.classList.remove('open'); bd.setAttribute('aria-hidden', 'true'); }
   var sh = document.getElementById('pvNoticeSheet');
@@ -9388,13 +9390,14 @@ function pvNoticeEditSheetHtml() {
     '<button type="button" class="pv-btn primary" id="btnNoticeSave" onclick="pvNoticeSave()">' + (isEdit ? '저장' : '등록') + '</button>' +
     '</div></div>';
 }
-function pvNoticeRenderSheet() {
+function pvNoticeRenderSheet(force) {
   var bd = document.getElementById('pvNoticeBackdrop');
   var sh = document.getElementById('pvNoticeSheet');
   if (!bd || !sh) return;
   var st = PV.noticeSheet;
   if (!st || !pvIsLoggedIn()) {
     PV.noticeSheet = null;
+    PV.noticeEditRendered = null;   // v41: 로그아웃·승인 해제로 닫을 때 편집 폼 표식도 지운다
     bd.classList.remove('open');
     bd.setAttribute('aria-hidden', 'true');
     sh.innerHTML = '';
@@ -9403,10 +9406,23 @@ function pvNoticeRenderSheet() {
   var admin = pvNoticeCanManage();
   var html;
   if (st.mode === 'edit') {
-    if (!admin) { st.mode = 'detail'; html = pvNoticeDetailSheetHtml(st.id, false); }
-    else html = pvNoticeEditSheetHtml();
-  } else if (st.mode === 'list') html = pvNoticeListSheetHtml(admin);
-  else html = pvNoticeDetailSheetHtml(st.id, admin);
+    if (!admin) { st.mode = 'detail'; PV.noticeEditRendered = null; html = pvNoticeDetailSheetHtml(st.id, false); }
+    else {
+      // v41 이중 안전장치: 같은 대상의 편집 폼이 이미 화면에 열려 있으면(명시적 force=true 가 아닌 한)
+      //   sh.innerHTML 을 덮어쓰지 않는다 — 자동 새로고침(applySharedState → pvRender) 등이 입력 중인 제목·본문·상단 고정을 지우지 않게.
+      var editKey = String(st.id == null ? '' : st.id);
+      if (!force && PV.noticeEditRendered !== null && PV.noticeEditRendered === editKey
+          && sh.innerHTML && sh.innerHTML.indexOf('id="pvNoticeTitleInput"') >= 0 && sh.innerHTML.indexOf('id="pvNoticeBodyInput"') >= 0) {
+        bd.classList.add('open');
+        bd.setAttribute('aria-hidden', 'false');
+        try { if (document.body && document.body.style) document.body.style.overflow = 'hidden'; } catch (e) {}
+        return;
+      }
+      html = pvNoticeEditSheetHtml();
+      PV.noticeEditRendered = String(st.id == null ? '' : st.id);   // 이제 이 대상의 편집 폼이 DOM에 그려져 있다
+    }
+  } else if (st.mode === 'list') { PV.noticeEditRendered = null; html = pvNoticeListSheetHtml(admin); }
+  else { PV.noticeEditRendered = null; html = pvNoticeDetailSheetHtml(st.id, admin); }
   sh.innerHTML = html;
   bd.classList.add('open');
   bd.setAttribute('aria-hidden', 'false');
@@ -9964,7 +9980,10 @@ function pvRender() {
     else html = pvHomeHtml();
     v.innerHTML = html;
     // v40: 공지사항 시트(상세·목록·작성)가 열려 있으면 원격 갱신 등으로 홈이 다시 그려질 때 시트 내용도 함께 최신으로 맞춘다
-    if (PV.noticeSheet) pvNoticeRenderSheet();
+    // v41: 단 '작성/수정(edit)' 중에는 다시 그리지 않는다 — 자동 새로고침마다 입력 중인 제목·본문·상단 고정이 지워지던 버그 수정.
+    //      (편집 중 관리자 권한이 해제되었으면 기존처럼 닫거나 detail 로 전환한다)
+    if (PV.noticeSheet && PV.noticeSheet.mode !== 'edit') pvNoticeRenderSheet();
+    else if (PV.noticeSheet && !pvNoticeCanManage()) pvNoticeRenderSheet();
   } finally {
     PV._rendering = false;
   }
