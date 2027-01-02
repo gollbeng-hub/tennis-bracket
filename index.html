@@ -2399,6 +2399,108 @@ body.pv-shell .tb-toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   font-size: 13.5px; font-weight: 600; letter-spacing: -.01em;
 }
 
+/* ---------- 공지사항 (v40 · 홈 '최근 기록' 자리 교체 + 상세·전체 목록·작성/수정 시트) ----------
+   홈에는 고정 우선 → 최신순 최대 3건(.pv-notice-row), '전체 보기' 시트는 전건.
+   상세·목록·작성/수정은 모두 #pvNoticeBackdrop 라이트 딥그린 시트로 열고, 본문은 white-space: pre-wrap + esc() 이스케이프.
+   작성·수정·상단 고정/해제·삭제 버튼은 관리자 화면에서만 템플릿에 들어간다(회원·임시 대진수정 회원 DOM 0건 · JS 가드). */
+.pv-sec-tools { display: flex; align-items: center; gap: 6px; flex: none; }
+.pv-notice-add {
+  height: 30px; padding: 0 11px; border-radius: 15px;
+  background: var(--pv-green); color: #fff; border: 0; cursor: pointer;
+  font-family: inherit; font-size: 12.5px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap;
+}
+.pv-notice-add:active { background: var(--pv-green-d); }
+.pv-nt-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pv-notice-pin {
+  display: inline-flex; align-items: center; flex: none; height: 18px; padding: 0 6px; border-radius: 9px;
+  background: #fbefd2; border: 1px solid #e8ca86; color: #7a5a12;
+  font-size: 10.5px; font-weight: 800; line-height: 1; letter-spacing: -.02em; white-space: nowrap;
+}
+.pv-nt-title {
+  flex: 0 1 auto; min-width: 0; font-size: 15.5px; font-weight: 700; letter-spacing: -.02em;
+  line-height: 1.35; color: var(--pv-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pv-nt-date {
+  flex: none; margin-left: auto; font-size: 11.5px; font-weight: 600; color: var(--pv-ink3);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.pv-nt-prev {
+  display: block; font-size: 12.5px; color: var(--pv-ink2); margin-top: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pv-notice-row .grow, .pv-nt-row-main .grow { flex: 1; min-width: 0; }
+.pv-notice-empty .pv-btn { margin-top: 12px; }
+
+/* 공지 시트 (상세 · 전체 목록 · 작성/수정) — 라이트 딥그린 */
+.pv-nt-backdrop {
+  position: fixed; inset: 0; z-index: 1150;
+  background: rgba(15, 24, 18, .42);
+  display: none; align-items: flex-end; justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.pv-nt-backdrop.open { display: flex; }
+.pv-nt-sheet {
+  width: 100%; max-width: 480px; max-height: 88vh; max-height: 88dvh;
+  background: #fbfcfb; color: var(--pv-ink);
+  border: 1px solid var(--pv-line); border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 30px rgba(15, 24, 18, .28);
+  display: flex; flex-direction: column; overflow: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@media (min-width: 700px) {
+  .pv-nt-backdrop { align-items: center; padding: 20px; }
+  .pv-nt-sheet { border-radius: 20px; max-width: 520px; }
+}
+.pv-nt-grab { flex: none; width: 42px; height: 4px; border-radius: 999px; background: #d5dcd7; margin: 8px auto 0; }
+.pv-nt-shead { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 18px; border-bottom: 1px solid var(--pv-line2); }
+.pv-nt-shead h2 { margin: 0; flex: 1; min-width: 0; font-size: 17px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-nt-close { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #3a423d; cursor: pointer; }
+.pv-nt-close svg { width: 22px; height: 22px; }
+.pv-nt-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 18px 18px; }
+.pv-nt-ttl { margin: 2px 0 0; font-size: 21px; font-weight: 800; letter-spacing: -.03em; line-height: 1.3; overflow-wrap: anywhere; }
+.pv-nt-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 12.5px; color: var(--pv-ink2); font-weight: 600; letter-spacing: -.01em; }
+.pv-nt-content {
+  margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--pv-line2);
+  font-size: 15.5px; line-height: 1.65; letter-spacing: -.01em; color: var(--pv-ink);
+  white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+}
+.pv-nt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.pv-nt-actions .pv-btn { flex: 1 1 auto; min-height: 42px; font-size: 13.5px; }
+.pv-nt-actions .pv-btn.danger { background: #fbe7e9; color: #b02a37; }
+.pv-nt-closebtn { margin-top: 10px; }
+.pv-nt-item { padding: 0; }
+.pv-nt-item + .pv-nt-item { border-top: 1px solid var(--pv-line2); }
+.pv-nt-row-main {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 13px 14px; min-height: 56px; background: none; border: 0; cursor: pointer;
+  font-family: inherit; color: inherit; text-align: left;
+}
+.pv-nt-row-main:active { background: #f7f9f7; }
+.pv-nt-row-main .chev { color: #a8b0aa; flex: none; display: grid; place-items: center; }
+.pv-nt-row-main .chev svg { width: 20px; height: 20px; }
+.pv-nt-row-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 12px; }
+.pv-nt-mini {
+  height: 32px; padding: 0 11px; border-radius: 10px; border: 1px solid var(--pv-line);
+  background: #fff; color: #3a423d; font-family: inherit; font-size: 12.5px; font-weight: 700;
+  letter-spacing: -.01em; cursor: pointer; white-space: nowrap;
+}
+.pv-nt-mini.is-danger { background: #fbe7e9; border-color: #f0c4c8; color: #b02a37; }
+.pv-nt-label { display: block; margin: 14px 2px 6px; font-size: 12.5px; font-weight: 800; color: var(--pv-ink2); letter-spacing: -.01em; }
+.pv-nt-label:first-child { margin-top: 0; }
+.pv-nt-input {
+  display: block; width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 12px;
+  border: 1px solid var(--pv-line); background: #fff; color: var(--pv-ink);
+  font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: -.01em; outline: none;
+}
+.pv-nt-input:focus { border-color: var(--pv-green); box-shadow: 0 0 0 3px rgba(27, 110, 53, .12); }
+.pv-nt-textarea { min-height: 150px; line-height: 1.6; resize: vertical; white-space: pre-wrap; }
+.pv-nt-check { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; font-weight: 700; color: var(--pv-ink); cursor: pointer; }
+.pv-nt-check input { width: 20px; height: 20px; accent-color: var(--pv-green); margin: 0; flex: none; }
+.pv-nt-msg { min-height: 18px; margin-top: 10px; font-size: 12.5px; font-weight: 700; color: #b02a37; }
+.pv-nt-formbtns { display: flex; gap: 8px; margin-top: 10px; }
+.pv-nt-formbtns .pv-btn { flex: 1; }
+.pv-nt-listempty { padding: 26px 18px; text-align: center; }
+
 </style>
 </head>
 <body class="auth-locked">
@@ -2407,6 +2509,10 @@ body.pv-shell .tb-toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   <main id="pvView"></main>
 </div>
 <nav id="pvTabbar" aria-label="하단 메뉴"></nav>
+<!-- ===== 공지사항 시트 (v40) : 상세 · 전체 목록 · 관리자 작성/수정 ===== -->
+<div id="pvNoticeBackdrop" class="pv-nt-backdrop" aria-hidden="true" onclick="pvNoticeBackdropClick(event)">
+  <div id="pvNoticeSheet" class="pv-nt-sheet" role="dialog" aria-modal="true" aria-labelledby="pvNoticeSheetTitle"></div>
+</div>
 <!-- ===== Auth Gate ===== -->
 <div id="authGate">
   <div class="auth-card">
@@ -7502,6 +7608,7 @@ function hasSharedContent(r) {
   if (Array.isArray(r.bracket) && r.bracket.length) return true;
   if (Array.isArray(r.history) && r.history.length) return true;
   if (r.constraints && (((r.constraints.personal || []).length) || ((r.constraints.pairs || []).length))) return true;
+  if (r.cfg && Array.isArray(r.cfg.notices) && r.cfg.notices.length) return true;   // v40: 공지사항만 저장된 상태도 공유 내용으로 본다
   return !!r.savedAt;
 }
 
@@ -7552,7 +7659,12 @@ function applySharedState(remote, opts) {
   try {
     const r = (remote && typeof remote === 'object') ? remote : {};
     const c = (r.cfg && typeof r.cfg === 'object') ? r.cfg : {};
+    // v40: 공지사항(cfg.notices) 보존 — 원격 cfg 에 notices 배열이 없으면(구버전 저장본 등) 지금 화면의 공지를 그대로 유지한다.
+    //      원격에 notices 배열이 있으면 그 값(빈 배열 포함 — 마지막 공지 삭제)을 그대로 따른다.
+    const prevNotices = (cfg && Array.isArray(cfg.notices)) ? cfg.notices : null;
     cfg = Object.assign({}, TB_CFG_DEFAULTS, c);
+    if (!Array.isArray(c.notices) && prevNotices) cfg.notices = prevNotices;
+    if (!Array.isArray(cfg.notices)) cfg.notices = [];
     normalizeCfgModes(cfg);   // 구버전 단일 문자열 · 새 배열 모두 안전하게 정규화·복사
     players = Array.isArray(r.players) ? r.players.filter(p => p && typeof p === 'object').map(p => Object.assign({}, p)) : [];
     bracket = Array.isArray(r.bracket) ? r.bracket : [];
@@ -7639,6 +7751,8 @@ async function pullRemoteState(opts) {
         if (rc) {
           const nextCfg = Object.assign({}, TB_CFG_DEFAULTS, rc);
           normalizeCfgModes(nextCfg);
+          // v40: 원격 cfg 에 공지사항(notices) 배열이 없어도 지금 화면의 공지를 지우지 않는다
+          if (!Array.isArray(rc.notices) && Array.isArray(cfg.notices)) nextCfg.notices = cfg.notices;
           if (tbStableStringify(nextCfg) !== tbStableStringify(cfg)) {
             cfg = nextCfg;
             writeLocalMirror();
@@ -7951,6 +8065,17 @@ function mergeWithRemote(remoteData, localPayload) {
         mLive = lLive;              // 관리자가 새 세션 시작
       }
       out.cfg = Object.assign({}, out.cfg, { liveMode: mLive });
+    }
+
+    // v40: 공지사항(cfg.notices) 보존 — 합친 cfg 에 notices 배열이 없으면(구버전 원격·로컬) 어느 한쪽에 남아 있는 공지를 잃지 않는다.
+    //       관리자가 이 기기에서 공지를 바꿨으면 그 값이 우선, 회원은 바꿀 수 없으므로 원격 공지를 따른다.
+    if (out.cfg && typeof out.cfg === 'object' && !Array.isArray(out.cfg.notices)) {
+      const rN = (remoteData.cfg && Array.isArray(remoteData.cfg.notices)) ? remoteData.cfg.notices : null;
+      const lN = (localPayload.cfg && Array.isArray(localPayload.cfg.notices)) ? localPayload.cfg.notices : null;
+      const bN = (base && base.cfg && Array.isArray(base.cfg.notices)) ? base.cfg.notices : null;
+      let n = rN || lN || bN || [];
+      if (isAdmin && lN && tbStableStringify(lN) !== tbStableStringify(bN || [])) n = lN;
+      out.cfg = Object.assign({}, out.cfg, { notices: n });
     }
 
     out.history = mergeHistory(
@@ -8841,6 +8966,7 @@ var PV = {
   meetYear: 'all',        // 'all' | 'y:2026' ...
   statsFilter: 'all',     // 'all' | 'y:2026' ... | 'recent10'
   statsAll: false,        // 최근 내 경기 전체 펼치기
+  noticeSheet: null,      // v40 공지사항 시트 { mode: 'detail' | 'list' | 'edit', id }
   _rendering: false
 };
 
@@ -9051,6 +9177,318 @@ function pvAttendeeCounts() {
   return { total: total, male: m, female: f };
 }
 
+/* ---------- 공지사항 (v40 · cfg.notices) ----------
+   · 저장: 공유 대진표 JSON(bracket_state id=1) 의 cfg.notices 배열 — SQL·새 DB 테이블 없음
+     (cfg.savedSnapshot · cfg.liveMode · cfg.tempEditors 와 같은 동기화 경로 → saveCfg() + flushSyncNow())
+   · 항목: { id, title, body, pinned, createdAt, updatedAt, author }
+   · 순서: pinned:true 먼저 → createdAt 최신순 · 홈은 최대 3건, '전체 보기' 는 전건
+   · 작성 · 수정 · 상단 고정/해제 · 삭제는 관리자(tbIsAdmin) 전용 — 회원·임시 대진수정 회원 화면에는
+     버튼 DOM 자체를 만들지 않고, 함수에도 if (!tbIsAdmin()) return; 가드를 둔다. */
+function pvNoticeCanManage() {
+  if (typeof tbIsAdmin !== 'function' || !tbIsAdmin()) return false;
+  if (document.body && document.body.classList && document.body.classList.contains('tb-member')) return false;
+  return true;
+}
+function pvNoticeTs(v) {
+  if (typeof v === 'number' && isFinite(v)) return v;
+  if (typeof v === 'string' && v) {
+    var t = Date.parse(v);
+    if (!isNaN(t)) return t;
+    var num = Number(v);
+    if (isFinite(num)) return num;
+  }
+  return 0;
+}
+function pvNoticeNorm(n) {
+  if (!n || typeof n !== 'object') return null;
+  var title = String(n.title == null ? '' : n.title).replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+  var body = String(n.body == null ? '' : n.body).replace(/\r\n?/g, '\n').replace(/^\s+|\s+$/g, '');
+  if (!title && !body.replace(/\s+/g, '')) return null;
+  var created = pvNoticeTs(n.createdAt);
+  var updated = pvNoticeTs(n.updatedAt) || created;
+  return {
+    id: String(n.id == null ? '' : n.id),
+    title: title,
+    body: body,
+    pinned: n.pinned === true || n.pinned === 'true' || n.pinned === 1,
+    createdAt: created,
+    updatedAt: updated,
+    author: String(n.author == null ? '' : n.author).replace(/^\s+|\s+$/g, '')
+  };
+}
+function pvNoticesSorted() {
+  var raw = (cfg && Array.isArray(cfg.notices)) ? cfg.notices : [];
+  var out = [];
+  for (var i = 0; i < raw.length; i++) {
+    var n = pvNoticeNorm(raw[i]);
+    if (n) out.push(n);
+  }
+  out.sort(function (a, b) {
+    var pa = a.pinned ? 1 : 0, pb = b.pinned ? 1 : 0;
+    if (pa !== pb) return pb - pa;
+    var dt = (b.createdAt || 0) - (a.createdAt || 0);
+    if (dt) return dt;
+    return String(b.id).localeCompare(String(a.id));
+  });
+  return out;
+}
+function pvNoticeById(id) {
+  var key = String(id == null ? '' : id);
+  var list = pvNoticesSorted();
+  for (var i = 0; i < list.length; i++) if (list[i].id === key) return list[i];
+  return null;
+}
+function pvNoticesWorkingCopy() {
+  var raw = (cfg && Array.isArray(cfg.notices)) ? cfg.notices : [];
+  var out = [];
+  for (var i = 0; i < raw.length; i++) {
+    var n = pvNoticeNorm(raw[i]);
+    if (n) out.push(n);
+  }
+  return out;
+}
+// 한국 시간(KST) 기준 표기 — 기기 시간대와 무관하게 항상 같은 날짜·시각
+function pvNoticeKst(ts) {
+  var d = new Date((Number(ts) || 0) + 9 * 3600 * 1000);
+  return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), wd: d.getUTCDay(), hh: d.getUTCHours(), mm: d.getUTCMinutes() };
+}
+function pvNoticeDateShort(ts) {   // 01/02
+  var t = Number(ts) || 0;
+  if (!t) return '';
+  var p = pvNoticeKst(t);
+  return pvPad2(p.m) + '/' + pvPad2(p.d);
+}
+function pvNoticeDateFull(ts) {    // 2027년 1월 2일 (토) 11:20
+  var t = Number(ts) || 0;
+  if (!t) return '';
+  var p = pvNoticeKst(t);
+  return p.y + '년 ' + p.m + '월 ' + p.d + '일 (' + WD_KO[p.wd] + ') ' + pvPad2(p.hh) + ':' + pvPad2(p.mm);
+}
+function pvNoticePreview(body) {
+  var s = String(body == null ? '' : body).replace(/\r\n?/g, '\n').replace(/\n+/g, ' ').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+  if (s.length > 60) s = s.slice(0, 60) + '…';
+  return s;
+}
+function pvNoticeAuthor() {
+  if (!currentProfile) return '관리자';
+  return normalizeNameKey(currentProfile.name) || normalizeNameKey(currentProfile.username) || '관리자';
+}
+function pvNoticeRowInnerHtml(n) {
+  return '<span class="grow"><span class="pv-nt-head">' +
+    (n.pinned ? '<span class="pv-notice-pin">📌 고정</span>' : '') +
+    '<span class="pv-nt-title">' + pvEsc(n.title) + '</span>' +
+    '<span class="pv-nt-date">' + pvEsc(pvNoticeDateShort(n.createdAt)) + '</span></span>' +
+    '<span class="pv-nt-prev">' + pvEsc(pvNoticePreview(n.body)) + '</span></span>';
+}
+function pvNoticeRowHtml(n) {   // 홈 목록 행 (버튼 전체)
+  return '<button type="button" class="pv-row pv-notice-row" data-notice-id="' + pvEsc(n.id) + '" onclick="pvNoticeOpenDetail(this.getAttribute(\'data-notice-id\'))">' +
+    pvNoticeRowInnerHtml(n) + '<span class="chev">' + PV_IC.chevR + '</span></button>';
+}
+
+/* ── 공지사항 시트 (상세 · 전체 목록 · 작성/수정) ── */
+function pvNoticeBackdropClick(e) {
+  if (e && e.target === document.getElementById('pvNoticeBackdrop')) pvNoticeClose();
+}
+function pvNoticeOpenList() {
+  PV.noticeSheet = { mode: 'list', id: null };
+  pvNoticeRenderSheet();
+}
+function pvNoticeOpenDetail(id) {
+  PV.noticeSheet = { mode: 'detail', id: String(id == null ? '' : id) };
+  pvNoticeRenderSheet();
+}
+function pvNoticeOpenEdit(id) {
+  if (!tbIsAdmin()) return;   // 관리자 전용 (회원·임시 대진수정 회원 차단)
+  if (document.body.classList.contains('tb-member')) return;
+  var cur = (id != null && id !== '') ? pvNoticeById(id) : null;
+  PV.noticeSheet = { mode: 'edit', id: cur ? cur.id : null };
+  pvNoticeRenderSheet();
+}
+function pvNoticeCancelEdit() {
+  var st = PV.noticeSheet;
+  if (st && st.mode === 'edit' && st.id) { PV.noticeSheet = { mode: 'detail', id: st.id }; pvNoticeRenderSheet(); return; }
+  pvNoticeClose();
+}
+function pvNoticeClose() {
+  PV.noticeSheet = null;
+  var bd = document.getElementById('pvNoticeBackdrop');
+  if (bd) { bd.classList.remove('open'); bd.setAttribute('aria-hidden', 'true'); }
+  var sh = document.getElementById('pvNoticeSheet');
+  if (sh) sh.innerHTML = '';
+  try { if (document.body && document.body.style && document.body.style.overflow === 'hidden') document.body.style.overflow = ''; } catch (e) {}
+}
+function pvNoticeSheetHeadHtml(title, extra) {
+  return '<div class="pv-nt-grab" aria-hidden="true"></div>' +
+    '<div class="pv-nt-shead"><h2 id="pvNoticeSheetTitle">' + pvEsc(title) + '</h2>' + (extra || '') +
+    '<button type="button" class="pv-nt-close" id="btnNoticeSheetClose" onclick="pvNoticeClose()" aria-label="닫기">' + PV_IC.close + '</button></div>';
+}
+function pvNoticeActionsHtml(n) {   // 관리자 전용 — 부르는 곳에서 pvNoticeCanManage() 확인 후에만 사용
+  return '<div class="pv-nt-actions" id="pvNoticeActions">' +
+    '<button type="button" class="pv-btn line" id="btnNoticeEdit" data-notice-id="' + pvEsc(n.id) + '" onclick="pvNoticeOpenEdit(this.getAttribute(\'data-notice-id\'))">수정</button>' +
+    '<button type="button" class="pv-btn line" id="btnNoticePin" data-notice-id="' + pvEsc(n.id) + '" onclick="pvNoticeTogglePin(this.getAttribute(\'data-notice-id\'))">' + (n.pinned ? '고정 해제' : '📌 상단 고정') + '</button>' +
+    '<button type="button" class="pv-btn danger" id="btnNoticeDelete" data-notice-id="' + pvEsc(n.id) + '" onclick="pvNoticeDelete(this.getAttribute(\'data-notice-id\'))">삭제</button>' +
+    '</div>';
+}
+function pvNoticeDetailSheetHtml(id, admin) {
+  var n = pvNoticeById(id);
+  var head = pvNoticeSheetHeadHtml('공지사항');
+  if (!n) {
+    return head + '<div class="pv-nt-body"><div class="pv-empty"><b>삭제된 공지사항이에요</b><p>목록에서 다른 공지를 확인해 주세요.</p></div>' +
+      (admin ? '<button type="button" class="pv-btn primary wide pv-nt-closebtn" onclick="pvNoticeOpenList()">공지 목록 보기</button>' : '') +
+      '<button type="button" class="pv-btn line wide pv-nt-closebtn" onclick="pvNoticeClose()">닫기</button></div>';
+  }
+  var meta = '작성 ' + pvEsc(pvNoticeDateFull(n.createdAt));
+  if (n.author) meta += ' · ' + pvEsc(n.author);
+  if (n.updatedAt && n.createdAt && n.updatedAt > n.createdAt) meta += ' · 수정 ' + pvEsc(pvNoticeDateShort(n.updatedAt));
+  return head + '<div class="pv-nt-body">' +
+    (n.pinned ? '<div class="pv-nt-meta" style="margin:0 0 8px"><span class="pv-notice-pin">📌 고정</span></div>' : '') +
+    '<h3 class="pv-nt-ttl" id="pvNoticeTitle">' + pvEsc(n.title) + '</h3>' +
+    '<div class="pv-nt-meta" id="pvNoticeMeta">' + meta + '</div>' +
+    '<div class="pv-nt-content" id="pvNoticeBody">' + pvEsc(n.body) + '</div>' +
+    (admin ? pvNoticeActionsHtml(n) : '') +
+    '<button type="button" class="pv-btn line wide pv-nt-closebtn" id="btnNoticeDetailClose" onclick="pvNoticeClose()">닫기</button>' +
+    '</div>';
+}
+function pvNoticeListSheetHtml(admin) {
+  var list = pvNoticesSorted();
+  var extra = admin ? '<button type="button" class="pv-notice-add" id="btnNoticeListAdd" onclick="pvNoticeOpenEdit()">+ 작성</button>' : '';
+  var head = pvNoticeSheetHeadHtml('공지사항', extra);
+  if (!list.length) {
+    return head + '<div class="pv-nt-body"><div class="pv-empty pv-nt-listempty"><b>등록된 공지사항이 없어요</b><p>운영진이 공지를 올리면 여기에 보여요.</p>' +
+      (admin ? '<button type="button" class="pv-btn primary sm" id="btnNoticeListEmptyAdd" onclick="pvNoticeOpenEdit()">첫 공지 작성</button>' : '') +
+      '</div></div>';
+  }
+  return head + '<div class="pv-nt-body"><div class="card pv-list-card pv-notice-list" id="pvNoticeAllList">' + list.map(function (n) {
+    return '<div class="pv-nt-item" data-notice-id="' + pvEsc(n.id) + '">' +
+      '<button type="button" class="pv-nt-row-main" data-notice-id="' + pvEsc(n.id) + '" onclick="pvNoticeOpenDetail(this.getAttribute(\'data-notice-id\'))">' +
+      pvNoticeRowInnerHtml(n) + '<span class="chev">' + PV_IC.chevR + '</span></button>' +
+      (admin ? '<div class="pv-nt-row-actions">' +
+        '<button type="button" class="pv-nt-mini" data-notice-id="' + pvEsc(n.id) + '" onclick="pvNoticeOpenEdit(this.getAttribute(\'data-notice-id\'))">수정</button>' +
+        '<button type="button" class="pv-nt-mini" data-notice-id="' + pvEsc(n.id) + '" onclick="pvNoticeTogglePin(this.getAttribute(\'data-notice-id\'))">' + (n.pinned ? '고정 해제' : '📌 상단 고정') + '</button>' +
+        '<button type="button" class="pv-nt-mini is-danger" data-notice-id="' + pvEsc(n.id) + '" onclick="pvNoticeDelete(this.getAttribute(\'data-notice-id\'))">삭제</button>' +
+        '</div>' : '') +
+      '</div>';
+  }).join('') + '</div></div>';
+}
+function pvNoticeEditSheetHtml() {
+  var st = PV.noticeSheet || {};
+  var cur = st.id ? pvNoticeById(st.id) : null;
+  var isEdit = !!cur;
+  if (isEdit) st.id = cur.id;
+  var head = pvNoticeSheetHeadHtml(isEdit ? '공지사항 수정' : '공지사항 작성');
+  return head + '<div class="pv-nt-body pv-nt-form">' +
+    '<label class="pv-nt-label" for="pvNoticeTitleInput">제목</label>' +
+    '<input class="pv-nt-input" id="pvNoticeTitleInput" type="text" maxlength="80" autocomplete="off" placeholder="제목을 입력하세요" value="' + pvEsc(isEdit ? cur.title : '') + '">' +
+    '<label class="pv-nt-label" for="pvNoticeBodyInput">내용</label>' +
+    '<textarea class="pv-nt-input pv-nt-textarea" id="pvNoticeBodyInput" rows="9" placeholder="공지 내용을 입력하세요">' + pvEsc(isEdit ? cur.body : '') + '</textarea>' +
+    '<label class="pv-nt-check" for="pvNoticePinnedInput"><input type="checkbox" id="pvNoticePinnedInput"' + (isEdit && cur.pinned ? ' checked' : '') + '><span>상단 고정</span></label>' +
+    '<div class="pv-nt-msg" id="pvNoticeFormMsg" role="alert"></div>' +
+    '<div class="pv-nt-formbtns">' +
+    '<button type="button" class="pv-btn line" id="btnNoticeCancel" onclick="pvNoticeCancelEdit()">취소</button>' +
+    '<button type="button" class="pv-btn primary" id="btnNoticeSave" onclick="pvNoticeSave()">' + (isEdit ? '저장' : '등록') + '</button>' +
+    '</div></div>';
+}
+function pvNoticeRenderSheet() {
+  var bd = document.getElementById('pvNoticeBackdrop');
+  var sh = document.getElementById('pvNoticeSheet');
+  if (!bd || !sh) return;
+  var st = PV.noticeSheet;
+  if (!st || !pvIsLoggedIn()) {
+    PV.noticeSheet = null;
+    bd.classList.remove('open');
+    bd.setAttribute('aria-hidden', 'true');
+    sh.innerHTML = '';
+    return;
+  }
+  var admin = pvNoticeCanManage();
+  var html;
+  if (st.mode === 'edit') {
+    if (!admin) { st.mode = 'detail'; html = pvNoticeDetailSheetHtml(st.id, false); }
+    else html = pvNoticeEditSheetHtml();
+  } else if (st.mode === 'list') html = pvNoticeListSheetHtml(admin);
+  else html = pvNoticeDetailSheetHtml(st.id, admin);
+  sh.innerHTML = html;
+  bd.classList.add('open');
+  bd.setAttribute('aria-hidden', 'false');
+  try { if (document.body && document.body.style) document.body.style.overflow = 'hidden'; } catch (e) {}
+}
+function pvNoticeFormMsg(msg) {
+  var el = document.getElementById('pvNoticeFormMsg');
+  if (el) el.textContent = msg || '';
+}
+function pvNoticeSave() {
+  if (!tbIsAdmin()) return;   // 관리자 전용 (회원·임시 대진수정 회원 차단)
+  if (document.body.classList.contains('tb-member')) return;
+  var st = PV.noticeSheet;
+  if (!st || st.mode !== 'edit') return;
+  var tEl = document.getElementById('pvNoticeTitleInput');
+  var bEl = document.getElementById('pvNoticeBodyInput');
+  var pEl = document.getElementById('pvNoticePinnedInput');
+  var title = String(tEl && tEl.value != null ? tEl.value : '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+  var body = String(bEl && bEl.value != null ? bEl.value : '').replace(/\r\n?/g, '\n').replace(/^\s+|\s+$/g, '');
+  var pinned = !!(pEl && pEl.checked);
+  if (!title) { pvNoticeFormMsg('제목을 입력해 주세요.'); return; }
+  if (!body) { pvNoticeFormMsg('내용을 입력해 주세요.'); return; }
+  if (title.length > 80) title = title.slice(0, 80);
+  var now = Date.now();
+  var list = pvNoticesWorkingCopy();
+  var saved = null;
+  if (st.id) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === String(st.id)) {
+        list[i] = Object.assign({}, list[i], { title: title, body: body, pinned: pinned, updatedAt: now });
+        saved = list[i];
+        break;
+      }
+    }
+  }
+  if (!saved) {
+    var nid = 'n' + now.toString(36) + Math.random().toString(36).slice(2, 6);
+    saved = { id: nid, title: title, body: body, pinned: pinned, createdAt: now, updatedAt: now, author: pvNoticeAuthor() };
+    list.push(saved);
+  }
+  cfg.notices = list;
+  saveCfg();        // localStorage 미러 + Supabase 동기화 예약
+  flushSyncNow();   // 디바운스(600ms) 기다리지 않고 공유 대진표(bracket_state)로 바로 올린다
+  PV.noticeSheet = { mode: 'detail', id: saved.id };
+  pvNoticeRenderSheet();
+  pvRender();
+}
+function pvNoticeTogglePin(id) {
+  if (!tbIsAdmin()) return;   // 관리자 전용 (회원·임시 대진수정 회원 차단)
+  if (document.body.classList.contains('tb-member')) return;
+  var key = String(id == null ? '' : id);
+  var list = pvNoticesWorkingCopy();
+  var hit = null;
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].id === key) { hit = Object.assign({}, list[i], { pinned: !list[i].pinned, updatedAt: Date.now() }); list[i] = hit; break; }
+  }
+  if (!hit) return;
+  cfg.notices = list;
+  saveCfg();
+  flushSyncNow();
+  pvNoticeRenderSheet();
+  pvRender();
+  try { showToast(hit.pinned ? '📌 상단 고정했어요' : '상단 고정을 해제했어요'); } catch (e) {}
+}
+function pvNoticeDelete(id) {
+  if (!tbIsAdmin()) return;   // 관리자 전용 (회원·임시 대진수정 회원 차단)
+  if (document.body.classList.contains('tb-member')) return;
+  var key = String(id == null ? '' : id);
+  var cur = pvNoticeById(key);
+  if (!cur) return;
+  var ok = true;
+  try { ok = window.confirm('이 공지사항을 삭제할까요?\n\n「' + cur.title + '」\n삭제하면 모든 회원 화면에서 바로 사라져요.'); } catch (e) { ok = true; }
+  if (!ok) return;
+  cfg.notices = pvNoticesWorkingCopy().filter(function (n) { return n.id !== key; });
+  saveCfg();
+  flushSyncNow();
+  if (PV.noticeSheet && PV.noticeSheet.mode === 'detail' && PV.noticeSheet.id === key) PV.noticeSheet = { mode: 'list', id: null };
+  pvNoticeRenderSheet();
+  pvRender();
+  try { showToast('공지사항을 삭제했어요'); } catch (e) {}
+}
+
 /* ---------- 탭바 · 하위 헤더 ---------- */
 function pvRenderTabbar() {
   var el = document.getElementById('pvTabbar');
@@ -9144,17 +9582,19 @@ function pvHomeHtml() {
       '</div>';
   }
 
-  // 최근 기록 요약 (tb_history_v1 최근 3회차)
-  var entries = pvHistoryEntries(history);
-  html += '<div class="pv-sec"><h3>최근 기록</h3><button type="button" class="pv-link" onclick="pvShowTab(\'meetups\')">전체 보기</button></div>';
-  if (entries.length) {
-    html += '<div class="card pv-list-card">' + entries.slice(0, 3).map(function (h, idx) {
-      var s = pvEntrySummary(h);
-      var sub = '참가 ' + s.participantCount + '명' + (s.counted ? '' : ' · 집계된 경기 없음') + (s.skipped ? ' · 미집계 ' + s.skipped + '경기' : '');
-      return '<button type="button" class="pv-row" onclick="pvOpenDetail(' + idx + ')"><span class="grow"><span class="pv-rt">' + pvEsc(pvKoDateShort(h.date)) + ' · 경기 ' + s.counted + '</span><span class="pv-rs">' + pvEsc(sub) + '</span></span><span class="chev">' + PV_IC.chevR + '</span></button>';
-    }).join('') + '</div>';
+  // 공지사항 (v40 — 기존 '최근 기록' 자리를 교체 · 과거 정모 기록은 '정모' 탭에 그대로 남아 있다)
+  var notices = pvNoticesSorted();
+  var noticeAdminUI = pvNoticeCanManage();
+  html += '<div class="pv-sec" id="pvNoticeSec"><h3>공지사항</h3><span class="pv-sec-tools">' +
+    (noticeAdminUI ? '<button type="button" class="pv-notice-add" id="btnNoticeAdd" onclick="pvNoticeOpenEdit()">+ 작성</button>' : '') +
+    '<button type="button" class="pv-link" id="btnNoticeAll" onclick="pvNoticeOpenList()">전체 보기</button>' +
+    '</span></div>';
+  if (notices.length) {
+    html += '<div class="card pv-list-card pv-notice-list" id="pvNoticeHomeList">' + notices.slice(0, 3).map(pvNoticeRowHtml).join('') + '</div>';
   } else {
-    html += '<div class="card pv-empty"><b>아직 저장된 기록이 없어요</b><p>정모가 끝나고 누적 저장되면 최근 기록이 여기에 쌓입니다.</p></div>';
+    html += '<div class="card pv-empty pv-notice-empty" id="pvNoticeEmpty"><b>등록된 공지사항이 없어요</b><p>운영진이 공지를 올리면 여기에 보여요.</p>' +
+      (noticeAdminUI ? '<button type="button" class="pv-btn primary sm" id="btnNoticeEmptyAdd" onclick="pvNoticeOpenEdit()">첫 공지 작성</button>' : '') +
+      '</div>';
   }
   return html;
 }
@@ -9523,6 +9963,8 @@ function pvRender() {
     else if (PV.tab === 'more') html = pvMoreHtml();
     else html = pvHomeHtml();
     v.innerHTML = html;
+    // v40: 공지사항 시트(상세·목록·작성)가 열려 있으면 원격 갱신 등으로 홈이 다시 그려질 때 시트 내용도 함께 최신으로 맞춘다
+    if (PV.noticeSheet) pvNoticeRenderSheet();
   } finally {
     PV._rendering = false;
   }
@@ -9623,6 +10065,8 @@ function pvToggleStatsAll() {
       PV.view = 'tab';
       PV.detailDate = null;
       PV.detailIdx = -1;
+      PV.noticeSheet = null;
+      pvNoticeRenderSheet();   // v40: 로그아웃·승인 해제 시 공지 시트도 닫고 비운다
     }
     pvRender();
   });
